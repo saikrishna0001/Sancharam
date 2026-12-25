@@ -9,12 +9,15 @@ Terrain3D = "res://addons/terrain_3d/icons/terrain3d.svg"
 
 [libraries]
 
+; Sancharam: only desktop binaries are kept in the repo (macOS, Windows x86_64, Linux x86_64); the other lines are commented out.
+; Keep notes on their own lines: an inline "#" note is parsed as part of the next key.
+
 windows.debug.x86_64 = "res://addons/terrain_3d/bin/libterrain.windows.debug.x86_64.dll"
 windows.release.x86_64 = "res://addons/terrain_3d/bin/libterrain.windows.release.x86_64.dll"
 #windows.debug.x86_32 = "res://addons/terrain_3d/bin/libterrain.windows.debug.x86_32.dll"
 #windows.release.x86_32 = "res://addons/terrain_3d/bin/libterrain.windows.release.x86_32.dll"
-#windows.debug.arm64 = "res://addons/terrain_3d/bin/libterrain.windows.debug.arm64.dll"  # removed from the repo (not a target)
-#windows.release.arm64 = "res://addons/terrain_3d/bin/libterrain.windows.release.arm64.dll"  # removed from the repo (not a target)
+#windows.debug.arm64 = "res://addons/terrain_3d/bin/libterrain.windows.debug.arm64.dll"
+#windows.release.arm64 = "res://addons/terrain_3d/bin/libterrain.windows.release.arm64.dll"
 
 linux.debug.x86_64 = "res://addons/terrain_3d/bin/libterrain.linux.debug.x86_64.so"
 linux.release.x86_64 = "res://addons/terrain_3d/bin/libterrain.linux.release.x86_64.so"
@@ -30,19 +33,19 @@ linux.release.x86_64 = "res://addons/terrain_3d/bin/libterrain.linux.release.x86
 macos.debug = "res://addons/terrain_3d/bin/libterrain.macos.debug.framework"
 macos.release = "res://addons/terrain_3d/bin/libterrain.macos.release.framework"
 
-#android.debug.arm64 = "res://addons/terrain_3d/bin/libterrain.android.debug.arm64.so"  # removed from the repo (not a target)
-#android.release.arm64 = "res://addons/terrain_3d/bin/libterrain.android.release.arm64.so"  # removed from the repo (not a target)
-#android.debug.arm32 = "res://addons/terrain_3d/bin/libterrain.android.debug.arm32.so"  # removed from the repo (not a target)
-#android.release.arm32 = "res://addons/terrain_3d/bin/libterrain.android.release.arm32.so"  # removed from the repo (not a target)
+#android.debug.arm64 = "res://addons/terrain_3d/bin/libterrain.android.debug.arm64.so"
+#android.release.arm64 = "res://addons/terrain_3d/bin/libterrain.android.release.arm64.so"
+#android.debug.arm32 = "res://addons/terrain_3d/bin/libterrain.android.debug.arm32.so"
+#android.release.arm32 = "res://addons/terrain_3d/bin/libterrain.android.release.arm32.so"
 #android.debug.x86_64 = "res://addons/terrain_3d/bin/libterrain.android.debug.x86_64.so"
 #android.release.x86_64 = "res://addons/terrain_3d/bin/libterrain.android.release.x86_64.so"
 #android.debug.x86_32 = "res://addons/terrain_3d/bin/libterrain.android.debug.x86_32.so"
 #android.release.x86_32 = "res://addons/terrain_3d/bin/libterrain.android.release.x86_32.so"
 
-#ios.debug = "res://addons/terrain_3d/bin/libterrain.ios.debug.universal.dylib"  # removed from the repo (not a target)
-#ios.release = "res://addons/terrain_3d/bin/libterrain.ios.release.universal.dylib"  # removed from the repo (not a target)
+#ios.debug = "res://addons/terrain_3d/bin/libterrain.ios.debug.universal.dylib"
+#ios.release = "res://addons/terrain_3d/bin/libterrain.ios.release.universal.dylib"
 
-#web.release.wasm32.nothreads = "res://addons/terrain_3d/bin/libterrain.web.release.wasm32.nothreads.wasm"  # removed from the repo (not a target)
-#web.release.wasm32.threads = "res://addons/terrain_3d/bin/libterrain.web.release.wasm32.threads.wasm"  # removed from the repo (not a target)
+#web.release.wasm32.nothreads = "res://addons/terrain_3d/bin/libterrain.web.release.wasm32.nothreads.wasm"
+#web.release.wasm32.threads = "res://addons/terrain_3d/bin/libterrain.web.release.wasm32.threads.wasm"
 #web.release.wasm64.nothreads = "res://addons/terrain_3d/bin/libterrain.web.release.wasm64.nothreads.wasm"
 #web.release.wasm64.threads = "res://addons/terrain_3d/bin/libterrain.web.release.wasm64.threads.wasm"

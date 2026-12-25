@@ -53,6 +53,7 @@ Newest first. One row per test run. "Evidence" points at a screenshot, log or CI
 
 | Date | Build (commit / branch) | Platform | Test | Result | Numbers | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-25 | `dc0c415` | GitHub Actions (push) | Smoke job | **fail** | Linux editor found no Terrain3D library: inline `# removed...` notes in `terrain.gdextension` were parsed into the next key, hiding `linux.debug.x86_64` (macOS keys were unaffected). Fixed by moving notes to their own `;` line; diagnostics step added to CI (`38f8a44`) | CI annotations |
 | 2026-12-25 | wp/1.2-valley-terrain | macOS export (Universal) | Exported app: valley `--walk-test` | pass | 29.5 m, grass 26 / gravel 4; Terrain3D framework ships; export prints one harmless Terrain3D export-plugin script error (`plugin.terrain` is null when headless) | |
 | 2026-12-25 | wp/1.2-valley-terrain | macOS editor 1080p, vsync off | Valley `--bench=20` | pass | 73 FPS, 13.6 ms (worst 19.9), 854 draw calls, 1.03 M prims, 526 MiB (VRAM still just over 512, unchanged) | `docs/images/valley_v1.png` |
 | 2026-12-25 | wp/1.2-valley-terrain | macOS | Valley collision and surfaces | pass | tree trunk stops the bot at 3.31 m, open lane 31.9 m; `surface_at` gives dirt on the path, gravel in the clearing, grass in the meadow, rock on the rim | |
