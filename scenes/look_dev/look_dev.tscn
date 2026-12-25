@@ -1,0 +1,61 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/look_dev/look_dev.gd" id="1_root"]
+[ext_resource type="Script" path="res://scenes/look_dev/look_dev_generator.gd" id="2_gen"]
+[ext_resource type="Script" path="res://scenes/look_dev/orbit_camera.gd" id="3_orbit"]
+[ext_resource type="Material" path="res://shared/materials/sky_gradient.tres" id="4_sky"]
+[ext_resource type="PackedScene" path="res://vehicles/bike/placeholder_bike.tscn" id="5_bike"]
+[ext_resource type="PackedScene" path="res://player/placeholder_character.tscn" id="6_char"]
+
+[sub_resource type="Sky" id="Sky_main"]
+sky_material = ExtResource("4_sky")
+radiance_size = 0
+
+[sub_resource type="Environment" id="Env_main"]
+background_mode = 2
+sky = SubResource("Sky_main")
+ambient_light_source = 2
+ambient_light_color = Color(0.556863, 0.611765, 0.815686, 1)
+ambient_light_energy = 0.5
+reflected_light_source = 1
+tonemap_mode = 0
+fog_enabled = true
+fog_mode = 0
+fog_light_color = Color(0.796078, 0.917647, 0.94902, 1)
+fog_density = 0.004
+fog_sky_affect = 0.0
+
+[node name="LookDev" type="Node3D"]
+script = ExtResource("1_root")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+unique_name_in_owner = true
+environment = SubResource("Env_main")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+unique_name_in_owner = true
+rotation_degrees = Vector3(-38, -30, 0)
+light_color = Color(1, 0.945098, 0.839216, 1)
+light_energy = 0.4
+shadow_enabled = true
+shadow_bias = 0.08
+shadow_normal_bias = 2.5
+directional_shadow_mode = 1
+directional_shadow_max_distance = 100.0
+
+[node name="Generator" type="Node3D" parent="."]
+script = ExtResource("2_gen")
+
+[node name="PlaceholderBike" parent="." instance=ExtResource("5_bike")]
+transform = Transform3D(0.5, 0, -0.866025, 0, 1, 0, 0.866025, 0, 0.5, 0.9, 0, 0)
+
+[node name="PlaceholderCharacter" parent="." instance=ExtResource("6_char")]
+transform = Transform3D(0.866025, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866025, -0.9, 0, 0.6)
+
+[node name="OrbitCamera" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("3_orbit")
+
+[node name="Camera3D" type="Camera3D" parent="OrbitCamera"]
+fov = 60.0
+far = 1500.0

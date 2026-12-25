@@ -47,3 +47,4 @@ Note: the MacBook Air is fanless, so long profiling runs can throttle. Record wh
 
 | Date | Build | Machine | Scene | Resolution | FPS | Frame ms | Draw calls | Primitives | VRAM | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-25 | editor run, debug, Godot 4.8 | MacBook Air M5 | look_dev (`--bench=8`, orbiting) | 1920x1080 | 119.5 (vsync, 120 Hz panel) / 507 uncapped | 8.37 / 1.97 (worst 18.8 / 7.5) | 201 | 130 k | 87.4 MiB | cold run, plugged in unknown; Compatibility on OpenGL 4.1 over Metal |

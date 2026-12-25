@@ -39,4 +39,6 @@ void fragment() {
 	vec3 col = mix(base_color.rgb, tip_color.rgb, v_tip);
 	col = mix(col, col * COLOR.rgb, instance_tint);
 	ALBEDO = col;
+	// Undo Godot's back-face normal flip: both sides of a blade shade like the ground.
+	NORMAL = FRONT_FACING ? NORMAL : -NORMAL;
 }
