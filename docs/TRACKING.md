@@ -43,6 +43,7 @@ Status values: `todo`, `doing`, `done`, `blocked`, `dropped`.
 | 1.5 | Audio buses, footsteps, ambience (P1-C) | todo | | | |
 | 1.6 | Pause, settings, save/load (P1-D) | todo | | | |
 | 1.3a | Nature kit in Blender (trees, pines, rocks, bushes) | done (v1) | 2026-12-25 | `66fa9cd` | 14 models from `source_art/nature/build_nature_kit.py`, all within budget; used in the world with variants and fitted colliders |
+| 1.3b | Farm kit in Blender (house, barn, silo, fences, power poles) and farmstead in the valley | done (v1) | 2026-12-25 | wp/1.3b | 14 models from `source_art/farm/build_farm_kit.py` within budget; tiling surface textures with triplanar mapping; farmstead in the clearing with colliders (porch walkable up its steps), picket yard, paddock, hay, mailbox, a 23-pole power line along the path with a branch to the house |
 | 1.7 | Character asset (X-1/X-2) | todo | | | |
 
 Phases 2-7: add a table like the one above when each phase starts (work packages in `docs/PLAN.md` section 7).
@@ -53,6 +54,9 @@ Newest first. One row per test run. "Evidence" points at a screenshot, log or CI
 
 | Date | Build (commit / branch) | Platform | Test | Result | Numbers | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-25 | wp/1.3b-farm-kit | macOS editor 1080p, vsync off | Valley `--bench=20` at the spawn and at the farm | pass | spawn 80 FPS, 12.6 ms, 982 draw calls, 1.07 M prims; farm 89 FPS, 11.3 ms, 1,000 draw calls, 1.08 M prims; 526 MiB | `build/farm_valley_1.png`, `docs/images/farm_v1.png` |
+| 2026-12-25 | wp/1.3b-farm-kit | macOS | Farm collision (bot walks into each) | pass | barn wall 4.64 m, house wall 5.45 m, picket fence 2.64 m, paddock fence 21.6 m run stopped at the rail, power pole 4.54 m; porch: through the gate and up the steps (+0.5 m) to the door, 7.99 m | |
+| 2026-12-25 | wp/1.3b-farm-kit | macOS | Regression: unit tests, arena walk test, valley walk test, tree collision | pass | 14/14; arena 29.9 m; valley 27.2 m (was 29.5: the bot now brushes the power pole 10 m ahead of the spawn; 29.6 m with farm colliders off); tree 3.31 m | |
 | 2026-12-25 | `dc0c415` | GitHub Actions (push) | Smoke job | **fail** | Linux editor found no Terrain3D library: inline `# removed...` notes in `terrain.gdextension` were parsed into the next key, hiding `linux.debug.x86_64` (macOS keys were unaffected). Fixed by moving notes to their own `;` line; diagnostics step added to CI (`38f8a44`) | CI annotations |
 | 2026-12-25 | wp/1.2-valley-terrain | macOS export (Universal) | Exported app: valley `--walk-test` | pass | 29.5 m, grass 26 / gravel 4; Terrain3D framework ships; export prints one harmless Terrain3D export-plugin script error (`plugin.terrain` is null when headless) | |
 | 2026-12-25 | wp/1.2-valley-terrain | macOS editor 1080p, vsync off | Valley `--bench=20` | pass | 73 FPS, 13.6 ms (worst 19.9), 854 draw calls, 1.03 M prims, 526 MiB (VRAM still just over 512, unchanged) | `docs/images/valley_v1.png` |

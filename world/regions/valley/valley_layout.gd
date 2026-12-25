@@ -15,6 +15,8 @@ const TEX_ROCK: int = 3
 const TEX_GRAVEL: int = 4
 const PATH_HALF_WIDTH: float = 1.6
 const CLEARING_RADIUS: float = 34.0
+## Power line runs this far east of the path centre (a cleared lane, like a real line cut).
+const POLE_OFFSET: float = 4.6
 
 var _rolling: FastNoiseLite
 var _ridges: FastNoiseLite
@@ -51,6 +53,10 @@ static func valley_center_x(z: float) -> float:
 ## Centre line of the dirt path: follows the valley with its own small wiggles.
 static func path_x(z: float) -> float:
 	return valley_center_x(z) + sin(z * 0.021) * 14.0 + sin(z * 0.047) * 4.0
+
+
+static func pole_x(z: float) -> float:
+	return path_x(z) + POLE_OFFSET
 
 
 static func path_offset(x: float, z: float) -> float:
@@ -104,6 +110,8 @@ func forest_density(x: float, z: float) -> float:
 ## True where props and trees must not grow (path, clearing).
 func is_kept_clear(x: float, z: float, margin: float) -> bool:
 	if path_offset(x, z) < PATH_HALF_WIDTH + 1.5 + margin:
+		return true
+	if absf(x - pole_x(z)) < 1.2 + margin:
 		return true
 	return Vector2(x, z).distance_to(clearing_center) < CLEARING_RADIUS + margin
 

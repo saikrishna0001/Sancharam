@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://world/biomes/grass_field.gd" id="3_grass"]
 [ext_resource type="Terrain3DMaterial" path="res://world/regions/valley/valley_material.tres" id="4_mat"]
 [ext_resource type="Terrain3DAssets" path="res://world/regions/valley/valley_assets.tres" id="5_assets"]
+[ext_resource type="Script" path="res://world/regions/valley/valley_farm.gd" id="6_farm"]
 
 [node name="Valley" type="Node3D"]
 script = ExtResource("1_valley")
@@ -16,6 +17,10 @@ assets = ExtResource("5_assets")
 
 [node name="Scatter" type="Node3D" parent="." node_paths=PackedStringArray("terrain")]
 script = ExtResource("2_scatter")
+terrain = NodePath("../Terrain3D")
+
+[node name="Farm" type="Node3D" parent="." node_paths=PackedStringArray("terrain")]
+script = ExtResource("6_farm")
 terrain = NodePath("../Terrain3D")
 
 [node name="GrassField" type="Node3D" parent="."]

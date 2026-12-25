@@ -2,7 +2,7 @@ extends Node3D
 ## Look-dev scene root.
 ## F12: save a screenshot to user://screenshots/.
 ## Command line: `-- --shot=<path.png>` renders a few frames, saves a screenshot and quits
-## (for visual regression). Optional `--yaw=<deg> --pitch=<deg> --distance=<m>` frame the shot;
+## (for visual regression). Optional `--yaw=<deg> --pitch=<deg> --distance=<m> --target=x,y,z` frame the shot;
 ## `--sun=<energy> --ambient=<energy>` override lighting for tuning.
 ## `--bench=<seconds>` slowly orbits the camera, prints average FPS / frame ms / counters, and quits.
 
@@ -21,6 +21,10 @@ func _ready() -> void:
 		_orbit.pitch_degrees = float(args["pitch"])
 	if args.has("distance"):
 		_orbit.distance = float(args["distance"])
+	if args.has("target"):
+		var t: PackedFloat64Array = str(args["target"]).split_floats(",")
+		if t.size() == 3:
+			_orbit.target = Vector3(t[0], t[1], t[2])
 	if args.has("sun"):
 		_sun.light_energy = float(args["sun"])
 	if args.has("ambient"):

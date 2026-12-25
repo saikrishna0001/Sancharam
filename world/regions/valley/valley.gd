@@ -1,12 +1,13 @@
 extends Node3D
-## The 1 km valley region (WP1.2): Terrain3D ground, scattered nature kit, grass around the
-## player. Terrain collision is generated around the player (dynamic mode).
+## The 1 km valley region (WP1.2): Terrain3D ground, scattered nature kit, the farmstead
+## (WP1.3b), grass around the player. Terrain collision is generated around the player (dynamic mode).
 ## Also answers "what surface is here?" for footsteps (group "surface_provider").
 
 const SURFACE_BY_TEXTURE: Array[StringName] = [&"grass", &"grass", &"dirt", &"rock", &"gravel"]
 
 @onready var _terrain: Terrain3D = $Terrain3D
 @onready var _grass: GrassField = $GrassField
+@onready var _farm: ValleyFarm = $Farm
 
 var _layout := ValleyLayout.new()
 
@@ -50,6 +51,8 @@ func _grass_density(x: float, z: float) -> float:
 	if ValleyLayout.path_offset(x, z) < ValleyLayout.PATH_HALF_WIDTH + 0.3:
 		return 0.0
 	if Vector2(x, z).distance_to(_layout.clearing_center) < 13.0:
+		return 0.0
+	if _farm.blocks_grass(x, z):
 		return 0.0
 	var nrm: Vector3 = _terrain.data.get_normal(Vector3(x, 0.0, z))
 	var flat: float = smoothstep(0.75, 0.92, nrm.y) if nrm.is_finite() else 0.0
