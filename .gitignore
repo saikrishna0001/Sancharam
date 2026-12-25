@@ -8,6 +8,8 @@ build/*
 
 # Private mood references from commercial games: never commit or publish
 reference/
+docs/reference/
+docs/references/
 
 # OS / editor noise
 .DS_Store

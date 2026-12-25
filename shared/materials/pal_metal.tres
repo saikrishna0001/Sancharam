@@ -1,11 +1,6 @@
-[gd_resource type="ShaderMaterial" format=3]
-
-[ext_resource type="Shader" path="res://shared/shaders/toon.gdshader" id="1_toon"]
-[ext_resource type="Material" path="res://shared/materials/outline.tres" id="2_outline"]
+[gd_resource type="StandardMaterial3D" format=3]
 
 [resource]
-next_pass = ExtResource("2_outline")
-shader = ExtResource("1_toon")
-shader_parameter/albedo = Color(0.721569, 0.737255, 0.784314, 1)
-shader_parameter/use_vertex_color = false
-shader_parameter/faceted = true
+albedo_color = Color(0.721569, 0.737255, 0.784314, 1)
+metallic = 0.6
+roughness = 0.45

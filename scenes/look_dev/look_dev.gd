@@ -1,20 +1,16 @@
 extends Node3D
 ## Look-dev scene root.
-## O: toggle ink outline (global shader uniform). F12: save a screenshot to user://screenshots/.
+## F12: save a screenshot to user://screenshots/.
 ## Command line: `-- --shot=<path.png>` renders a few frames, saves a screenshot and quits
 ## (for visual regression). Optional `--yaw=<deg> --pitch=<deg> --distance=<m>` frame the shot;
-## `--sun=<energy> --ambient=<energy> --outline=0|1` override lighting for tuning.
+## `--sun=<energy> --ambient=<energy>` override lighting for tuning.
 ## `--bench=<seconds>` slowly orbits the camera, prints average FPS / frame ms / counters, and quits.
 
 const SHOT_WARMUP_FRAMES: int = 12
 
-@export var outline_width_on: float = 2.0
-
 @onready var _orbit: OrbitCamera = %OrbitCamera
 @onready var _sun: DirectionalLight3D = %Sun
 @onready var _world_env: WorldEnvironment = %WorldEnvironment
-
-var _outline_on: bool = true
 
 
 func _ready() -> void:
@@ -29,8 +25,6 @@ func _ready() -> void:
 		_sun.light_energy = float(args["sun"])
 	if args.has("ambient"):
 		_world_env.environment.ambient_light_energy = float(args["ambient"])
-	if args.has("outline"):
-		_set_outline(str(args["outline"]) != "0")
 	_orbit.apply_view()
 	if args.has("shot"):
 		_take_shot_and_quit(str(args["shot"]))
@@ -39,16 +33,9 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("toggle_outline"):
-		_set_outline(not _outline_on)
-	elif event.is_action_pressed("save_screenshot"):
+	if event.is_action_pressed("save_screenshot"):
 		var stamp: String = Time.get_datetime_string_from_system().replace(":", "").replace("-", "")
 		_save_viewport("user://screenshots/look_dev_%s.png" % stamp)
-
-
-func _set_outline(enabled: bool) -> void:
-	_outline_on = enabled
-	RenderingServer.global_shader_parameter_set("outline_width", outline_width_on if enabled else 0.0)
 
 
 func _take_shot_and_quit(path: String) -> void:

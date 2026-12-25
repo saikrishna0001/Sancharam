@@ -2,6 +2,8 @@
 
 Presets live in `export_presets.cfg` (no credentials in Godot 4.1+). All exports go to `build/<platform>/` (git-ignored).
 
+**Update 2026-12-25 (D-21):** the project now uses Forward+ and the Web demo is dropped. The Web preset is kept only for reference; CI no longer exports it, and a Web export would fall back to the Compatibility renderer and look different. The Web sections below describe the Phase 0 tests.
+
 | Preset | Output | Artifact name in CI | Notes |
 | --- | --- | --- | --- |
 | Web | `build/web/index.html` + `.wasm/.pck/.js` | `sancharam-web` | single-thread, no GDExtension support, desktop VRAM compression |
@@ -52,8 +54,8 @@ The app is ad-hoc signed, so it runs on the Mac that built it. A copy downloaded
 ## CI (`.github/workflows/build.yml`)
 
 - **Every push to a branch:** import / smoke check (fails on `ERROR` lines) and the lowercase-path check. No LFS checkout.
-- **Pull requests, `v*` tags, manual runs:** full export of all 4 presets, uploaded as artifacts (kept 14 days).
-- **`v*` tags with the repository variable `DEPLOY_PAGES=true`:** deploys the Web build to GitHub Pages (enable Pages with source "GitHub Actions" first).
+- **Pull requests, `v*` tags, manual runs:** export macOS, Windows and Linux, uploaded as artifacts (kept 14 days).
+- Checkout uses plain git by ref name because the repository uses SHA-256 object ids (D-22).
 - Image: `barichello/godot-ci:4.8` (tag verified on Docker Hub 2026-12-25).
 - Private repos have limited free Actions minutes and LFS bandwidth: keep full exports to PRs and tags.
 

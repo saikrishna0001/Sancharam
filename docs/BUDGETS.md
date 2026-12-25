@@ -4,6 +4,8 @@ Budgets are gates (PLAN.md section 8). All numbers are **proposals** until measu
 
 ## Performance budgets
 
+Web column: kept for history only; the Web demo is dropped (D-21).
+
 | Metric | Desktop (macOS) | Web demo |
 | --- | --- | --- |
 | Frame rate | 60 FPS at 1080p on the baseline Mac | 30 FPS or better at 720p in Chrome/Firefox |
@@ -48,3 +50,4 @@ Note: the MacBook Air is fanless, so long profiling runs can throttle. Record wh
 | Date | Build | Machine | Scene | Resolution | FPS | Frame ms | Draw calls | Primitives | VRAM | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 2026-12-25 | editor run, debug, Godot 4.8 | MacBook Air M5 | look_dev (`--bench=8`, orbiting) | 1920x1080 | 119.5 (vsync, 120 Hz panel) / 507 uncapped | 8.37 / 1.97 (worst 18.8 / 7.5) | 201 | 130 k | 87.4 MiB | cold run, plugged in unknown; Compatibility on OpenGL 4.1 over Metal |
+| 2026-12-25 | editor run, debug, Forward+ (look v1) | MacBook Air M5 | look_dev v1 (`--bench=8`, orbiting) | 1920x1080 | 129 uncapped | 7.73 (worst 33.0) | 767 | 534 k | 526 MiB | shadow map 4096 (8192 used 656 MiB); SSAO+SSIL+glow on |
