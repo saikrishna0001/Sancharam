@@ -28,6 +28,9 @@ const SHOULDER: float = 1.3
 @export var grass_radius: float = 42.0
 @export var mountain_count: int = 18
 @export var house_position: Vector2 = Vector2(0.0, -14.0)  ## x is an extra offset from the road side
+## Adds static collision (ground, buildings, tree trunks, rocks, boundary walls) so the
+## player can walk the world. Off for pure look-dev renders.
+@export var with_collision: bool = false
 
 var _noise: FastNoiseLite
 var _detail_noise: FastNoiseLite
@@ -77,9 +80,34 @@ func rebuild() -> void:
 	_add_mountains(rng)
 	_add_props(rng)
 	_add_grass(rng)
+	if with_collision:
+		_add_boundary()
 
 
 # ---------------------------------------------------------------- helpers
+
+func _body(parent: Node3D, body_name: String) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.name = body_name
+	parent.add_child(body)
+	return body
+
+
+## xform must not contain scale (physics shapes need unscaled transforms).
+func _shape(body: StaticBody3D, shape: Shape3D, xform: Transform3D) -> void:
+	var cs := CollisionShape3D.new()
+	cs.shape = shape
+	cs.transform = xform
+	body.add_child(cs)
+
+
+func _add_boundary() -> void:
+	var body := _body(self, "BoundaryBody")
+	var half: float = ground_size * 0.5 - 8.0
+	for dir: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK]:
+		var plane := WorldBoundaryShape3D.new()
+		plane.plane = Plane(-dir, -half)  # normal points inward, plane at distance `half`
+		_shape(body, plane, Transform3D.IDENTITY)
 
 func _mat(pal_name: String) -> Material:
 	if not _mats.has(pal_name):
@@ -240,6 +268,10 @@ func _add_ground() -> void:
 	mi.mesh = st.commit()
 	mi.material_override = load(MAT_DIR + "ground_vertex_color.tres") as Material
 	add_child(mi)
+	if with_collision:
+		var body := _body(self, "GroundBody")
+		body.set_meta(&"surface", &"grass")
+		_shape(body, mi.mesh.create_trimesh_shape(), Transform3D.IDENTITY)
 
 
 # ---------------------------------------------------------------- road
@@ -342,6 +374,10 @@ func _add_house() -> void:
 	add_child(house)
 	house.position = _house_center
 	house.rotation.y = PI * 0.5  # front (-Z local) faces the road (-X world)
+	if with_collision:
+		var box := BoxShape3D.new()
+		box.size = Vector3(w, wall_h + 1.3, d)
+		_shape(_body(house, "HouseBody"), box, _at(Vector3(0, (wall_h + 1.3) * 0.5, 0)))
 	var front_z: float = -d * 0.5
 	# Front: door, windows on two floors.
 	_box(house, Vector3(1.1, 2.2, 0.08), Vector3(-1.2, 0.5 + 1.1, front_z - 0.04), "paint_red")
@@ -390,6 +426,10 @@ func _add_barn() -> void:
 	add_child(barn)
 	barn.position = _barn_center
 	barn.rotation.y = 0.35
+	if with_collision:
+		var box := BoxShape3D.new()
+		box.size = Vector3(10.0, 7.0, 14.0)
+		_shape(_body(barn, "BarnBody"), box, _at(Vector3(0, 3.5, 0)))
 	_box(barn, Vector3(4.0, 4.0, 0.1), Vector3(0, 2.5, -7.06), "trim_white")
 	_box(barn, Vector3(3.6, 3.6, 0.1), Vector3(0, 2.5, -7.12), "brick")
 	_box(barn, Vector3(0.12, 5.0, 0.12), Vector3(0, 2.5, -7.18), "trim_white", Vector3(0, 0, 0.78))
@@ -693,6 +733,29 @@ func _scatter(node_name: String, mesh: Mesh, count: int, rng: RandomNumberGenera
 	instance.name = node_name
 	instance.multimesh = mm
 	add_child(instance)
+	if with_collision:
+		_add_scatter_collision(node_name, xforms)
+
+
+## Trunks and rocks block the player; bushes and grass do not.
+func _add_scatter_collision(node_name: String, xforms: Array[Transform3D]) -> void:
+	if node_name != "Trees" and node_name != "Pines" and node_name != "Rocks":
+		return
+	var body := _body(self, node_name + "Body")
+	body.set_meta(&"surface", &"rock" if node_name == "Rocks" else &"wood")
+	for xf: Transform3D in xforms:
+		var s: float = xf.basis.get_scale().x
+		var rot := Basis(xf.basis.get_rotation_quaternion())
+		if node_name == "Rocks":
+			var box := BoxShape3D.new()
+			box.size = Vector3(2.0, 0.9, 1.55) * s
+			_shape(body, box, Transform3D(rot, xf.origin + Vector3(0, 0.25 * s, 0)))
+		else:
+			var trunk_h: float = 3.4 if node_name == "Trees" else 2.4
+			var cyl := CylinderShape3D.new()
+			cyl.radius = (0.3 if node_name == "Trees" else 0.25) * s
+			cyl.height = trunk_h * s
+			_shape(body, cyl, _at(xf.origin + Vector3(0, trunk_h * s * 0.5, 0)))
 
 
 # ---------------------------------------------------------------- grass

@@ -50,6 +50,8 @@ jobs:
             while IFS= read -r line; do echo "::error title=Godot import::$line"; done < errors.log
             exit 1
           fi
+      - name: Unit tests
+        run: godot --headless --path . -s tests/run_tests.gd
       - name: Check lowercase file names (Linux/PCK are case-sensitive)
         run: |
           bad=$(git ls-files | grep -v -E '^[^/]*\.md$|^\.github/|^\.vscode/|^docs/' | grep -E '[A-Z]' || true)

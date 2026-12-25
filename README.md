@@ -21,14 +21,25 @@ $GODOT --headless --path . --import             # import / smoke check
 $GODOT --path . -- --shot=build/look_dev.png    # render the look-dev scene to a PNG and quit
 ```
 
-## Controls (look-dev scene)
+## Controls
 
-| Input | Action |
-| --- | --- |
-| Left mouse drag | Orbit camera |
-| Mouse wheel | Zoom |
-| F3 | Debug overlay |
-| F12 | Save screenshot to `user://screenshots/` |
+Main scene (`scenes/main/main.tscn`, runs with F5) and the walk test arena (`scenes/test_arena/walk_test.tscn`):
+
+| Keyboard / mouse | Gamepad | Action |
+| --- | --- | --- |
+| W A S D or arrow keys | Left stick | Walk (stick: gentle push = slower) |
+| Hold Shift | Click left stick or LB | Run |
+| Space | A | Jump |
+| E | X | Interact (placeholder pose for now) |
+| Mouse | Right stick | Orbit camera |
+| Mouse wheel | D-pad up / down | Zoom camera |
+| Esc | Start | Release the mouse (click the window to capture it again) |
+| F3 | | Debug overlay |
+| F12 | | Save screenshot to `user://screenshots/` |
+
+Look-dev scene (`scenes/look_dev/look_dev.tscn`, F6 when open): left-drag orbits, wheel zooms.
+
+Command-line checks (after `--`): `--walk-test`, `--climb-test --spawn=<x>,<z>`, `--bench=<s>`, `--shot=<png>`, `--max-fps=<n>`; unit tests: `$GODOT --headless --path . -s tests/run_tests.gd`. Input actions are defined in `tools/setup_input.gd`.
 
 How to run builds and give feedback: [docs/PLAYTEST.md](docs/PLAYTEST.md).
 

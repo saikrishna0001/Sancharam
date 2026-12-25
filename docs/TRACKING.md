@@ -18,15 +18,15 @@ Status values: `todo`, `doing`, `done`, `blocked`, `dropped`.
 | 0.7 | Spikes S1-S3 (P0-F) | done | 2026-12-25 | `d131a1d` | S1 Terrain3D desktop OK, Web shader fails; S2 Kenney kit runs; S3 hull outline chosen (now moot, D-20) |
 | 0.8 | Version pins | done | 2026-12-25 | `d131a1d` | Godot, templates, CI image, Terrain3D |
 | 0.9 | Style and renderer change (D-20, D-21) | done | 2026-12-25 | wp/0.10 | Forward+, Web dropped, PBR look |
-| 0.10 | Your look sign-off against references | todo | | | 25 images in `docs/references/`; packs and Blender build list in `docs/REFERENCES.md` |
+| 0.10 | Your look sign-off against references | done | 2026-12-25 | `ece76f6` | 25 images in `docs/references/`; packs and Blender build list in `docs/REFERENCES.md` |
 | 0.11 | Gate review (X-7), tag `v0.0` | todo | | | |
 
 ### Phase 0 gate
 
 | # | Criterion | Status |
 | --- | --- | --- |
-| 1 | Look-dev matches your reference mood (sign-off) | todo: v1 under review |
-| 2 | Same scene runs from the editor and a macOS export | pass for v0; re-check v1 export |
+| 1 | Look-dev matches your reference mood (sign-off) | pass: v1 accepted to move on ("proceed to next"); final look comes with Blender assets |
+| 2 | Same scene runs from the editor and a macOS export | pass (v1 world in the exported app, 2026-12-25) |
 | 3 | Web strategy decided | done: dropped (D-21) |
 | 4 | Budgets and hardware baselines written | MacBook Air recorded; second Mac todo |
 | 5 | Version pins recorded | pass |
@@ -36,7 +36,7 @@ Status values: `todo`, `doing`, `done`, `blocked`, `dropped`.
 
 | Step | Task (prompt) | Status | Date | Commit | Result / notes |
 | --- | --- | --- | --- | --- | --- |
-| 1.1 | Third-person controller, camera, animation (P1-A) | todo | | | |
+| 1.1 | Third-person controller, camera, animation (P1-A) | done, waiting for your feel test | 2026-12-25 | wp/1.1 | Walk/run/jump/coyote/buffer/slopes/interact, orbit camera with spring arm, procedural placeholder animation, footsteps by surface, keyboard + gamepad, 14 unit tests, walk test arena, main scene walkable | |
 | 1.2 | Terrain3D map 0.5-1 km (P1-B) | todo | | | |
 | 1.3 | Grass, trees, rocks with wind and LOD (P1-B) | todo | | | |
 | 1.4 | Day/night presets (P1-C) | todo | | | |
@@ -54,6 +54,13 @@ Newest first. One row per test run. "Evidence" points at a screenshot, log or CI
 | --- | --- | --- | --- | --- | --- | --- |
 | 2026-12-25 | `9db84d6` | GitHub Actions (push) | Smoke job | **fail** | checkout pass; "Import project" step fails on Linux (same project imports clean on macOS from a fresh clone); annotations added in `e68a7e7` to read the errors | run 51752760535 |
 | 2026-12-25 | local, SHA-256 clone | macOS | Git LFS 3.8.1: commit a 200 KB `.blend` | pass | stored as LFS pointer, `git lfs fsck` OK; GitHub upload not yet tested | |
+| 2026-12-25 | wp/1.1-player-controller | macOS export (Universal, ad-hoc) | Exported app: main world `--walk-test` + `--shot` | pass | 27.8 m, all states, 30 footsteps, camera cv 0.001 | |
+| 2026-12-25 | wp/1.1-player-controller | macOS editor 1080p, vsync off | Main world `--bench=10` with the player walking | pass | 138 FPS, 7.2 ms (worst 28.5), 279 draw calls, 508 k prims, 526 MiB | `build/main_player.png` |
+| 2026-12-25 | wp/1.1-player-controller | macOS headless | `--climb-test` on each ramp and the stairs | pass | 10/20/30/40 deg: 2.95 m (top); 50 deg: 0.00 m (blocked, as designed); stairs 1.75 of 1.8 m | |
+| 2026-12-25 | wp/1.1-player-controller | macOS editor 720p | `--walk-test` at vsync 60, capped 144, capped 60 | pass | Repeatable: 29.9 m, max 5.50 m/s, 2 jumps, all states hit, footsteps concrete 21 / grass 9; camera smoothness cv 0.008 (60), 0.028 (140), 0.033 (60 capped) | |
+| 2026-12-25 | wp/1.1-player-controller | macOS headless | Unit tests `tests/run_tests.gd` | pass | 14 run, 0 failed | |
+| 2026-12-25 | wp/1.1-player-controller | macOS headless | Import with no errors or warnings | pass | | |
+| 2026-12-25 | wp/1.1 (during work) | macOS editor | Walk test before fixes | **fail, fixed** | footsteps always "grass" (slide collisions empty when snapped; now a ray); runs not repeatable (real mouse moved the camera in bot mode; now camera input is off in automated runs) | |
 | 2026-12-25 | `efd049e` | GitHub Actions (push + PR #1) | Smoke job and macOS/Windows/Linux exports | pass | first fully green CI | runs 51753278334, 51753283369 |
 | 2026-12-25 | `e68a7e7` | GitHub Actions (push) | Smoke job, with error annotations | **fail** (harmless cause) | only errors: "Unable to load fontconfig" (CI image lacks the library); filtered in the next commit | run 51752962908 |
 | 2026-12-25 | `f8a7c4c` | GitHub Actions (PR #1) | Export macOS, Windows, Linux | pass | SHA-256 checkout fix works | run 51750745932 |

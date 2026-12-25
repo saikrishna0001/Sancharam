@@ -31,8 +31,8 @@ Every build also has the debug overlay on **F3** (FPS, frame time, draw calls, m
 
 | Phase | What you run | What to look at | Controls |
 | --- | --- | --- | --- |
-| 0: Look-dev (now) | The look-dev scene (opens automatically with F5) | Does the look match your references? Colours, lighting, shadows, haze, proportions of the house, truck, bike, trees, road | Left-drag: orbit. Wheel: zoom. F3: overlay. F12: screenshot (saved to `~/Library/Application Support/Godot/app_userdata/Sancharam/screenshots/`) |
-| 1: Walk a small world | Main scene: a character on a ~1 km map | Walking feel, camera, terrain, day/night, footsteps, menus, save/load | WASD or left stick, mouse or right stick, Space jump, Esc menu |
+| 0: Look-dev (done) | The look-dev scene (open `scenes/look_dev/look_dev.tscn`, then F6) | Does the look match your references? Colours, lighting, shadows, haze, proportions of the house, truck, bike, trees, road | Left-drag: orbit. Wheel: zoom. F3: overlay. F12: screenshot (saved to `~/Library/Application Support/Godot/app_userdata/Sancharam/screenshots/`) |
+| 1: Walk a small world (now: WP1.1) | **F5** runs the main scene: walk the country road world. Also open `scenes/test_arena/walk_test.tscn` and press F6 for ramps, stairs, jump boxes and a tunnel | WP1.1: walking and running feel, turning, jump height and timing, camera follow and orbit, camera near walls and in the tunnel, ramps (the 50 degree one should stop you), gamepad. Later: terrain, day/night, footsteps you can hear, menus, save/load | See README "Controls": WASD/left stick, Shift run, Space jump, mouse/right stick camera, Esc frees the mouse |
 | 2: Vehicle Lab | Test arena with the motorbike | Riding feel (keyboard and gamepad), stability, sounds, camera | Keys/gamepad listed in the README for that build |
 | 3: Vertical slice | One 2x2 km region | "Would I ride here for 20 minutes?" Performance on your Mac | |
 | 4-7 | As listed in ROADMAP.md | Each phase's gate questions | |
