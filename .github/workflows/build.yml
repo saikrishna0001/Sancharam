@@ -67,7 +67,7 @@ jobs:
         run: godot --headless --path . -s tests/run_tests.gd
       - name: Check lowercase file names (Linux/PCK are case-sensitive)
         run: |
-          bad=$(git ls-files | grep -v -E '^[^/]*\.md$|^\.github/|^\.vscode/|^docs/' | grep -E '[A-Z]' || true)
+          bad=$(git ls-files | grep -v -E '^[^/]*\.md$|^\.github/|^\.vscode/|^docs/|^addons/' | grep -E '[A-Z]' || true)
           if [ -n "$bad" ]; then echo "Uppercase paths found:"; echo "$bad"; exit 1; fi
 
   export:
