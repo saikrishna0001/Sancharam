@@ -1,5 +1,6 @@
 {
   "godotTools.editorPath.godot4": "/Applications/Godot.app/Contents/MacOS/Godot",
+  "godotTools.lsp.headless": true,
   "files.exclude": {
     "**/.godot": true
   },

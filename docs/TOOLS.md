@@ -11,7 +11,7 @@ Machine: MacBook Air (Mac17,4), Apple M5, 16 GB, macOS 27.3.
 | Godot Engine (editor) | 4.8-stable (`4.8.stable.official.6b1d9928d`) | The game engine: editing scenes, running the game, exporting builds | `/Applications/Godot.app` | Downloaded from the official GitHub release, SHA-512 checked, 2026-12-25 |
 | Godot export templates | 4.8-stable | Needed to export the game as a macOS app (and Windows/Linux builds). Must match the editor version exactly | `~/Library/Application Support/Godot/export_templates/4.8.stable/` | Official release `.tpz`, SHA-512 checked, 2026-12-25 |
 | Visual Studio Code | 1.151.1 | Code editor for GDScript, docs and CI files | `/Applications/Visual Studio Code.app` | Already installed |
-| Godot Tools (VS Code extension `geequlim.godot-tools`) | 2.7.1 | GDScript language support, F5 run/debug from VS Code | VS Code extensions | `code --install-extension`, 2026-12-25 |
+| Godot Tools (VS Code extension `geequlim.godot-tools`) | 2.7.1 | GDScript language support, F5 run/debug from VS Code. `godotTools.lsp.headless` is on, so the extension starts its own background Godot language server (port 6008); the editor does not need to be open | VS Code extensions | `code --install-extension`, 2026-12-25 |
 | Git | 2.54.0 (Apple Git-157) | Version control | `/usr/bin/git` (Xcode Command Line Tools) | Already installed |
 | Python 3 | 3.9.6 | Small helper scripts; a local web server for tests | `/usr/bin/python3` | Already installed (Xcode CLT) |
 | Node.js | 26.15.1 | Only for automated browser screenshot tests (spike S1); not needed to play | `/usr/local/bin/node` | Already installed |

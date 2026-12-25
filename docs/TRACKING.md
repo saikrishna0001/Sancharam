@@ -54,6 +54,7 @@ Newest first. One row per test run. "Evidence" points at a screenshot, log or CI
 | --- | --- | --- | --- | --- | --- | --- |
 | 2026-12-25 | `9db84d6` | GitHub Actions (push) | Smoke job | **fail** | checkout pass; "Import project" step fails on Linux (same project imports clean on macOS from a fresh clone); annotations added in `e68a7e7` to read the errors | run 51752760535 |
 | 2026-12-25 | local, SHA-256 clone | macOS | Git LFS 3.8.1: commit a 200 KB `.blend` | pass | stored as LFS pointer, `git lfs fsck` OK; GitHub upload not yet tested | |
+| 2026-12-25 | `e146fd6` | GitHub Actions (push) | Smoke job incl. unit tests | pass | import clean, 14 tests pass on Linux | run 51760374621 |
 | 2026-12-25 | wp/1.1-player-controller | macOS export (Universal, ad-hoc) | Exported app: main world `--walk-test` + `--shot` | pass | 27.8 m, all states, 30 footsteps, camera cv 0.001 | |
 | 2026-12-25 | wp/1.1-player-controller | macOS editor 1080p, vsync off | Main world `--bench=10` with the player walking | pass | 138 FPS, 7.2 ms (worst 28.5), 279 draw calls, 508 k prims, 526 MiB | `build/main_player.png` |
 | 2026-12-25 | wp/1.1-player-controller | macOS headless | `--climb-test` on each ramp and the stairs | pass | 10/20/30/40 deg: 2.95 m (top); 50 deg: 0.00 m (blocked, as designed); stairs 1.75 of 1.8 m | |
