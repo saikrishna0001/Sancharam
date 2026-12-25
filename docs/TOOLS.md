@@ -15,18 +15,18 @@ Machine: MacBook Air (Mac17,4), Apple M5, 16 GB, macOS 27.3.
 | Git | 2.54.0 (Apple Git-157) | Version control | `/usr/bin/git` (Xcode Command Line Tools) | Already installed |
 | Python 3 | 3.9.6 | Small helper scripts; a local web server for tests | `/usr/bin/python3` | Already installed (Xcode CLT) |
 | Node.js | 26.15.1 | Only for automated browser screenshot tests (spike S1); not needed to play | `/usr/local/bin/node` | Already installed |
+| Homebrew | 7.0.22 | Package manager for macOS: installs and updates the tools below | `/opt/homebrew` | Official install script (needed your password), 2026-12-25 |
+| Git LFS | 3.8.1 | Stores large binary files (`.blend`, `.kra`, `.psd`, `.wav`, `.flac`, `.exr`, `.hdr`; see `.gitattributes`) outside normal git history | `/opt/homebrew/bin/git-lfs` | `brew install git-lfs && git lfs install`, 2026-12-25. Tested on a SHA-256 clone: pointer stored, `git lfs fsck` OK |
+| GitHub CLI (`gh`) | 2.108.0 | Check CI runs, pull requests and releases from the terminal | `/opt/homebrew/bin/gh` | `brew install gh`, 2026-12-25 (sign-in pending) |
+| Blender | installing | 3D modelling, UVs and animation for all game assets, exported as `.glb` (build list: `docs/REFERENCES.md`) | `/Applications/Blender.app` | `brew install --cask blender`, 2026-12-25 |
 | Google Chrome | system | Web build tests during Phase 0 (Web is now dropped, D-21) | `/Applications/Google Chrome.app` | Already installed |
 
-## Pending (need your admin password once)
+## Still to do
 
-| Tool | Used for | Command |
+| Item | Who | Command |
 | --- | --- | --- |
-| Homebrew | Package manager for macOS: installs and updates the tools below | `/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"` then follow the "Next steps" it prints (adds `/opt/homebrew/bin` to PATH) |
-| Git LFS | Stores large binary files (`.blend`, `.wav`, `.psd`, ...) outside normal git history. Must be set up before the first such file is committed | `brew install git-lfs && git lfs install` |
-| GitHub CLI (`gh`) | Check CI runs, pull requests and releases from the terminal | `brew install gh && gh auth login` |
-| Blender | 3D modelling and animation for game assets, exported as `.glb` | `brew install --cask blender` |
-
-Note on Git LFS: this repository uses SHA-256 object ids (D-22). Check that `git lfs` works with it (commit a small test `.wav` on a throwaway branch) before relying on it.
+| Sign `gh` in to GitHub | you (opens a browser) | `gh auth login` (GitHub.com, HTTPS, log in with a web browser) |
+| Confirm Git LFS uploads to GitHub | automatic | Happens with the first real `.blend` push; local LFS on this SHA-256 repo already passes |
 
 ## Optional later
 
@@ -41,4 +41,4 @@ Note on Git LFS: this repository uses SHA-256 object ids (D-22). Check that `git
 ## Not installed on purpose
 
 - C# / .NET Godot build: the project is GDScript only (D-01).
-- Any Unreal Engine content (e.g. the Assetsville pack): Unreal-only licence; used as a style reference only.
+- Any Unreal Engine content (the Assetsville packs): paid and Unreal-only; style references only (D-24).

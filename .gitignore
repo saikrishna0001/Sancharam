@@ -6,10 +6,8 @@
 build/*
 !build/.gdignore
 
-# Private mood references from commercial games: never commit or publish
+# Private scratch references (shared references go in docs/references/)
 reference/
-docs/reference/
-docs/references/
 
 # OS / editor noise
 .DS_Store

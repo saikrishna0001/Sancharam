@@ -445,7 +445,7 @@ sancharam/
 
 **Rules**
 
-- Never extract assets from commercial games. Your reference screenshots are mood references only; keep them in the git-ignored `reference/` folder and never publish them.
+- Never extract assets from commercial games. Your reference screenshots are mood references only; keep them in the git-ignored `reference/` folder and never publish them. (Changed 2026-12-25 by D-23: references are committed in `docs/references/`.)
 - Never use non-commercial or unknown licences.
 - Fictional brands only (D-13).
 - Honour attribution terms (CC-BY, the Sky3D star map).

@@ -9,7 +9,7 @@ Status values: `todo`, `doing`, `done`, `blocked`, `dropped`.
 | Step | Task (prompt) | Status | Date | Commit | Result / notes |
 | --- | --- | --- | --- | --- | --- |
 | 0.0 | AI context files (P0-0) | done | 2026-12-25 | `5c9d95d` | AGENTS.md, CLAUDE.md, 4 scoped instruction files, 6 prompt files |
-| 0.1 | Install tools | doing | 2026-12-25 | - | Godot 4.8, export templates, Godot Tools done; Homebrew, Git LFS, gh, Blender need your password (docs/TOOLS.md) |
+| 0.1 | Install tools | doing | 2026-12-25 | - | Godot 4.8, templates, Godot Tools, Homebrew, Git LFS, gh done; Blender installing; `gh auth login` is yours (docs/TOOLS.md) |
 | 0.2 | Project skeleton and settings (P0-A) | done | 2026-12-25 | `5752b35` | Imports with no errors |
 | 0.3 | Style bible and budgets (P0-C) | doing | 2026-12-25 | `8382769`, wp/0.10 | v0.1 toon (rejected), v0.2 low-poly realistically lit (current draft) |
 | 0.4 | Shader kit (P0-D) | done, then reworked | 2026-12-25 | `6166c6a`, wp/0.10 | Toon/outline removed in look v1; sky and grass shaders kept; 45 PBR palette materials |
@@ -18,7 +18,7 @@ Status values: `todo`, `doing`, `done`, `blocked`, `dropped`.
 | 0.7 | Spikes S1-S3 (P0-F) | done | 2026-12-25 | `d131a1d` | S1 Terrain3D desktop OK, Web shader fails; S2 Kenney kit runs; S3 hull outline chosen (now moot, D-20) |
 | 0.8 | Version pins | done | 2026-12-25 | `d131a1d` | Godot, templates, CI image, Terrain3D |
 | 0.9 | Style and renderer change (D-20, D-21) | done | 2026-12-25 | wp/0.10 | Forward+, Web dropped, PBR look |
-| 0.10 | Your look sign-off against references | todo | | | Needs the images in `docs/references/` |
+| 0.10 | Your look sign-off against references | todo | | | 25 images in `docs/references/`; packs and Blender build list in `docs/REFERENCES.md` |
 | 0.11 | Gate review (X-7), tag `v0.0` | todo | | | |
 
 ### Phase 0 gate
@@ -53,6 +53,7 @@ Newest first. One row per test run. "Evidence" points at a screenshot, log or CI
 | Date | Build (commit / branch) | Platform | Test | Result | Numbers | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
 | 2026-12-25 | `9db84d6` | GitHub Actions (push) | Smoke job | **fail** | checkout pass; "Import project" step fails on Linux (same project imports clean on macOS from a fresh clone); annotations added in `e68a7e7` to read the errors | run 51752760535 |
+| 2026-12-25 | local, SHA-256 clone | macOS | Git LFS 3.8.1: commit a 200 KB `.blend` | pass | stored as LFS pointer, `git lfs fsck` OK; GitHub upload not yet tested | |
 | 2026-12-25 | `efd049e` | GitHub Actions (push + PR #1) | Smoke job and macOS/Windows/Linux exports | pass | first fully green CI | runs 51753278334, 51753283369 |
 | 2026-12-25 | `e68a7e7` | GitHub Actions (push) | Smoke job, with error annotations | **fail** (harmless cause) | only errors: "Unable to load fontconfig" (CI image lacks the library); filtered in the next commit | run 51752962908 |
 | 2026-12-25 | `f8a7c4c` | GitHub Actions (PR #1) | Export macOS, Windows, Linux | pass | SHA-256 checkout fix works | run 51750745932 |

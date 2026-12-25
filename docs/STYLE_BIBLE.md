@@ -1,6 +1,6 @@
 # Sancharam style bible (draft v0.2)
 
-Status: **draft, direction approved, details not signed off.** v0.2 (2026-12-25) replaces the v0.1 toon look (D-20). Target look: **Assetsville Town** (Fab listing by Assetsville) as a *mood reference only*: its assets are not used (licensed for Unreal Engine projects; see D-10, D-23). Your own references go in `docs/references/` (git-ignored, never published).
+Status: **draft, direction approved, details not signed off.** v0.2 (2026-12-25) replaces the v0.1 toon look (D-20). Target look: **Assetsville Town** (Fab listing by Assetsville) as a *mood reference only*: its assets are not used (licensed for Unreal Engine projects; see D-10, D-23). Reference images: `docs/references/`; reference packs and the Blender build list: `docs/REFERENCES.md` (D-24).
 
 | Version | Render |
 | --- | --- |

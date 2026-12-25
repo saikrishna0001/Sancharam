@@ -42,6 +42,7 @@ Feature folders, assets next to the scene that uses them; see [docs/PLAN.md](doc
 - [docs/PROMPTS.md](docs/PROMPTS.md): prompt library
 - [docs/PRACTICES.md](docs/PRACTICES.md): practices and new-Mac runbook
 - [docs/STYLE_BIBLE.md](docs/STYLE_BIBLE.md), [docs/BUDGETS.md](docs/BUDGETS.md), [docs/DECISIONS.md](docs/DECISIONS.md)
+- [docs/REFERENCES.md](docs/REFERENCES.md): art reference packs and the Blender asset build list
 - [docs/TRACKING.md](docs/TRACKING.md): progress per phase and every build test result
 - [docs/PLAYTEST.md](docs/PLAYTEST.md): how to run each build and give feedback
 - [docs/TOOLS.md](docs/TOOLS.md): everything installed and what it is for
