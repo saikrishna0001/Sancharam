@@ -1,0 +1,79 @@
+# Art references and Blender build list
+
+The game's final look follows the **Assetsville** style: low-poly, hard-edged shapes with small PBR textures under warm, realistic sunlight (see `docs/STYLE_BIBLE.md`). The packs below are **style references only**. They are paid and Unreal-Engine-only, so none of their files go into the game (D-10, D-20, D-24). Every asset in Sancharam is modelled from scratch in Blender: same style, our own designs, fictional brands.
+
+Reference images: `docs/references/` (25 images, committed at your request, D-23).
+
+## Reference packs (Fab, all by Assetsville)
+
+| Use for | Pack | Link | Notes |
+| --- | --- | --- | --- |
+| Bikes, helmets, riders, tools, bike parts | Assetsville Motorcycles | https://www.fab.com/listings/9b1994ec-d212-4ad0-aced-2cfc125ebcbf | 199 models, motorcycle theme; extends the Town universe |
+| Town, county roads, houses, barns, people, cars, traffic, parking | Assetsville Town 2 - Modular County | https://www.fab.com/listings/a0eae1b8-588f-4c44-af8a-552ad9a7efc8 | Modular parcels, road kit with crosswalks and sidewalks, power lines, road signs, rigged vehicles, modular characters |
+| Cars, trucks, people (service vehicles) | 911 First Responders | https://www.fab.com/listings/f63794ec-65fc-40e3-92c1-cd59a940f4bc | 65 models: police, ambulance, fire, motorcycles, characters |
+| Main look target: town, shops, gas station, motel, farm, vehicles | Assetsville Town | https://www.fab.com/listings/fd558d8c-bd7e-461f-8449-a7cc9c277078 | Free on Fab (UE format); source of most images in `docs/references/` |
+| Nature: forests, trees, snow, rocks, mountains, rivers | Assetsville Nature Pack - 4 Seasons | https://www.fab.com/listings/52529234-f2de-4f31-a9ff-ae44005a460a | Low-poly natural elements for spring, summer, autumn and winter |
+
+## What to copy from the references (style), and what not (designs)
+
+Copy the style:
+- Chunky low-poly silhouettes, flat faces, small bevels on hero edges only.
+- Small tiling textures: brick, lap siding, corrugated metal roofs, asphalt, concrete. Not a single flat colour on large surfaces.
+- Muted, natural colours: olive greens, neutral grey asphalt, red barns, cream and pale-blue siding, dark roofs.
+- Warm sun, crisp shadows, soft sky light, distance haze.
+- Dense set dressing: power poles and sagging wires, street lights, signs, mailboxes, bins, fences, parked vehicles, people.
+
+Do not copy:
+- Any mesh, texture or logo, and no tracing over screenshots.
+- Real brands or look-alike logos. All shops, fuel brands and vehicle makes are fictional.
+- One-to-one vehicle designs. Our vehicles are generic types (a 1980s pickup, a 125 cc commuter bike), not replicas.
+
+## Blender build list
+
+Order follows the roadmap. Budgets per asset class: `docs/BUDGETS.md`. Export: glTF 2.0 (`.glb`), metres, +Y up, -Z forward, applied transforms.
+
+### Phase 1: walk a small world
+
+| Asset | Reference | Variants | Status |
+| --- | --- | --- | --- |
+| Player character (rigged, walk/run/idle) | Town 2 people, Motorcycles riders | 1 body, 3 outfits | todo |
+| Deciduous tree | Nature 4 Seasons | 3 shapes x summer/autumn | todo |
+| Pine | Nature 4 Seasons | 3 heights, snow variant | todo |
+| Bushes, grass clumps, flowers | Nature 4 Seasons | 4 | todo |
+| Rocks and cliff pieces | Nature 4 Seasons | 6 | todo |
+| Fence kit (picket, ranch rail, wire) | Town | 3 | todo |
+| House, two-storey with porch | Town (house images) | 3 colour/trim sets | todo |
+| Barn and farm silo | Town (farm image) | 1 + silo | todo |
+| Power pole and street light | Town | 2 | todo |
+
+### Phase 2: ride the motorbike
+
+| Asset | Reference | Variants | Status |
+| --- | --- | --- | --- |
+| Commuter bike (125 cc) | Motorcycles | 3 paints | todo |
+| Scrambler / dirt bike | Motorcycles | 2 paints | todo |
+| Touring bike with panniers | Motorcycles | 2 paints | todo |
+| Helmets: open-face, full-face | Motorcycles | 4 colours | todo |
+| Rider gear: jacket, gloves, boots | Motorcycles | 2 | todo |
+| Bike parts: wheel, tyre, exhaust, headlight, mirror, seat, panniers | Motorcycles | swap parts for upgrades | todo |
+| Tools: spanner, jack, pump, jerry can, toolbox | Motorcycles | 5 | todo |
+| Road kit: straight, curve, junction, crosswalk, sidewalk, kerb | Town 2 | modular | todo |
+| Road signs (fictional text) | Town 2 | 10 | todo |
+| Fuel station with pumps and canopy | Town (gas station images) | 1 | todo |
+
+### Phase 3 and later: town, traffic, cars, trucks
+
+| Asset | Reference | Variants | Status |
+| --- | --- | --- | --- |
+| Shop row (brick, two-storey, awnings) | Town (main street images) | 4 fronts | todo |
+| Diner, motel, auto service | Town | 1 each | todo |
+| Parking lot kit (lines, kerbs, bollards) | Town (parking image) | modular | todo |
+| Traffic lights, hydrants, bins, mailboxes, benches | Town, Town 2 | props set | todo |
+| Cars: sedan, coupe, hatchback, wagon | Town, 911 | 4 + paints | todo |
+| Pickup and van | Town | 2 + paints | todo |
+| Bus | Town | 1 | todo |
+| Box truck, semi tractor, flatbed trailer | Town (truck image) | 3 | todo |
+| Service vehicles (police, ambulance, tow truck) | 911 First Responders | 3 | todo |
+| Townspeople (modular bodies, outfits) | Town 2, 911 | 6+ | todo |
+| Water tower, church, windmill, courthouse | Town | 1 each | todo |
+| Snow, autumn, spring variants of nature set | Nature 4 Seasons | per season | todo |

@@ -1,0 +1,75 @@
+# Progress and test tracking
+
+One place to see every step of every phase and the result of every build test. Update it in the same commit as the work. Gate criteria: `docs/PLAN.md` section 7. Decisions: `docs/DECISIONS.md`.
+
+Status values: `todo`, `doing`, `done`, `blocked`, `dropped`.
+
+## Phase 0: Foundation, look-dev, spikes
+
+| Step | Task (prompt) | Status | Date | Commit | Result / notes |
+| --- | --- | --- | --- | --- | --- |
+| 0.0 | AI context files (P0-0) | done | 2026-12-25 | `5c9d95d` | AGENTS.md, CLAUDE.md, 4 scoped instruction files, 6 prompt files |
+| 0.1 | Install tools | doing | 2026-12-25 | - | All installed: Godot 4.8, templates, Godot Tools, Homebrew 7.0.22, Git LFS 3.8.1, gh 2.108.0, Blender 5.3.1; `gh auth login` is yours (docs/TOOLS.md) |
+| 0.2 | Project skeleton and settings (P0-A) | done | 2026-12-25 | `5752b35` | Imports with no errors |
+| 0.3 | Style bible and budgets (P0-C) | doing | 2026-12-25 | `8382769`, wp/0.10 | v0.1 toon (rejected), v0.2 low-poly realistically lit (current draft) |
+| 0.4 | Shader kit (P0-D) | done, then reworked | 2026-12-25 | `6166c6a`, wp/0.10 | Toon/outline removed in look v1; sky and grass shaders kept; 45 PBR palette materials |
+| 0.5 | Look-dev scene (P0-E) | doing | 2026-12-25 | `cd8f04d`, wp/0.10 | v0 "fine for a first look, not up to the mark"; v1 rebuilt toward Assetsville Town |
+| 0.6 | Export presets and CI (P0-B) | doing | 2026-12-25 | `89d62eb`, `f8a7c4c`, `e68a7e7` | Local exports pass; checkout fixed (PR export run green); CI green from `efd049e` (smoke + 3 exports) |
+| 0.7 | Spikes S1-S3 (P0-F) | done | 2026-12-25 | `d131a1d` | S1 Terrain3D desktop OK, Web shader fails; S2 Kenney kit runs; S3 hull outline chosen (now moot, D-20) |
+| 0.8 | Version pins | done | 2026-12-25 | `d131a1d` | Godot, templates, CI image, Terrain3D |
+| 0.9 | Style and renderer change (D-20, D-21) | done | 2026-12-25 | wp/0.10 | Forward+, Web dropped, PBR look |
+| 0.10 | Your look sign-off against references | todo | | | 25 images in `docs/references/`; packs and Blender build list in `docs/REFERENCES.md` |
+| 0.11 | Gate review (X-7), tag `v0.0` | todo | | | |
+
+### Phase 0 gate
+
+| # | Criterion | Status |
+| --- | --- | --- |
+| 1 | Look-dev matches your reference mood (sign-off) | todo: v1 under review |
+| 2 | Same scene runs from the editor and a macOS export | pass for v0; re-check v1 export |
+| 3 | Web strategy decided | done: dropped (D-21) |
+| 4 | Budgets and hardware baselines written | MacBook Air recorded; second Mac todo |
+| 5 | Version pins recorded | pass |
+| 6 | CI green | pass (`efd049e`) |
+
+## Phase 1: Walk a small world
+
+| Step | Task (prompt) | Status | Date | Commit | Result / notes |
+| --- | --- | --- | --- | --- | --- |
+| 1.1 | Third-person controller, camera, animation (P1-A) | todo | | | |
+| 1.2 | Terrain3D map 0.5-1 km (P1-B) | todo | | | |
+| 1.3 | Grass, trees, rocks with wind and LOD (P1-B) | todo | | | |
+| 1.4 | Day/night presets (P1-C) | todo | | | |
+| 1.5 | Audio buses, footsteps, ambience (P1-C) | todo | | | |
+| 1.6 | Pause, settings, save/load (P1-D) | todo | | | |
+| 1.7 | Character asset (X-1/X-2) | todo | | | |
+
+Phases 2-7: add a table like the one above when each phase starts (work packages in `docs/PLAN.md` section 7).
+
+## Build test log
+
+Newest first. One row per test run. "Evidence" points at a screenshot, log or CI run.
+
+| Date | Build (commit / branch) | Platform | Test | Result | Numbers | Evidence |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-25 | `9db84d6` | GitHub Actions (push) | Smoke job | **fail** | checkout pass; "Import project" step fails on Linux (same project imports clean on macOS from a fresh clone); annotations added in `e68a7e7` to read the errors | run 51752760535 |
+| 2026-12-25 | local, SHA-256 clone | macOS | Git LFS 3.8.1: commit a 200 KB `.blend` | pass | stored as LFS pointer, `git lfs fsck` OK; GitHub upload not yet tested | |
+| 2026-12-25 | `efd049e` | GitHub Actions (push + PR #1) | Smoke job and macOS/Windows/Linux exports | pass | first fully green CI | runs 51753278334, 51753283369 |
+| 2026-12-25 | `e68a7e7` | GitHub Actions (push) | Smoke job, with error annotations | **fail** (harmless cause) | only errors: "Unable to load fontconfig" (CI image lacks the library); filtered in the next commit | run 51752962908 |
+| 2026-12-25 | `f8a7c4c` | GitHub Actions (PR #1) | Export macOS, Windows, Linux | pass | SHA-256 checkout fix works | run 51750745932 |
+| 2026-12-25 | `f8a7c4c` | GitHub Actions (push) | Smoke job | **fail** | "Import project" step | run 51750740185 |
+| 2026-12-25 | wp/0.10-look-v1 (v1.1 colour pass) | macOS editor, Forward+ | Render + `--bench=8` 1080p, vsync off, after matching colours to the references | pass | 143 FPS, 7.0 ms (worst 16.8), 766 draw calls, 534 k prims, VRAM 526 MiB | `docs/images/look_dev_v1.png` |
+| 2026-12-25 | wp/0.10-look-v1 | macOS editor, Forward+ | Look-dev v1 render + `--bench=8` at 1080p, vsync off | pass | 129 FPS, 7.7 ms, 767 draw calls, 534 k prims, VRAM 526 MiB (just over the 512 budget) | `docs/images/look_dev_v1.png` |
+| 2026-12-25 | wp/0.10-look-v1 | macOS editor | Headless import, no errors/warnings | pass | | |
+| 2026-12-25 | `f8a7c4c` (local) | macOS | SHA-256 checkout script against the public repo | pass | | |
+| 2026-12-25 | `d131a1d` | GitHub Actions (push + PR #1) | Smoke and export jobs | **fail** | checkout: "couldn't find remote ref <64-hex>" | runs 51745387252, 51746469421 |
+| 2026-12-25 | spike S1 | Chrome (WebGL2), plain and COOP/COEP servers | Terrain3D 1.1.0 + RigidBody3D | partial | collision pass, terrain shader fails (uniform block > 16 KB), 60 FPS, 10.8 MB gz | `docs/images/s1_terrain3d_web.png` |
+| 2026-12-25 | spike S1 | macOS editor | Terrain3D 1.1.0 + RigidBody3D | pass | 120 FPS, region built in 27 ms | `docs/images/s1_terrain3d_macos.png` |
+| 2026-12-25 | spike S3 | macOS editor 1080p | Outline cost: hull vs depth-edge | done | hull ~0 ms, depth-edge +0.68 ms, +8 MiB | `docs/images/s3_depth_edge.png` |
+| 2026-12-25 | spike S2 | macOS editor | Kenney Starter Kit Racing in 4.8 | pass | imports and runs, no errors | |
+| 2026-12-25 | `89d62eb` | Chrome headless (WebGL2) | Look-dev v0 Web export | pass | 60 FPS (rAF cap), 9.5 MB gz wasm | `docs/images/look_dev_v0_web.png` |
+| 2026-12-25 | `89d62eb` | macOS export (Universal 2, ad-hoc) | Launch + `--shot` | pass | identical render | |
+| 2026-12-25 | `89d62eb` | local | Export macOS, Web, Windows, Linux | pass | | |
+| 2026-12-25 | `cd8f04d` | macOS editor, Compatibility | Look-dev v0 `--bench=8` 1080p | pass | 507 FPS uncapped, 201 draw calls, 87 MiB | `docs/images/look_dev_v0.png` |
+| 2026-12-25 | review | Claude | v1 vs the 25 references in `docs/references/` | gap noted | colours fixed in v1.1; still missing: textures, detailed trees, cars, people, signs, town buildings (Phase 1-2 assets) | |
+| 2026-12-25 | review | you | Look-dev v0 visual review | **not up to the mark** | | target changed to Assetsville Town (D-20) |

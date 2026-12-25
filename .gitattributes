@@ -1,0 +1,20 @@
+# Normalize line endings for text files
+* text=auto eol=lf
+
+# Heavy binaries go to Git LFS (keep LFS-tracked files few: small free quota)
+*.blend filter=lfs diff=lfs merge=lfs -text
+*.kra   filter=lfs diff=lfs merge=lfs -text
+*.psd   filter=lfs diff=lfs merge=lfs -text
+*.wav   filter=lfs diff=lfs merge=lfs -text
+*.flac  filter=lfs diff=lfs merge=lfs -text
+*.exr   filter=lfs diff=lfs merge=lfs -text
+*.hdr   filter=lfs diff=lfs merge=lfs -text
+
+# Other binaries stored in git directly
+*.png  binary
+*.jpg  binary
+*.glb  binary
+*.ogg  binary
+*.ttf  binary
+*.otf  binary
+*.tpz  binary

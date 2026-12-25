@@ -1,6 +1,6 @@
 # Sancharam: Master Game Development Plan (v1.1)
 
-Status: v1.0 decisions locked 2026-12-25. v1.1 (same day) adds decisions D-12 to D-14, file-naming and layout rules, macOS export specifics, CI cost control and hardware baselines.
+Status: v1.0 decisions locked 2026-12-25. **v1.2 (same day): art direction and renderer changed (D-20, D-21: low-poly realistically lit look, Forward+ desktop, Web demo dropped); see docs/DECISIONS.md, which is the live log.** v1.1 (same day) adds decisions D-12 to D-14, file-naming and layout rules, macOS export specifics, CI cost control and hardware baselines.
 Facts were checked against the Godot 4.8 docs and addon READMEs (sources in section 13). Items marked "proposed" are engineering judgement, not documented facts.
 
 Companion files in this folder:
@@ -34,10 +34,10 @@ Companion files in this folder:
 | ID   | Decision                                                                                                                                                                                                                                                                                             | Why / revisit when                                                               |
 | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
 | D-01 | Godot 4.8 stable, GDScript only. Pin the version and upgrade only between phases.                                                                                                                                                                                                                    | Free and MIT; exports to desktop and Web; C# cannot export to Web.               |
-| D-02 | Art direction B: flat-colour low-poly, faceted normals, 3-band toon, cool tinted ambient, optional thin ink outline, gradient sky + depth fog.                                                                                                                                                       | Cheapest to author and web-friendly. Revisit at the Phase 0 gate.                |
+| D-02 | ~~Art direction B: flat-colour toon + ink outline~~ **Superseded by D-20:** low-poly geometry, realistic soft lighting (PBR palette materials, SSAO, ACES, sky ambient, haze); target look = Assetsville Town (mood reference only). | Your direction after look-dev v0. |
 | D-03 | Hero vehicle: motorbike first, then car. If the bike can't be stabilised, build the car first on the shared base.                                                                                                                                                                                    | The bike is the signature vehicle; the vehicle base is shared either way.        |
-| D-04 | macOS desktop is primary (dev machines are Macs). A small Web demo if the Phase 0 spike passes. Windows/Linux are exported by CI and untested until real hardware or a VM is available.                                                                                                              | Dev machines are Macs.                                                           |
-| D-05 | Compatibility renderer on all platforms.                                                                                                                                                                                                                                                             | Web supports only it, and one renderer keeps one look. Revisit after the spikes. |
+| D-04 | macOS desktop is primary (dev machines are Macs). Windows/Linux are exported by CI and untested until real hardware or a VM is available. **Web demo dropped (D-21).** | Dev machines are Macs. |
+| D-05 | ~~Compatibility renderer everywhere~~ **Superseded by D-21: Forward+ on desktop.** | The target look needs Forward+ features; Web is no longer a target. |
 | D-06 | Jolt physics + custom raycast-wheel controller on `RigidBody3D` with `VehicleConfig` resources. No `VehicleBody3D`.                                                                                                                                                                            | Godot docs: it has known issues and isn't for realistic physics.                 |
 | D-07 | Addons (all MIT): Terrain3D, Road Generator, Sky3D, ProtonScatter. Pinned and committed (see D-14). No custom GDExtensions unless profiling proves the need.                                                                                                                                         | Packaging pain on Web and macOS.                                                 |
 | D-08 | World = streamed regions. First region about 2x2 km; each region stays within about 8x8 km of the origin; more via streaming and origin shifting.                                                                                                                                                    | Single-precision limits.                                                         |
@@ -445,7 +445,7 @@ sancharam/
 
 **Rules**
 
-- Never extract assets from commercial games. Your reference screenshots are mood references only; keep them in the git-ignored `reference/` folder and never publish them.
+- Never extract assets from commercial games. Your reference screenshots are mood references only; keep them in the git-ignored `reference/` folder and never publish them. (Changed 2026-12-25 by D-23: references are committed in `docs/references/`.)
 - Never use non-commercial or unknown licences.
 - Fictional brands only (D-13).
 - Honour attribution terms (CC-BY, the Sky3D star map).
