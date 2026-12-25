@@ -18,3 +18,6 @@
 *.ttf  binary
 *.otf  binary
 *.tpz  binary
+
+# Third-party addon files stay in plain git (CI checks out without LFS)
+addons/**/*.exr -filter -diff -merge binary
