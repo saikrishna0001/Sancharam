@@ -22,11 +22,13 @@ func _ready() -> void:
 	# Setup Display Scale
 	# 0 auto, 1 75%, 2 100%, 3 125%, 4 150%, 5 175%, 6 200%, 7 custom
 	var es: EditorSettings = EditorInterface.get_editor_settings()
-	var ds: int = es.get_setting("interface/editor/display_scale")
+	# Sancharam patch: the setting can be missing (fresh headless CI editor), which made this typed
+	# assignment fail. Fall back to auto (0).
+	var ds: int = es.get_setting("interface/editor/display_scale") if es.has_setting("interface/editor/display_scale") else 0
 	if ds == 0:
 		ds = 2
 	elif ds == 7:
-		display_scale = es.get_setting("interface/editor/custom_display_scale")
+		display_scale = es.get_setting("interface/editor/custom_display_scale") if es.has_setting("interface/editor/custom_display_scale") else 1.0
 	else:
 		display_scale = float(ds + 2) * .25
 
