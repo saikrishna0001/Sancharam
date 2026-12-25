@@ -72,6 +72,7 @@ func rebuild() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = world_seed
 	_add_ground()
+	_add_far_ground()
 	_add_road()
 	_add_house()
 	_add_barn()
@@ -274,6 +275,20 @@ func _add_ground() -> void:
 		_shape(body, mi.mesh.create_trimesh_shape(), Transform3D.IDENTITY)
 
 
+## A wide plain under and beyond the detailed ground, so the horizon between the play
+## area and the distant mountains is never empty. It sits just under the ground mesh.
+func _add_far_ground() -> void:
+	var plane := PlaneMesh.new()
+	plane.size = Vector2.ONE * ground_size * 16.0
+	var mi := MeshInstance3D.new()
+	mi.name = "FarGround"
+	mi.mesh = plane
+	mi.material_override = _mat("grass_mid")
+	mi.position.y = -0.4
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+
 # ---------------------------------------------------------------- road
 
 ## Adds a ribbon that follows the road between lateral offsets a and b (metres from centre).
@@ -462,6 +477,7 @@ func _add_fence() -> void:
 	rail_box.size = Vector3(0.05, 0.08, 1.0)
 	var rails := SurfaceTool.new()
 	rails.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var fence_segments: Array = []
 	z = z_start
 	while z < z_end:
 		var zn: float = minf(z + 1.0, z_end)
@@ -473,6 +489,8 @@ func _add_fence() -> void:
 			var rb := Basis.looking_at(dir.normalized(), Vector3.UP).scaled(Vector3(1.0, 1.0, dir.length()))
 			for y: float in [0.3, 0.75]:
 				rails.append_from(rail_box, 0, Transform3D(rb, (a + b) * 0.5 + Vector3(0.0, y, 0.0)))
+			if with_collision:
+				fence_segments.append([a, b])
 		z = zn
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -488,6 +506,17 @@ func _add_fence() -> void:
 	rail_mi.mesh = rails.commit()
 	rail_mi.material_override = _mat("trim_white")
 	pickets.add_child(rail_mi)
+	if with_collision:
+		var body := _body(self, "FenceBody")
+		body.set_meta(&"surface", &"wood")
+		for seg: Array in fence_segments:
+			var a: Vector3 = seg[0]
+			var b: Vector3 = seg[1]
+			var box := BoxShape3D.new()
+			box.size = Vector3(0.12, 1.1, a.distance_to(b) + 0.02)
+			var mid: Vector3 = (a + b) * 0.5
+			mid.y = height_at(mid.x, mid.z) + 0.55
+			_shape(body, box, Transform3D(Basis.looking_at((b - a).normalized(), Vector3.UP), mid))
 
 
 func _add_power_lines() -> void:
@@ -496,11 +525,22 @@ func _add_power_lines() -> void:
 	add_child(root)
 	var side: float = -(ROAD_HALF_WIDTH + SHOULDER + 2.5)
 	var tops: Array[Vector3] = []
-	var z: float = -ground_size * 0.45
-	while z < ground_size * 0.45:
+	var pole_body: StaticBody3D = null
+	if with_collision:
+		pole_body = _body(root, "PolesBody")
+		pole_body.set_meta(&"surface", &"wood")
+	# Keep poles well inside the walkable area (boundary walls at ground_size / 2 - 8 m).
+	var z_limit: float = ground_size * 0.5 - 16.0
+	var z: float = -z_limit
+	while z <= z_limit:
 		var x: float = road_x(z) + side
 		var base_y: float = height_at(x, z)
 		_cyl(root, 0.14, 9.5, Vector3(x, base_y + 4.75, z), "wood_pole", 7)
+		if pole_body:
+			var cyl := CylinderShape3D.new()
+			cyl.radius = 0.2
+			cyl.height = 9.5
+			_shape(pole_body, cyl, _at(Vector3(x, base_y + 4.75, z)))
 		var arm := _box(root, Vector3(2.4, 0.14, 0.14), Vector3(x, base_y + 8.9, z), "wood_pole")
 		arm.rotation.y = -_road_heading(z)
 		tops.append(Vector3(x, base_y + 9.05, z))
@@ -549,6 +589,8 @@ func _add_mountains(rng: RandomNumberGenerator) -> void:
 		var dist: float = rng.randf_range(ground_size * 0.75, ground_size * 1.6)
 		var height: float = rng.randf_range(60.0, 140.0) * (dist / ground_size)
 		var radius: float = height * rng.randf_range(1.3, 2.0)
+		# Push out until the base (scaled up to 1.1 in Z) clears the play area with a margin.
+		dist = maxf(dist, radius * 1.1 + ground_size * 0.62)
 		var cone := CylinderMesh.new()
 		cone.top_radius = 0.0
 		cone.bottom_radius = radius

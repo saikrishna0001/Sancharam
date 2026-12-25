@@ -36,7 +36,7 @@ Status values: `todo`, `doing`, `done`, `blocked`, `dropped`.
 
 | Step | Task (prompt) | Status | Date | Commit | Result / notes |
 | --- | --- | --- | --- | --- | --- |
-| 1.1 | Third-person controller, camera, animation (P1-A) | done, waiting for your feel test | 2026-12-25 | wp/1.1 | Walk/run/jump/coyote/buffer/slopes/interact, orbit camera with spring arm, procedural placeholder animation, footsteps by surface, keyboard + gamepad, 14 unit tests, walk test arena, main scene walkable | |
+| 1.1 | Third-person controller, camera, animation (P1-A) | done (your walk test passed; collision fixes in wp/1.1b) | 2026-12-25 | `e146fd6`, wp/1.1b | Walk/run/jump/coyote/buffer/slopes/interact, orbit camera with spring arm, procedural placeholder animation, footsteps by surface, keyboard + gamepad, 14 unit tests, walk test arena, main scene walkable | |
 | 1.2 | Terrain3D map 0.5-1 km (P1-B) | todo | | | |
 | 1.3 | Grass, trees, rocks with wind and LOD (P1-B) | todo | | | |
 | 1.4 | Day/night presets (P1-C) | todo | | | |
@@ -54,6 +54,10 @@ Newest first. One row per test run. "Evidence" points at a screenshot, log or CI
 | --- | --- | --- | --- | --- | --- | --- |
 | 2026-12-25 | `9db84d6` | GitHub Actions (push) | Smoke job | **fail** | checkout pass; "Import project" step fails on Linux (same project imports clean on macOS from a fresh clone); annotations added in `e68a7e7` to read the errors | run 51752760535 |
 | 2026-12-25 | local, SHA-256 clone | macOS | Git LFS 3.8.1: commit a 200 KB `.blend` | pass | stored as LFS pointer, `git lfs fsck` OK; GitHub upload not yet tested | |
+| 2026-12-25 | wp/1.1b-collision-fixes | macOS | Regression: unit tests, arena walk test, main world bench 1080p | pass | 14/14; walk test unchanged (29.8 m, concrete 21 / grass 9, cv 0.015); 140 FPS, 7.1 ms, 229 draw calls | |
+| 2026-12-25 | wp/1.1b-collision-fixes | macOS headless | Bot runs into each object (`--climb-test --spawn --yaw`) | pass | pickup: stops at 4.70 m; bike: 2.20 m; pole: 3.50 m; fence: 2.64 m; control run on open grass: 30.8 m | |
+| 2026-12-25 | wp/1.1b-collision-fixes | macOS editor | Overview and road-end renders | pass | mountains no longer cover the road ends; far plain fills the horizon; poles stay inside the play area | `build/overview2.png`, `build/road_end.png` |
+| 2026-12-25 | `e146fd6` | you, MacBook Air | 10-minute walk test | pass with issues | Good: physics, jumps, run, lighting, shadows, grass. Issues: walked through car, bike, power poles, fence; one pole looked like it stood on a mountain. All fixed in wp/1.1b | |
 | 2026-12-25 | `e146fd6` | GitHub Actions (push) | Smoke job incl. unit tests | pass | import clean, 14 tests pass on Linux | run 51760374621 |
 | 2026-12-25 | wp/1.1-player-controller | macOS export (Universal, ad-hoc) | Exported app: main world `--walk-test` + `--shot` | pass | 27.8 m, all states, 30 footsteps, camera cv 0.001 | |
 | 2026-12-25 | wp/1.1-player-controller | macOS editor 1080p, vsync off | Main world `--bench=10` with the player walking | pass | 138 FPS, 7.2 ms (worst 28.5), 279 draw calls, 508 k prims, 526 MiB | `build/main_player.png` |

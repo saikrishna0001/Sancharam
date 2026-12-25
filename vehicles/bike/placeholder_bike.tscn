@@ -60,6 +60,9 @@ height = 0.6
 radial_segments = 6
 rings = 0
 
+[sub_resource type="BoxShape3D" id="Col_0"]
+size = Vector3(0.5, 1.0, 1.95)
+
 [node name="PlaceholderBike" type="Node3D"]
 
 [node name="WheelFront" type="MeshInstance3D" parent="."]
@@ -152,3 +155,10 @@ position = Vector3(0.17, 0.34, 0.42)
 rotation_degrees = Vector3(90, 0, 0)
 mesh = SubResource("exhaust")
 surface_material_override/0 = ExtResource("m_metal")
+
+[node name="Collision" type="StaticBody3D" parent="."]
+metadata/surface = &"metal"
+
+[node name="Shape0" type="CollisionShape3D" parent="Collision"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+shape = SubResource("Col_0")

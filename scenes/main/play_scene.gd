@@ -8,7 +8,8 @@ extends Node3D
 ##                          WALKTEST line with states, footsteps and camera smoothness, then quits
 ##   --max-fps=<n>          cap the frame rate (e.g. 60 or 144) to test smoothness at that rate
 ##   --spawn=<x>,<z>        start position (placed on the ground)
-##   --climb-test           bot runs towards -Z for 6 s; prints the highest point reached
+##   --climb-test           bot runs straight ahead (camera yaw, default -Z) for 6 s; prints height
+##                          gained and distance travelled (also used as a collision check)
 
 const SHOT_WARMUP_FRAMES: int = 20
 
@@ -19,16 +20,25 @@ const SHOT_WARMUP_FRAMES: int = 20
 
 func _ready() -> void:
 	var args: Dictionary = DevTools.parse_user_args()
+	var automated: bool = args.has("shot") or args.has("bench") or args.has("walk-test") or args.has("climb-test")
+	if automated:
+		# Watchdog: an automated run must never hang (e.g. after a script error).
+		get_tree().create_timer(60.0, true, false, true).timeout.connect(func() -> void:
+			push_error("Automated run timed out after 60 s")
+			get_tree().quit(1))
 	if args.has("max-fps"):
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 		Engine.max_fps = int(args["max-fps"])
 	if args.has("spawn"):
 		var xz: PackedFloat64Array = str(args["spawn"]).split_floats(",")
-		_player.global_position = Vector3(xz[0], 0.0, xz[1])
+		if xz.size() == 2:
+			_player.global_position = Vector3(xz[0], 0.0, xz[1])
+		else:
+			push_error("--spawn expects <x>,<z>, got '%s'" % args["spawn"])
 	await get_tree().physics_frame
 	_place_on_ground(_player)
 	var cam: PlayerCamera = _player.get_node("CameraRig") as PlayerCamera
-	if args.has("shot") or args.has("bench") or args.has("walk-test") or args.has("climb-test"):
+	if automated:
 		cam.disable_input()
 	if args.has("distance"):
 		cam.distance = float(args["distance"])
@@ -167,11 +177,14 @@ func _climb_test_and_quit() -> void:
 	_player.bot_running = true
 	_player.bot_input = Vector2(0, -1)
 	var start_y: float = _player.global_position.y
+	var start_xz := Vector2(_player.global_position.x, _player.global_position.z)
 	var top: float = start_y
 	var t: float = 0.0
 	while t < 6.0:
 		await get_tree().physics_frame
 		t += get_physics_process_delta_time()
 		top = maxf(top, _player.global_position.y)
-	print("CLIMB start=(%.1f, %.1f) climbed=%.2fm" % [_player.global_position.x, start_y, top - start_y])
+	print("CLIMB start=(%.1f, %.1f) climbed=%.2fm travelled=%.2fm end=(%.1f, %.1f)" % [
+		start_xz.x, start_y, top - start_y, start_xz.distance_to(Vector2(_player.global_position.x, _player.global_position.z)),
+		_player.global_position.x, _player.global_position.z])
 	get_tree().quit()

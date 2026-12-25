@@ -70,6 +70,12 @@ size = Vector3(0.06, 0.16, 0.22)
 [sub_resource type="BoxMesh" id="stripe"]
 size = Vector3(2.02, 0.1, 5.12)
 
+[sub_resource type="BoxShape3D" id="Col_0"]
+size = Vector3(2.0, 0.9, 5.1)
+
+[sub_resource type="BoxShape3D" id="Col_1"]
+size = Vector3(1.92, 0.9, 1.75)
+
 [node name="PlaceholderPickup" type="Node3D"]
 
 [node name="WheelFL" type="MeshInstance3D" parent="."]
@@ -225,3 +231,14 @@ surface_material_override/0 = ExtResource("m_chrome")
 position = Vector3(1.06, 1.62, -1.15)
 mesh = SubResource("mirror")
 surface_material_override/0 = ExtResource("m_chrome")
+
+[node name="Collision" type="StaticBody3D" parent="."]
+metadata/surface = &"metal"
+
+[node name="Shape0" type="CollisionShape3D" parent="Collision"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.72, 0)
+shape = SubResource("Col_0")
+
+[node name="Shape1" type="CollisionShape3D" parent="Collision"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.62, -0.42)
+shape = SubResource("Col_1")
