@@ -1,77 +1,43 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://b7wwsakol3cmp"]
 
-[ext_resource type="Script" path="res://scenes/look_dev/look_dev.gd" id="1_root"]
-[ext_resource type="Script" path="res://scenes/look_dev/look_dev_generator.gd" id="2_gen"]
-[ext_resource type="Script" path="res://scenes/look_dev/orbit_camera.gd" id="3_orbit"]
-[ext_resource type="Material" path="res://shared/materials/sky_gradient.tres" id="4_sky"]
+[ext_resource type="Script" uid="uid://xf2fkn1hu2bh" path="res://scenes/look_dev/look_dev.gd" id="1_root"]
+[ext_resource type="Script" uid="uid://ukqiw18vkxcg" path="res://scenes/look_dev/look_dev_generator.gd" id="2_gen"]
+[ext_resource type="Script" uid="uid://b1a0s3hhqpysx" path="res://scenes/look_dev/orbit_camera.gd" id="3_orbit"]
+[ext_resource type="Environment" path="res://shared/environment/env_day.tres" id="4_env"]
 [ext_resource type="PackedScene" path="res://vehicles/bike/placeholder_bike.tscn" id="5_bike"]
 [ext_resource type="PackedScene" path="res://player/placeholder_character.tscn" id="6_char"]
 [ext_resource type="PackedScene" path="res://vehicles/pickup/placeholder_pickup.tscn" id="7_pickup"]
 
-[sub_resource type="Sky" id="Sky_main"]
-sky_material = ExtResource("4_sky")
-
-[sub_resource type="Environment" id="Env_main"]
-background_mode = 2
-sky = SubResource("Sky_main")
-ambient_light_source = 3
-ambient_light_energy = 0.35
-reflected_light_source = 2
-tonemap_mode = 3
-tonemap_exposure = 0.85
-tonemap_white = 6.0
-ssao_enabled = true
-ssao_radius = 1.2
-ssao_intensity = 1.6
-ssao_power = 1.5
-ssao_light_affect = 0.15
-ssil_enabled = true
-ssil_radius = 4.0
-ssil_intensity = 0.8
-glow_enabled = true
-glow_intensity = 0.35
-glow_bloom = 0.04
-fog_enabled = true
-fog_mode = 0
-fog_light_color = Color(0.82, 0.88, 0.94, 1)
-fog_density = 0.0016
-fog_aerial_perspective = 0.5
-fog_sky_affect = 0.0
-adjustment_enabled = true
-adjustment_contrast = 1.12
-adjustment_saturation = 1.0
-
-[node name="LookDev" type="Node3D"]
+[node name="LookDev" type="Node3D" unique_id=928322788]
 script = ExtResource("1_root")
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=456378450]
 unique_name_in_owner = true
-environment = SubResource("Env_main")
+environment = ExtResource("4_env")
 
-[node name="Sun" type="DirectionalLight3D" parent="."]
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=2126081840]
 unique_name_in_owner = true
-rotation_degrees = Vector3(-42, -35, 0)
+transform = Transform3D(0.81915206, 0.38379756, -0.42625037, 0, 0.7431448, 0.6691306, 0.57357645, -0.5481197, 0.6087486, 0, 0, 0)
 light_color = Color(1, 0.94, 0.85, 1)
 light_energy = 1.3
 light_angular_distance = 1.5
 shadow_enabled = true
 shadow_blur = 0.6
-directional_shadow_mode = 2
 directional_shadow_max_distance = 220.0
 
-[node name="Generator" type="Node3D" parent="."]
+[node name="Generator" type="Node3D" parent="." unique_id=1922716164]
 script = ExtResource("2_gen")
 
-[node name="PlaceholderBike" parent="." instance=ExtResource("5_bike")]
+[node name="PlaceholderBike" parent="." unique_id=1885874159 instance=ExtResource("5_bike")]
 transform = Transform3D(0.97, 0, 0.24, 0, 1, 0, -0.24, 0, 0.97, 7.1, 0, 6.5)
 
-[node name="PlaceholderCharacter" parent="." instance=ExtResource("6_char")]
+[node name="PlaceholderCharacter" parent="." unique_id=2092697268 instance=ExtResource("6_char")]
 transform = Transform3D(0.707, 0, 0.707, 0, 1, 0, -0.707, 0, 0.707, 8.4, 0, 7.6)
 
-[node name="PlaceholderPickup" parent="." instance=ExtResource("7_pickup")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 7.6, 0.06, -6.0)
+[node name="PlaceholderPickup" parent="." unique_id=340645467 instance=ExtResource("7_pickup")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 7.6, 0.06, -6)
 
-[node name="OrbitCamera" type="Node3D" parent="."]
+[node name="OrbitCamera" type="Node3D" parent="." unique_id=934998267]
 unique_name_in_owner = true
 script = ExtResource("3_orbit")
 target = Vector3(5, 1.6, -2)
@@ -79,6 +45,6 @@ distance = 17.0
 pitch_degrees = -11.0
 yaw_degrees = -22.0
 
-[node name="Camera3D" type="Camera3D" parent="OrbitCamera"]
+[node name="Camera3D" type="Camera3D" parent="OrbitCamera" unique_id=1415166108]
 fov = 55.0
 far = 2000.0

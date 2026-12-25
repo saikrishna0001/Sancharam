@@ -18,15 +18,15 @@ Status values: `todo`, `doing`, `done`, `blocked`, `dropped`.
 | 0.7 | Spikes S1-S3 (P0-F) | done | 2026-12-25 | `d131a1d` | S1 Terrain3D desktop OK, Web shader fails; S2 Kenney kit runs; S3 hull outline chosen (now moot, D-20) |
 | 0.8 | Version pins | done | 2026-12-25 | `d131a1d` | Godot, templates, CI image, Terrain3D |
 | 0.9 | Style and renderer change (D-20, D-21) | done | 2026-12-25 | wp/0.10 | Forward+, Web dropped, PBR look |
-| 0.10 | Your look sign-off against references | todo | | | 25 images in `docs/references/`; packs and Blender build list in `docs/REFERENCES.md` |
+| 0.10 | Your look sign-off against references | done | 2026-12-25 | `ece76f6` | 25 images in `docs/references/`; packs and Blender build list in `docs/REFERENCES.md` |
 | 0.11 | Gate review (X-7), tag `v0.0` | todo | | | |
 
 ### Phase 0 gate
 
 | # | Criterion | Status |
 | --- | --- | --- |
-| 1 | Look-dev matches your reference mood (sign-off) | todo: v1 under review |
-| 2 | Same scene runs from the editor and a macOS export | pass for v0; re-check v1 export |
+| 1 | Look-dev matches your reference mood (sign-off) | pass: v1 accepted to move on ("proceed to next"); final look comes with Blender assets |
+| 2 | Same scene runs from the editor and a macOS export | pass (v1 world in the exported app, 2026-12-25) |
 | 3 | Web strategy decided | done: dropped (D-21) |
 | 4 | Budgets and hardware baselines written | MacBook Air recorded; second Mac todo |
 | 5 | Version pins recorded | pass |
@@ -36,12 +36,14 @@ Status values: `todo`, `doing`, `done`, `blocked`, `dropped`.
 
 | Step | Task (prompt) | Status | Date | Commit | Result / notes |
 | --- | --- | --- | --- | --- | --- |
-| 1.1 | Third-person controller, camera, animation (P1-A) | todo | | | |
-| 1.2 | Terrain3D map 0.5-1 km (P1-B) | todo | | | |
-| 1.3 | Grass, trees, rocks with wind and LOD (P1-B) | todo | | | |
+| 1.1 | Third-person controller, camera, animation (P1-A) | done (your walk test passed; collision fixes in wp/1.1b) | 2026-12-25 | `e146fd6`, wp/1.1b | Walk/run/jump/coyote/buffer/slopes/interact, orbit camera with spring arm, procedural placeholder animation, footsteps by surface, keyboard + gamepad, 14 unit tests, walk test arena, main scene walkable | |
+| 1.2 | Terrain3D map 0.5-1 km (P1-B) | done (v1) | 2026-12-25 | wp/1.2 | 1 km valley `tools/build_valley.gd` from `ValleyLayout`: rolling hills, mountain rim, dirt path, gravel clearing (for the farm), 5 terrain textures; footsteps read dirt/gravel/rock/grass from the terrain; main scene is now the valley, the old world is `scenes/main/country_road.tscn` |
+| 1.3 | Grass, trees, rocks with wind and LOD (P1-B) | done (v1) | 2026-12-25 | wp/1.2 | `ValleyScatter`: 3,200 pines, 1,600 trees, 900 rocks, 1,500 bushes in MultiMesh cells with visibility ranges; trunk and rock colliders; `GrassField` streams wind-blown grass tiles around the player |
 | 1.4 | Day/night presets (P1-C) | todo | | | |
 | 1.5 | Audio buses, footsteps, ambience (P1-C) | todo | | | |
 | 1.6 | Pause, settings, save/load (P1-D) | todo | | | |
+| 1.3a | Nature kit in Blender (trees, pines, rocks, bushes) | done (v1) | 2026-12-25 | `66fa9cd` | 14 models from `source_art/nature/build_nature_kit.py`, all within budget; used in the world with variants and fitted colliders |
+| 1.3b | Farm kit in Blender (house, barn, silo, fences, power poles) and farmstead in the valley | done (v1) | 2026-12-25 | wp/1.3b | 14 models from `source_art/farm/build_farm_kit.py` within budget; tiling surface textures with triplanar mapping; farmstead in the clearing with colliders (porch walkable up its steps), picket yard, paddock, hay, mailbox, a 23-pole power line along the path with a branch to the house |
 | 1.7 | Character asset (X-1/X-2) | todo | | | |
 
 Phases 2-7: add a table like the one above when each phase starts (work packages in `docs/PLAN.md` section 7).
@@ -52,8 +54,31 @@ Newest first. One row per test run. "Evidence" points at a screenshot, log or CI
 
 | Date | Build (commit / branch) | Platform | Test | Result | Numbers | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-25 | wp/1.3b-farm-kit | macOS editor 1080p, vsync off | Valley `--bench=20` at the spawn and at the farm | pass | spawn 80 FPS, 12.6 ms, 982 draw calls, 1.07 M prims; farm 89 FPS, 11.3 ms, 1,000 draw calls, 1.08 M prims; 526 MiB | `build/farm_valley_1.png`, `docs/images/farm_v1.png` |
+| 2026-12-25 | wp/1.3b-farm-kit | macOS | Farm collision (bot walks into each) | pass | barn wall 4.64 m, house wall 5.45 m, picket fence 2.64 m, paddock fence 21.6 m run stopped at the rail, power pole 4.54 m; porch: through the gate and up the steps (+0.5 m) to the door, 7.99 m | |
+| 2026-12-25 | wp/1.3b-farm-kit | macOS | Regression: unit tests, arena walk test, valley walk test, tree collision | pass | 14/14; arena 29.9 m; valley 27.2 m (was 29.5: the bot now brushes the power pole 10 m ahead of the spawn; 29.6 m with farm colliders off); tree 3.31 m | |
+| 2026-12-25 | `dc0c415` | GitHub Actions (push) | Smoke job | **fail** | Linux editor found no Terrain3D library: inline `# removed...` notes in `terrain.gdextension` were parsed into the next key, hiding `linux.debug.x86_64` (macOS keys were unaffected). Fixed by moving notes to their own `;` line; diagnostics step added to CI (`38f8a44`) | CI annotations |
+| 2026-12-25 | wp/1.2-valley-terrain | macOS export (Universal) | Exported app: valley `--walk-test` | pass | 29.5 m, grass 26 / gravel 4; Terrain3D framework ships; export prints one harmless Terrain3D export-plugin script error (`plugin.terrain` is null when headless) | |
+| 2026-12-25 | wp/1.2-valley-terrain | macOS editor 1080p, vsync off | Valley `--bench=20` | pass | 73 FPS, 13.6 ms (worst 19.9), 854 draw calls, 1.03 M prims, 526 MiB (VRAM still just over 512, unchanged) | `docs/images/valley_v1.png` |
+| 2026-12-25 | wp/1.2-valley-terrain | macOS | Valley collision and surfaces | pass | tree trunk stops the bot at 3.31 m, open lane 31.9 m; `surface_at` gives dirt on the path, gravel in the clearing, grass in the meadow, rock on the rim | |
+| 2026-12-25 | wp/1.2-valley-terrain | macOS | Regression: unit tests, arena walk test, valley walk test | pass | 14/14; arena 29.9 m, concrete 21 / grass 9, cv 0.018; valley 29.5 m, grass 26 / gravel 4 | |
 | 2026-12-25 | `9db84d6` | GitHub Actions (push) | Smoke job | **fail** | checkout pass; "Import project" step fails on Linux (same project imports clean on macOS from a fresh clone); annotations added in `e68a7e7` to read the errors | run 51752760535 |
 | 2026-12-25 | local, SHA-256 clone | macOS | Git LFS 3.8.1: commit a 200 KB `.blend` | pass | stored as LFS pointer, `git lfs fsck` OK; GitHub upload not yet tested | |
+| 2026-12-25 | wp/1.3a-nature-kit | macOS | Regression with kit models: unit tests, walk test, main world bench 1080p | pass | 14/14; walk test unchanged; 148 FPS, 6.8 ms, 256 draw calls, 273 k prims (was 506 k), 526 MiB | `build/look_dev_v2.png`, `build/main_kit.png` |
+| 2026-12-25 | wp/1.3a-nature-kit | macOS headless | Bot runs into a kit tree | pass | stops at the trunk (4.37 m) | |
+| 2026-12-25 | wp/1.3a-nature-kit | Blender 5.3.1 headless | Build nature kit; budget check | pass | trees 268, pines 68, rocks 80, bushes 80 tris (budgets 300/300/100/80); first try caught a 304-tri tree | `build/kit_gallery.png` |
+| 2026-12-25 | wp/1.1b-collision-fixes | macOS | Regression: unit tests, arena walk test, main world bench 1080p | pass | 14/14; walk test unchanged (29.8 m, concrete 21 / grass 9, cv 0.015); 140 FPS, 7.1 ms, 229 draw calls | |
+| 2026-12-25 | wp/1.1b-collision-fixes | macOS headless | Bot runs into each object (`--climb-test --spawn --yaw`) | pass | pickup: stops at 4.70 m; bike: 2.20 m; pole: 3.50 m; fence: 2.64 m; control run on open grass: 30.8 m | |
+| 2026-12-25 | wp/1.1b-collision-fixes | macOS editor | Overview and road-end renders | pass | mountains no longer cover the road ends; far plain fills the horizon; poles stay inside the play area | `build/overview2.png`, `build/road_end.png` |
+| 2026-12-25 | `e146fd6` | you, MacBook Air | 10-minute walk test | pass with issues | Good: physics, jumps, run, lighting, shadows, grass. Issues: walked through car, bike, power poles, fence; one pole looked like it stood on a mountain. All fixed in wp/1.1b | |
+| 2026-12-25 | `e146fd6` | GitHub Actions (push) | Smoke job incl. unit tests | pass | import clean, 14 tests pass on Linux | run 51760374621 |
+| 2026-12-25 | wp/1.1-player-controller | macOS export (Universal, ad-hoc) | Exported app: main world `--walk-test` + `--shot` | pass | 27.8 m, all states, 30 footsteps, camera cv 0.001 | |
+| 2026-12-25 | wp/1.1-player-controller | macOS editor 1080p, vsync off | Main world `--bench=10` with the player walking | pass | 138 FPS, 7.2 ms (worst 28.5), 279 draw calls, 508 k prims, 526 MiB | `build/main_player.png` |
+| 2026-12-25 | wp/1.1-player-controller | macOS headless | `--climb-test` on each ramp and the stairs | pass | 10/20/30/40 deg: 2.95 m (top); 50 deg: 0.00 m (blocked, as designed); stairs 1.75 of 1.8 m | |
+| 2026-12-25 | wp/1.1-player-controller | macOS editor 720p | `--walk-test` at vsync 60, capped 144, capped 60 | pass | Repeatable: 29.9 m, max 5.50 m/s, 2 jumps, all states hit, footsteps concrete 21 / grass 9; camera smoothness cv 0.008 (60), 0.028 (140), 0.033 (60 capped) | |
+| 2026-12-25 | wp/1.1-player-controller | macOS headless | Unit tests `tests/run_tests.gd` | pass | 14 run, 0 failed | |
+| 2026-12-25 | wp/1.1-player-controller | macOS headless | Import with no errors or warnings | pass | | |
+| 2026-12-25 | wp/1.1 (during work) | macOS editor | Walk test before fixes | **fail, fixed** | footsteps always "grass" (slide collisions empty when snapped; now a ray); runs not repeatable (real mouse moved the camera in bot mode; now camera input is off in automated runs) | |
 | 2026-12-25 | `efd049e` | GitHub Actions (push + PR #1) | Smoke job and macOS/Windows/Linux exports | pass | first fully green CI | runs 51753278334, 51753283369 |
 | 2026-12-25 | `e68a7e7` | GitHub Actions (push) | Smoke job, with error annotations | **fail** (harmless cause) | only errors: "Unable to load fontconfig" (CI image lacks the library); filtered in the next commit | run 51752962908 |
 | 2026-12-25 | `f8a7c4c` | GitHub Actions (PR #1) | Export macOS, Windows, Linux | pass | SHA-256 checkout fix works | run 51750745932 |

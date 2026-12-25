@@ -10,6 +10,7 @@ extends Node3D
 ## generated is saved into the .tscn.
 
 const MAT_DIR: String = "res://shared/materials/"
+const KIT_DIR: String = "res://world/kits/nature/"
 const ROAD_HALF_WIDTH: float = 3.5
 const SHOULDER: float = 1.3
 
@@ -28,6 +29,11 @@ const SHOULDER: float = 1.3
 @export var grass_radius: float = 42.0
 @export var mountain_count: int = 18
 @export var house_position: Vector2 = Vector2(0.0, -14.0)  ## x is an extra offset from the road side
+## Adds static collision (ground, buildings, tree trunks, rocks, boundary walls) so the
+## player can walk the world. Off for pure look-dev renders.
+@export var with_collision: bool = false
+## Use the Blender nature kit (world/kits/nature) instead of the built-in primitive props.
+@export var use_kit_models: bool = true
 
 var _noise: FastNoiseLite
 var _detail_noise: FastNoiseLite
@@ -69,6 +75,7 @@ func rebuild() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = world_seed
 	_add_ground()
+	_add_far_ground()
 	_add_road()
 	_add_house()
 	_add_barn()
@@ -77,9 +84,34 @@ func rebuild() -> void:
 	_add_mountains(rng)
 	_add_props(rng)
 	_add_grass(rng)
+	if with_collision:
+		_add_boundary()
 
 
 # ---------------------------------------------------------------- helpers
+
+func _body(parent: Node3D, body_name: String) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.name = body_name
+	parent.add_child(body)
+	return body
+
+
+## xform must not contain scale (physics shapes need unscaled transforms).
+func _shape(body: StaticBody3D, shape: Shape3D, xform: Transform3D) -> void:
+	var cs := CollisionShape3D.new()
+	cs.shape = shape
+	cs.transform = xform
+	body.add_child(cs)
+
+
+func _add_boundary() -> void:
+	var body := _body(self, "BoundaryBody")
+	var half: float = ground_size * 0.5 - 8.0
+	for dir: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK]:
+		var plane := WorldBoundaryShape3D.new()
+		plane.plane = Plane(-dir, -half)  # normal points inward, plane at distance `half`
+		_shape(body, plane, Transform3D.IDENTITY)
 
 func _mat(pal_name: String) -> Material:
 	if not _mats.has(pal_name):
@@ -240,6 +272,24 @@ func _add_ground() -> void:
 	mi.mesh = st.commit()
 	mi.material_override = load(MAT_DIR + "ground_vertex_color.tres") as Material
 	add_child(mi)
+	if with_collision:
+		var body := _body(self, "GroundBody")
+		body.set_meta(&"surface", &"grass")
+		_shape(body, mi.mesh.create_trimesh_shape(), Transform3D.IDENTITY)
+
+
+## A wide plain under and beyond the detailed ground, so the horizon between the play
+## area and the distant mountains is never empty. It sits just under the ground mesh.
+func _add_far_ground() -> void:
+	var plane := PlaneMesh.new()
+	plane.size = Vector2.ONE * ground_size * 16.0
+	var mi := MeshInstance3D.new()
+	mi.name = "FarGround"
+	mi.mesh = plane
+	mi.material_override = _mat("grass_mid")
+	mi.position.y = -0.4
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
 
 
 # ---------------------------------------------------------------- road
@@ -342,6 +392,10 @@ func _add_house() -> void:
 	add_child(house)
 	house.position = _house_center
 	house.rotation.y = PI * 0.5  # front (-Z local) faces the road (-X world)
+	if with_collision:
+		var box := BoxShape3D.new()
+		box.size = Vector3(w, wall_h + 1.3, d)
+		_shape(_body(house, "HouseBody"), box, _at(Vector3(0, (wall_h + 1.3) * 0.5, 0)))
 	var front_z: float = -d * 0.5
 	# Front: door, windows on two floors.
 	_box(house, Vector3(1.1, 2.2, 0.08), Vector3(-1.2, 0.5 + 1.1, front_z - 0.04), "paint_red")
@@ -390,6 +444,10 @@ func _add_barn() -> void:
 	add_child(barn)
 	barn.position = _barn_center
 	barn.rotation.y = 0.35
+	if with_collision:
+		var box := BoxShape3D.new()
+		box.size = Vector3(10.0, 7.0, 14.0)
+		_shape(_body(barn, "BarnBody"), box, _at(Vector3(0, 3.5, 0)))
 	_box(barn, Vector3(4.0, 4.0, 0.1), Vector3(0, 2.5, -7.06), "trim_white")
 	_box(barn, Vector3(3.6, 3.6, 0.1), Vector3(0, 2.5, -7.12), "brick")
 	_box(barn, Vector3(0.12, 5.0, 0.12), Vector3(0, 2.5, -7.18), "trim_white", Vector3(0, 0, 0.78))
@@ -422,6 +480,7 @@ func _add_fence() -> void:
 	rail_box.size = Vector3(0.05, 0.08, 1.0)
 	var rails := SurfaceTool.new()
 	rails.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var fence_segments: Array = []
 	z = z_start
 	while z < z_end:
 		var zn: float = minf(z + 1.0, z_end)
@@ -433,6 +492,8 @@ func _add_fence() -> void:
 			var rb := Basis.looking_at(dir.normalized(), Vector3.UP).scaled(Vector3(1.0, 1.0, dir.length()))
 			for y: float in [0.3, 0.75]:
 				rails.append_from(rail_box, 0, Transform3D(rb, (a + b) * 0.5 + Vector3(0.0, y, 0.0)))
+			if with_collision:
+				fence_segments.append([a, b])
 		z = zn
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -448,6 +509,17 @@ func _add_fence() -> void:
 	rail_mi.mesh = rails.commit()
 	rail_mi.material_override = _mat("trim_white")
 	pickets.add_child(rail_mi)
+	if with_collision:
+		var body := _body(self, "FenceBody")
+		body.set_meta(&"surface", &"wood")
+		for seg: Array in fence_segments:
+			var a: Vector3 = seg[0]
+			var b: Vector3 = seg[1]
+			var box := BoxShape3D.new()
+			box.size = Vector3(0.12, 1.1, a.distance_to(b) + 0.02)
+			var mid: Vector3 = (a + b) * 0.5
+			mid.y = height_at(mid.x, mid.z) + 0.55
+			_shape(body, box, Transform3D(Basis.looking_at((b - a).normalized(), Vector3.UP), mid))
 
 
 func _add_power_lines() -> void:
@@ -456,11 +528,22 @@ func _add_power_lines() -> void:
 	add_child(root)
 	var side: float = -(ROAD_HALF_WIDTH + SHOULDER + 2.5)
 	var tops: Array[Vector3] = []
-	var z: float = -ground_size * 0.45
-	while z < ground_size * 0.45:
+	var pole_body: StaticBody3D = null
+	if with_collision:
+		pole_body = _body(root, "PolesBody")
+		pole_body.set_meta(&"surface", &"wood")
+	# Keep poles well inside the walkable area (boundary walls at ground_size / 2 - 8 m).
+	var z_limit: float = ground_size * 0.5 - 16.0
+	var z: float = -z_limit
+	while z <= z_limit:
 		var x: float = road_x(z) + side
 		var base_y: float = height_at(x, z)
 		_cyl(root, 0.14, 9.5, Vector3(x, base_y + 4.75, z), "wood_pole", 7)
+		if pole_body:
+			var cyl := CylinderShape3D.new()
+			cyl.radius = 0.2
+			cyl.height = 9.5
+			_shape(pole_body, cyl, _at(Vector3(x, base_y + 4.75, z)))
 		var arm := _box(root, Vector3(2.4, 0.14, 0.14), Vector3(x, base_y + 8.9, z), "wood_pole")
 		arm.rotation.y = -_road_heading(z)
 		tops.append(Vector3(x, base_y + 9.05, z))
@@ -509,6 +592,8 @@ func _add_mountains(rng: RandomNumberGenerator) -> void:
 		var dist: float = rng.randf_range(ground_size * 0.75, ground_size * 1.6)
 		var height: float = rng.randf_range(60.0, 140.0) * (dist / ground_size)
 		var radius: float = height * rng.randf_range(1.3, 2.0)
+		# Push out until the base (scaled up to 1.1 in Z) clears the play area with a margin.
+		dist = maxf(dist, radius * 1.1 + ground_size * 0.62)
 		var cone := CylinderMesh.new()
 		cone.top_radius = 0.0
 		cone.bottom_radius = radius
@@ -660,17 +745,40 @@ func _free_spot(x: float, z: float, clearance: float) -> bool:
 
 
 func _add_props(rng: RandomNumberGenerator) -> void:
-	_scatter("Trees", _tree_mesh(), tree_count, rng, 10.0, 95.0, 0.8, 1.3, false, 2.0)
-	_scatter("Pines", _pine_mesh(), pine_count, rng, 30.0, 120.0, 0.8, 1.5, false, 1.5)
-	_scatter("Rocks", _rock_mesh(), rock_count, rng, 8.0, 90.0, 0.5, 1.6, true, 0.5)
-	_scatter("Bushes", _bush_mesh(), bush_count, rng, 6.0, 70.0, 0.7, 1.3, false, 0.5)
+	if use_kit_models:
+		_scatter("Trees", _kit(["tree_round_a", "tree_round_b", "tree_round_c"]), tree_count, rng, 10.0, 95.0, 0.85, 1.25, false, 2.0)
+		_scatter("Pines", _kit(["pine_a", "pine_b", "pine_c"]), pine_count, rng, 30.0, 120.0, 0.85, 1.3, false, 1.5)
+		_scatter("Rocks", _kit(["rock_a", "rock_b", "rock_c", "rock_flat_a"]), rock_count, rng, 8.0, 90.0, 0.7, 1.4, true, 0.5)
+		_scatter("Bushes", _kit(["bush_a", "bush_b"]), bush_count, rng, 6.0, 70.0, 0.8, 1.3, false, 0.5)
+	else:
+		_scatter("Trees", [_tree_mesh()], tree_count, rng, 10.0, 95.0, 0.8, 1.3, false, 2.0)
+		_scatter("Pines", [_pine_mesh()], pine_count, rng, 30.0, 120.0, 0.8, 1.5, false, 1.5)
+		_scatter("Rocks", [_rock_mesh()], rock_count, rng, 8.0, 90.0, 0.5, 1.6, true, 0.5)
+		_scatter("Bushes", [_bush_mesh()], bush_count, rng, 6.0, 70.0, 0.7, 1.3, false, 0.5)
 
 
-func _scatter(node_name: String, mesh: Mesh, count: int, rng: RandomNumberGenerator,
+## Blender kit models (world/kits/nature/*.glb) with palette materials applied.
+func _kit(names: Array[String]) -> Array[Mesh]:
+	var meshes: Array[Mesh] = []
+	for n: String in names:
+		var mesh: Mesh = PaletteMaterials.load_mesh(KIT_DIR + n + ".glb")
+		if mesh:
+			meshes.append(mesh)
+	return meshes
+
+
+## Scatters `count` instances over a ring, picking a random variant from `meshes` for each.
+## One MultiMesh per variant.
+func _scatter(node_name: String, meshes: Array[Mesh], count: int, rng: RandomNumberGenerator,
 		min_dist: float, max_dist: float, min_scale: float, max_scale: float, tilt: bool, clearance: float) -> void:
-	var xforms: Array[Transform3D] = []
+	if meshes.is_empty():
+		return
+	var per_variant: Array = []
+	for m: Mesh in meshes:
+		per_variant.append([] as Array[Transform3D])
+	var placed: Array[Dictionary] = []
 	var attempts: int = 0
-	while xforms.size() < count and attempts < count * 20:
+	while placed.size() < count and attempts < count * 20:
 		attempts += 1
 		var ang: float = rng.randf() * TAU
 		var dist: float = lerpf(min_dist, max_dist, sqrt(rng.randf()))
@@ -681,18 +789,52 @@ func _scatter(node_name: String, mesh: Mesh, count: int, rng: RandomNumberGenera
 		var s: float = rng.randf_range(min_scale, max_scale)
 		var xb := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s)
 		if tilt:
-			xb = Basis(Vector3.RIGHT, rng.randf_range(-0.3, 0.3)) * xb
-		xforms.append(Transform3D(xb, Vector3(x, height_at(x, z) - 0.1 * s, z)))
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = mesh
-	mm.instance_count = xforms.size()
-	for k: int in xforms.size():
-		mm.set_instance_transform(k, xforms[k])
-	var instance := MultiMeshInstance3D.new()
-	instance.name = node_name
-	instance.multimesh = mm
-	add_child(instance)
+			xb = Basis(Vector3.RIGHT, rng.randf_range(-0.2, 0.2)) * xb
+		var variant: int = rng.randi() % meshes.size()
+		var xf := Transform3D(xb, Vector3(x, height_at(x, z) - 0.08 * s, z))
+		(per_variant[variant] as Array[Transform3D]).append(xf)
+		placed.append({"xform": xf, "mesh": meshes[variant]})
+	var group := Node3D.new()
+	group.name = node_name
+	add_child(group)
+	for v: int in meshes.size():
+		var xforms: Array[Transform3D] = per_variant[v]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = meshes[v]
+		mm.instance_count = xforms.size()
+		for k: int in xforms.size():
+			mm.set_instance_transform(k, xforms[k])
+		var instance := MultiMeshInstance3D.new()
+		instance.name = "%s%d" % [node_name, v]
+		instance.multimesh = mm
+		group.add_child(instance)
+	if with_collision:
+		_add_scatter_collision(node_name, placed)
+
+
+## Trunks and rocks block the player; bushes and grass do not. Sizes come from each mesh's
+## bounds, so new kit models get sensible colliders without hand tuning.
+func _add_scatter_collision(node_name: String, placed: Array[Dictionary]) -> void:
+	if node_name != "Trees" and node_name != "Pines" and node_name != "Rocks":
+		return
+	var body := _body(self, node_name + "Body")
+	body.set_meta(&"surface", &"rock" if node_name == "Rocks" else &"wood")
+	for item: Dictionary in placed:
+		var xf: Transform3D = item["xform"]
+		var aabb: AABB = (item["mesh"] as Mesh).get_aabb()
+		var s: float = xf.basis.get_scale().x
+		var rot := Basis(xf.basis.get_rotation_quaternion())
+		if node_name == "Rocks":
+			var box := BoxShape3D.new()
+			box.size = aabb.size * s * 0.85
+			_shape(body, box, Transform3D(rot, xf.origin + rot * (aabb.get_center() * s)))
+		else:
+			var trunk_h: float = minf(aabb.size.y * 0.5, 4.0) * s
+			var cyl := CylinderShape3D.new()
+			cyl.radius = (0.3 if node_name == "Trees" else 0.25) * s
+			cyl.height = trunk_h
+			_shape(body, cyl, _at(xf.origin + Vector3(0, trunk_h * 0.5, 0)))
 
 
 # ---------------------------------------------------------------- grass

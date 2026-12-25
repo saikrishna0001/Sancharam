@@ -50,9 +50,24 @@ jobs:
             while IFS= read -r line; do echo "::error title=Godot import::$line"; done < errors.log
             exit 1
           fi
+      - name: Diagnose import failure
+        if: failure()
+        run: |
+          {
+            godot --headless --path . -s tools/ci/print_features.gd 2>&1 | grep FEATURES
+            ls -la addons/terrain_3d/bin
+            file addons/terrain_3d/bin/*.so 2>/dev/null || head -c 4 addons/terrain_3d/bin/libterrain.linux.debug.x86_64.so | od -c | head -1
+            ldd addons/terrain_3d/bin/libterrain.linux.debug.x86_64.so 2>&1 | head -8
+            echo "first errors:"
+            grep -n -E "ERROR|error" import_filtered.log | head -12
+          } > diag.txt 2>&1 || true
+          cat diag.txt
+          echo "::error title=Import diagnostics::$(sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g' diag.txt)"
+      - name: Unit tests
+        run: godot --headless --path . -s tests/run_tests.gd
       - name: Check lowercase file names (Linux/PCK are case-sensitive)
         run: |
-          bad=$(git ls-files | grep -v -E '^[^/]*\.md$|^\.github/|^\.vscode/|^docs/' | grep -E '[A-Z]' || true)
+          bad=$(git ls-files | grep -v -E '^[^/]*\.md$|^\.github/|^\.vscode/|^docs/|^addons/' | grep -E '[A-Z]' || true)
           if [ -n "$bad" ]; then echo "Uppercase paths found:"; echo "$bad"; exit 1; fi
 
   export:

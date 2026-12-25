@@ -1,0 +1,50 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://player/player.gd" id="1_player"]
+[ext_resource type="Script" path="res://player/player_camera.gd" id="2_camera"]
+[ext_resource type="Script" path="res://player/animation/placeholder_animator.gd" id="3_anim"]
+[ext_resource type="PackedScene" path="res://player/placeholder_character.tscn" id="4_char"]
+
+[sub_resource type="CapsuleShape3D" id="Capsule_body"]
+radius = 0.3
+height = 1.75
+
+[sub_resource type="SphereShape3D" id="Sphere_spring"]
+radius = 0.25
+
+[node name="Player" type="CharacterBody3D"]
+collision_layer = 2
+collision_mask = 1
+floor_constant_speed = true
+floor_max_angle = 0.802851
+floor_snap_length = 0.35
+script = ExtResource("1_player")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.875, 0)
+shape = SubResource("Capsule_body")
+
+[node name="Model" type="Node3D" parent="."]
+
+[node name="PlaceholderCharacter" parent="Model" instance=ExtResource("4_char")]
+
+[node name="Animator" type="Node" parent="Model" node_paths=PackedStringArray("rig")]
+script = ExtResource("3_anim")
+rig = NodePath("../PlaceholderCharacter")
+
+[node name="CameraRig" type="Node3D" parent="."]
+script = ExtResource("2_camera")
+
+[node name="Pitch" type="Node3D" parent="CameraRig"]
+
+[node name="SpringArm3D" type="SpringArm3D" parent="CameraRig/Pitch"]
+collision_mask = 1
+shape = SubResource("Sphere_spring")
+spring_length = 4.5
+margin = 0.15
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig/Pitch/SpringArm3D"]
+current = true
+fov = 60.0
+near = 0.1
+far = 2000.0
