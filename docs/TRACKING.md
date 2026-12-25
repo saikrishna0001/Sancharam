@@ -42,6 +42,7 @@ Status values: `todo`, `doing`, `done`, `blocked`, `dropped`.
 | 1.4 | Day/night presets (P1-C) | todo | | | |
 | 1.5 | Audio buses, footsteps, ambience (P1-C) | todo | | | |
 | 1.6 | Pause, settings, save/load (P1-D) | todo | | | |
+| 1.3a | Nature kit in Blender (trees, pines, rocks, bushes) | done (v1) | 2026-12-25 | wp/1.3a | 14 models from `source_art/nature/build_nature_kit.py`, all within budget; used in the world with variants and fitted colliders |
 | 1.7 | Character asset (X-1/X-2) | todo | | | |
 
 Phases 2-7: add a table like the one above when each phase starts (work packages in `docs/PLAN.md` section 7).
@@ -54,6 +55,9 @@ Newest first. One row per test run. "Evidence" points at a screenshot, log or CI
 | --- | --- | --- | --- | --- | --- | --- |
 | 2026-12-25 | `9db84d6` | GitHub Actions (push) | Smoke job | **fail** | checkout pass; "Import project" step fails on Linux (same project imports clean on macOS from a fresh clone); annotations added in `e68a7e7` to read the errors | run 51752760535 |
 | 2026-12-25 | local, SHA-256 clone | macOS | Git LFS 3.8.1: commit a 200 KB `.blend` | pass | stored as LFS pointer, `git lfs fsck` OK; GitHub upload not yet tested | |
+| 2026-12-25 | wp/1.3a-nature-kit | macOS | Regression with kit models: unit tests, walk test, main world bench 1080p | pass | 14/14; walk test unchanged; 148 FPS, 6.8 ms, 256 draw calls, 273 k prims (was 506 k), 526 MiB | `build/look_dev_v2.png`, `build/main_kit.png` |
+| 2026-12-25 | wp/1.3a-nature-kit | macOS headless | Bot runs into a kit tree | pass | stops at the trunk (4.37 m) | |
+| 2026-12-25 | wp/1.3a-nature-kit | Blender 5.3.1 headless | Build nature kit; budget check | pass | trees 268, pines 68, rocks 80, bushes 80 tris (budgets 300/300/100/80); first try caught a 304-tri tree | `build/kit_gallery.png` |
 | 2026-12-25 | wp/1.1b-collision-fixes | macOS | Regression: unit tests, arena walk test, main world bench 1080p | pass | 14/14; walk test unchanged (29.8 m, concrete 21 / grass 9, cv 0.015); 140 FPS, 7.1 ms, 229 draw calls | |
 | 2026-12-25 | wp/1.1b-collision-fixes | macOS headless | Bot runs into each object (`--climb-test --spawn --yaw`) | pass | pickup: stops at 4.70 m; bike: 2.20 m; pole: 3.50 m; fence: 2.64 m; control run on open grass: 30.8 m | |
 | 2026-12-25 | wp/1.1b-collision-fixes | macOS editor | Overview and road-end renders | pass | mountains no longer cover the road ends; far plain fills the horizon; poles stay inside the play area | `build/overview2.png`, `build/road_end.png` |

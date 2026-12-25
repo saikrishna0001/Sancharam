@@ -10,6 +10,7 @@ extends Node3D
 ## generated is saved into the .tscn.
 
 const MAT_DIR: String = "res://shared/materials/"
+const KIT_DIR: String = "res://world/kits/nature/"
 const ROAD_HALF_WIDTH: float = 3.5
 const SHOULDER: float = 1.3
 
@@ -31,6 +32,8 @@ const SHOULDER: float = 1.3
 ## Adds static collision (ground, buildings, tree trunks, rocks, boundary walls) so the
 ## player can walk the world. Off for pure look-dev renders.
 @export var with_collision: bool = false
+## Use the Blender nature kit (world/kits/nature) instead of the built-in primitive props.
+@export var use_kit_models: bool = true
 
 var _noise: FastNoiseLite
 var _detail_noise: FastNoiseLite
@@ -742,17 +745,40 @@ func _free_spot(x: float, z: float, clearance: float) -> bool:
 
 
 func _add_props(rng: RandomNumberGenerator) -> void:
-	_scatter("Trees", _tree_mesh(), tree_count, rng, 10.0, 95.0, 0.8, 1.3, false, 2.0)
-	_scatter("Pines", _pine_mesh(), pine_count, rng, 30.0, 120.0, 0.8, 1.5, false, 1.5)
-	_scatter("Rocks", _rock_mesh(), rock_count, rng, 8.0, 90.0, 0.5, 1.6, true, 0.5)
-	_scatter("Bushes", _bush_mesh(), bush_count, rng, 6.0, 70.0, 0.7, 1.3, false, 0.5)
+	if use_kit_models:
+		_scatter("Trees", _kit(["tree_round_a", "tree_round_b", "tree_round_c"]), tree_count, rng, 10.0, 95.0, 0.85, 1.25, false, 2.0)
+		_scatter("Pines", _kit(["pine_a", "pine_b", "pine_c"]), pine_count, rng, 30.0, 120.0, 0.85, 1.3, false, 1.5)
+		_scatter("Rocks", _kit(["rock_a", "rock_b", "rock_c", "rock_flat_a"]), rock_count, rng, 8.0, 90.0, 0.7, 1.4, true, 0.5)
+		_scatter("Bushes", _kit(["bush_a", "bush_b"]), bush_count, rng, 6.0, 70.0, 0.8, 1.3, false, 0.5)
+	else:
+		_scatter("Trees", [_tree_mesh()], tree_count, rng, 10.0, 95.0, 0.8, 1.3, false, 2.0)
+		_scatter("Pines", [_pine_mesh()], pine_count, rng, 30.0, 120.0, 0.8, 1.5, false, 1.5)
+		_scatter("Rocks", [_rock_mesh()], rock_count, rng, 8.0, 90.0, 0.5, 1.6, true, 0.5)
+		_scatter("Bushes", [_bush_mesh()], bush_count, rng, 6.0, 70.0, 0.7, 1.3, false, 0.5)
 
 
-func _scatter(node_name: String, mesh: Mesh, count: int, rng: RandomNumberGenerator,
+## Blender kit models (world/kits/nature/*.glb) with palette materials applied.
+func _kit(names: Array[String]) -> Array[Mesh]:
+	var meshes: Array[Mesh] = []
+	for n: String in names:
+		var mesh: Mesh = PaletteMaterials.load_mesh(KIT_DIR + n + ".glb")
+		if mesh:
+			meshes.append(mesh)
+	return meshes
+
+
+## Scatters `count` instances over a ring, picking a random variant from `meshes` for each.
+## One MultiMesh per variant.
+func _scatter(node_name: String, meshes: Array[Mesh], count: int, rng: RandomNumberGenerator,
 		min_dist: float, max_dist: float, min_scale: float, max_scale: float, tilt: bool, clearance: float) -> void:
-	var xforms: Array[Transform3D] = []
+	if meshes.is_empty():
+		return
+	var per_variant: Array = []
+	for m: Mesh in meshes:
+		per_variant.append([] as Array[Transform3D])
+	var placed: Array[Dictionary] = []
 	var attempts: int = 0
-	while xforms.size() < count and attempts < count * 20:
+	while placed.size() < count and attempts < count * 20:
 		attempts += 1
 		var ang: float = rng.randf() * TAU
 		var dist: float = lerpf(min_dist, max_dist, sqrt(rng.randf()))
@@ -763,41 +789,52 @@ func _scatter(node_name: String, mesh: Mesh, count: int, rng: RandomNumberGenera
 		var s: float = rng.randf_range(min_scale, max_scale)
 		var xb := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s)
 		if tilt:
-			xb = Basis(Vector3.RIGHT, rng.randf_range(-0.3, 0.3)) * xb
-		xforms.append(Transform3D(xb, Vector3(x, height_at(x, z) - 0.1 * s, z)))
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = mesh
-	mm.instance_count = xforms.size()
-	for k: int in xforms.size():
-		mm.set_instance_transform(k, xforms[k])
-	var instance := MultiMeshInstance3D.new()
-	instance.name = node_name
-	instance.multimesh = mm
-	add_child(instance)
+			xb = Basis(Vector3.RIGHT, rng.randf_range(-0.2, 0.2)) * xb
+		var variant: int = rng.randi() % meshes.size()
+		var xf := Transform3D(xb, Vector3(x, height_at(x, z) - 0.08 * s, z))
+		(per_variant[variant] as Array[Transform3D]).append(xf)
+		placed.append({"xform": xf, "mesh": meshes[variant]})
+	var group := Node3D.new()
+	group.name = node_name
+	add_child(group)
+	for v: int in meshes.size():
+		var xforms: Array[Transform3D] = per_variant[v]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = meshes[v]
+		mm.instance_count = xforms.size()
+		for k: int in xforms.size():
+			mm.set_instance_transform(k, xforms[k])
+		var instance := MultiMeshInstance3D.new()
+		instance.name = "%s%d" % [node_name, v]
+		instance.multimesh = mm
+		group.add_child(instance)
 	if with_collision:
-		_add_scatter_collision(node_name, xforms)
+		_add_scatter_collision(node_name, placed)
 
 
-## Trunks and rocks block the player; bushes and grass do not.
-func _add_scatter_collision(node_name: String, xforms: Array[Transform3D]) -> void:
+## Trunks and rocks block the player; bushes and grass do not. Sizes come from each mesh's
+## bounds, so new kit models get sensible colliders without hand tuning.
+func _add_scatter_collision(node_name: String, placed: Array[Dictionary]) -> void:
 	if node_name != "Trees" and node_name != "Pines" and node_name != "Rocks":
 		return
 	var body := _body(self, node_name + "Body")
 	body.set_meta(&"surface", &"rock" if node_name == "Rocks" else &"wood")
-	for xf: Transform3D in xforms:
+	for item: Dictionary in placed:
+		var xf: Transform3D = item["xform"]
+		var aabb: AABB = (item["mesh"] as Mesh).get_aabb()
 		var s: float = xf.basis.get_scale().x
 		var rot := Basis(xf.basis.get_rotation_quaternion())
 		if node_name == "Rocks":
 			var box := BoxShape3D.new()
-			box.size = Vector3(2.0, 0.9, 1.55) * s
-			_shape(body, box, Transform3D(rot, xf.origin + Vector3(0, 0.25 * s, 0)))
+			box.size = aabb.size * s * 0.85
+			_shape(body, box, Transform3D(rot, xf.origin + rot * (aabb.get_center() * s)))
 		else:
-			var trunk_h: float = 3.4 if node_name == "Trees" else 2.4
+			var trunk_h: float = minf(aabb.size.y * 0.5, 4.0) * s
 			var cyl := CylinderShape3D.new()
 			cyl.radius = (0.3 if node_name == "Trees" else 0.25) * s
-			cyl.height = trunk_h * s
-			_shape(body, cyl, _at(xf.origin + Vector3(0, trunk_h * s * 0.5, 0)))
+			cyl.height = trunk_h
+			_shape(body, cyl, _at(xf.origin + Vector3(0, trunk_h * 0.5, 0)))
 
 
 # ---------------------------------------------------------------- grass

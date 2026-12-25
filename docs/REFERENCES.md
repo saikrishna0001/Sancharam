@@ -28,6 +28,19 @@ Do not copy:
 - Real brands or look-alike logos. All shops, fuel brands and vehicle makes are fictional.
 - One-to-one vehicle designs. Our vehicles are generic types (a 1980s pickup, a 125 cc commuter bike), not replicas.
 
+## How assets are made
+
+Each kit is built by a Blender Python script, so it can be rebuilt and tweaked exactly:
+
+```bash
+blender -b --factory-startup --python source_art/nature/build_nature_kit.py
+```
+
+- Script and editable `.blend` (Git LFS): `source_art/<kit>/`. Game models: `world/kits/<kit>/*.glb`.
+- Materials are named after palette entries (`pal_trunk`); the game swaps in `shared/materials/pal_*.tres` (`core/art/palette_materials.gd`).
+- The script refuses to export a model over its triangle budget.
+- Review in the game's lighting: open `scenes/look_dev/kit_gallery.tscn` (F6).
+
 ## Blender build list
 
 Order follows the roadmap. Budgets per asset class: `docs/BUDGETS.md`. Export: glTF 2.0 (`.glb`), metres, +Y up, -Z forward, applied transforms.
@@ -37,10 +50,10 @@ Order follows the roadmap. Budgets per asset class: `docs/BUDGETS.md`. Export: g
 | Asset | Reference | Variants | Status |
 | --- | --- | --- | --- |
 | Player character (rigged, walk/run/idle) | Town 2 people, Motorcycles riders | 1 body, 3 outfits | todo |
-| Deciduous tree | Nature 4 Seasons | 3 shapes x summer/autumn | todo |
-| Pine | Nature 4 Seasons | 3 heights, snow variant | todo |
-| Bushes, grass clumps, flowers | Nature 4 Seasons | 4 | todo |
-| Rocks and cliff pieces | Nature 4 Seasons | 6 | todo |
+| Deciduous tree | Nature 4 Seasons | 3 shapes x summer/autumn | v1 done: `tree_round_a/b/c`, `tree_autumn_a` (268 tris) |
+| Pine | Nature 4 Seasons | 3 heights, snow variant | v1 done: `pine_a/b/c`, `pine_snow_a` (68 tris) |
+| Bushes, grass clumps, flowers | Nature 4 Seasons | 4 | bushes v1 done: `bush_a/b` (80 tris); grass clumps, flowers todo |
+| Rocks and cliff pieces | Nature 4 Seasons | 6 | rocks v1 done: `rock_a/b/c`, `rock_flat_a` (80 tris); cliffs todo |
 | Fence kit (picket, ranch rail, wire) | Town | 3 | todo |
 | House, two-storey with porch | Town (house images) | 3 colour/trim sets | todo |
 | Barn and farm silo | Town (farm image) | 1 + silo | todo |

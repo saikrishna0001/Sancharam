@@ -12,3 +12,7 @@ reference/
 # OS / editor noise
 .DS_Store
 *.tmp
+
+# Blender auto-backups
+*.blend1
+*.blend2
