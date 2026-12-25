@@ -43,7 +43,11 @@ jobs:
       - name: Import project
         run: |
           godot --headless --path . --import 2>&1 | tee import.log
-          ! grep -E "^(SCRIPT )?ERROR" import.log
+          # Report each error as an annotation (readable without admin rights), then fail.
+          if grep -E -A1 "^(SCRIPT )?ERROR" import.log > errors.log; then
+            while IFS= read -r line; do echo "::error title=Godot import::$line"; done < errors.log
+            exit 1
+          fi
       - name: Check lowercase file names (Linux/PCK are case-sensitive)
         run: |
           bad=$(git ls-files | grep -v -E '^[^/]*\.md$|^\.github/|^\.vscode/|^docs/' | grep -E '[A-Z]' || true)
