@@ -1,0 +1,18 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Run project",
+      "type": "godot",
+      "request": "launch",
+      "project": "${workspaceFolder}"
+    },
+    {
+      "name": "Run current scene",
+      "type": "godot",
+      "request": "launch",
+      "project": "${workspaceFolder}",
+      "scene": "current"
+    }
+  ]
+}

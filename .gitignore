@@ -1,0 +1,14 @@
+# Godot 4
+.godot/
+*.translation
+
+# Exports (keep the .gdignore so Godot never imports builds)
+build/*
+!build/.gdignore
+
+# Private mood references from commercial games: never commit or publish
+reference/
+
+# OS / editor noise
+.DS_Store
+*.tmp

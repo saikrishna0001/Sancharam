@@ -1,0 +1,49 @@
+# Budgets
+
+Budgets are gates (PLAN.md section 8). All numbers are **proposals** until measured in Phase 0 and signed off at the Phase 0 gate. Measure with the F3 debug overlay, the Godot profiler and monitors.
+
+## Performance budgets
+
+| Metric | Desktop (macOS) | Web demo |
+| --- | --- | --- |
+| Frame rate | 60 FPS at 1080p on the baseline Mac | 30 FPS or better at 720p in Chrome/Firefox |
+| Frame time | up to 16.6 ms; physics up to 3 ms; scripts up to 4 ms | up to 33 ms |
+| Draw calls | up to 1,500 | up to 600 |
+| Visible triangles | up to 1.5 M | up to 400 k |
+| VRAM | up to 512 MB | up to 128 MB |
+| Download | installed size about 1 GB or less | 60 MB or less compressed |
+| Startup | up to 10 s to menu | up to 20 s on broadband |
+| Dynamic lights | 1 sun + up to 4 local | 1 sun + up to 2 local |
+| Memory growth | under 5% over 30 minutes | under 5% over 30 minutes |
+
+## Asset triangle budgets
+
+| Asset | Budget |
+| --- | --- |
+| Character | up to 3k |
+| Motorbike | up to 6k |
+| Car | up to 8k |
+| Bus / truck | up to 12k |
+| Trailer | up to 6k |
+| Building | up to 1.5k |
+| Tree | up to 300 (LOD or impostor at distance) |
+| Rock | up to 100 |
+| Bush | up to 80 |
+| Prop | up to 300 |
+| Grass blade | 1 |
+
+## Hardware baselines
+
+Profile plugged in, at a fixed window size and render scale. The weaker Mac is the performance baseline; the stronger one is the dev machine.
+
+| Machine | Chip | Cores (CPU / GPU) | RAM | macOS | Display | Role |
+| --- | --- | --- | --- | --- | --- | --- |
+| MacBook Air (Mac17,4) | Apple M5 | 10 (4 super + 6 efficiency) / see About This Mac | 16 GB | 27.3 | Built-in Liquid Retina, 2880x1864 | dev machine (baseline until the second Mac is recorded) |
+| Second Mac | TBD | TBD | TBD | TBD | TBD | TBD |
+
+Note: the MacBook Air is fanless, so long profiling runs can throttle. Record whether a measurement was taken cold or after 10 minutes.
+
+## Measurements
+
+| Date | Build | Machine | Scene | Resolution | FPS | Frame ms | Draw calls | Primitives | VRAM | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |

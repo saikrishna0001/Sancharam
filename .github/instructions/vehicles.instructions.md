@@ -12,4 +12,4 @@ applyTo: "vehicles/**"
 - Camera rig is a sibling of the vehicle body, never a child.
 - Call `reset_physics_interpolation()` after spawning or teleporting.
 - Trailer: Jolt ignores some joint softness props; use simple limits plus a kinematic-follower fallback.
-- Every change must pass the bot-drive harness (tests/ or gameplay/scenes/test_arena).
+- Every change must pass the bot-drive harness (tests/ or scenes/test_arena).
