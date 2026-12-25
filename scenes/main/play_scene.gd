@@ -61,6 +61,15 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _place_on_ground(body: Node3D) -> void:
+	# Regions with terrain data know the height directly (their collision may not exist yet).
+	var provider: Node = get_tree().get_first_node_in_group(&"surface_provider")
+	if provider and provider.has_method(&"height_at"):
+		var p: Vector3 = body.global_position
+		var h: float = provider.call(&"height_at", p.x, p.z)
+		if is_finite(h):
+			body.global_position = Vector3(p.x, h + 0.05, p.z)
+			body.reset_physics_interpolation()
+			return
 	var from: Vector3 = body.global_position + Vector3.UP * spawn_ray_height
 	var query := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * spawn_ray_height * 3.0, 1)
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)

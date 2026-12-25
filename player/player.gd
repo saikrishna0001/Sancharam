@@ -53,6 +53,7 @@ var _last_vertical_speed: float = 0.0
 
 
 func _ready() -> void:
+	add_to_group(&"player")
 	_animator.foot_planted.connect(_on_foot_planted)
 	# The body never rotates: its spawn yaw becomes the model's facing (the camera child has
 	# already read it in its own _ready). Facing is then set in world terms on the model.
@@ -194,4 +195,8 @@ func _floor_surface() -> StringName:
 		var collider: Object = hit["collider"]
 		if collider and collider.has_meta(&"surface"):
 			return collider.get_meta(&"surface")
+		# Terrain: the region knows which ground texture is here.
+		var provider: Node = get_tree().get_first_node_in_group(&"surface_provider")
+		if provider:
+			return provider.call(&"surface_at", hit["position"])
 	return default_surface

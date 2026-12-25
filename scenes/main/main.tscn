@@ -1,17 +1,15 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scenes/main/play_scene.gd" id="1_play"]
-[ext_resource type="Script" path="res://scenes/look_dev/look_dev_generator.gd" id="2_gen"]
-[ext_resource type="Environment" path="res://shared/environment/env_day.tres" id="3_env"]
+[ext_resource type="Environment" path="res://shared/environment/env_day.tres" id="2_env"]
+[ext_resource type="PackedScene" path="res://world/regions/valley/valley.tscn" id="3_valley"]
 [ext_resource type="PackedScene" path="res://player/player.tscn" id="4_player"]
-[ext_resource type="PackedScene" path="res://vehicles/bike/placeholder_bike.tscn" id="5_bike"]
-[ext_resource type="PackedScene" path="res://vehicles/pickup/placeholder_pickup.tscn" id="6_pickup"]
 
 [node name="Main" type="Node3D"]
 script = ExtResource("1_play")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
-environment = ExtResource("3_env")
+environment = ExtResource("2_env")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
 rotation_degrees = Vector3(-42, -35, 0)
@@ -21,18 +19,10 @@ light_angular_distance = 1.5
 shadow_enabled = true
 shadow_blur = 0.6
 directional_shadow_mode = 2
-directional_shadow_max_distance = 220.0
+directional_shadow_max_distance = 260.0
 
-[node name="World" type="Node3D" parent="."]
-script = ExtResource("2_gen")
-with_collision = true
-
-[node name="PlaceholderBike" parent="." instance=ExtResource("5_bike")]
-transform = Transform3D(0.97, 0, 0.24, 0, 1, 0, -0.24, 0, 0.97, 7.1, 0, 6.5)
-
-[node name="PlaceholderPickup" parent="." instance=ExtResource("6_pickup")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 7.6, 0.06, -6.0)
+[node name="Valley" parent="." instance=ExtResource("3_valley")]
 
 [node name="Player" parent="." instance=ExtResource("4_player")]
 unique_name_in_owner = true
-transform = Transform3D(-0.707, 0, 0.707, 0, 1, 0, -0.707, 0, -0.707, 8.6, 0, 9.0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 65.9, 0, 70)

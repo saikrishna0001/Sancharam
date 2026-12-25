@@ -23,7 +23,7 @@ $GODOT --path . -- --shot=build/look_dev.png    # render the look-dev scene to a
 
 ## Controls
 
-Main scene (`scenes/main/main.tscn`, runs with F5) and the walk test arena (`scenes/test_arena/walk_test.tscn`):
+Main scene (`scenes/main/main.tscn`, the 1 km valley, runs with F5), the earlier country road world (`scenes/main/country_road.tscn`) and the walk test arena (`scenes/test_arena/walk_test.tscn`):
 
 | Keyboard / mouse | Gamepad | Action |
 | --- | --- | --- |

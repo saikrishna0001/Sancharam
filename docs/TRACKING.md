@@ -37,12 +37,12 @@ Status values: `todo`, `doing`, `done`, `blocked`, `dropped`.
 | Step | Task (prompt) | Status | Date | Commit | Result / notes |
 | --- | --- | --- | --- | --- | --- |
 | 1.1 | Third-person controller, camera, animation (P1-A) | done (your walk test passed; collision fixes in wp/1.1b) | 2026-12-25 | `e146fd6`, wp/1.1b | Walk/run/jump/coyote/buffer/slopes/interact, orbit camera with spring arm, procedural placeholder animation, footsteps by surface, keyboard + gamepad, 14 unit tests, walk test arena, main scene walkable | |
-| 1.2 | Terrain3D map 0.5-1 km (P1-B) | todo | | | |
-| 1.3 | Grass, trees, rocks with wind and LOD (P1-B) | todo | | | |
+| 1.2 | Terrain3D map 0.5-1 km (P1-B) | done (v1) | 2026-12-25 | wp/1.2 | 1 km valley `tools/build_valley.gd` from `ValleyLayout`: rolling hills, mountain rim, dirt path, gravel clearing (for the farm), 5 terrain textures; footsteps read dirt/gravel/rock/grass from the terrain; main scene is now the valley, the old world is `scenes/main/country_road.tscn` |
+| 1.3 | Grass, trees, rocks with wind and LOD (P1-B) | done (v1) | 2026-12-25 | wp/1.2 | `ValleyScatter`: 3,200 pines, 1,600 trees, 900 rocks, 1,500 bushes in MultiMesh cells with visibility ranges; trunk and rock colliders; `GrassField` streams wind-blown grass tiles around the player |
 | 1.4 | Day/night presets (P1-C) | todo | | | |
 | 1.5 | Audio buses, footsteps, ambience (P1-C) | todo | | | |
 | 1.6 | Pause, settings, save/load (P1-D) | todo | | | |
-| 1.3a | Nature kit in Blender (trees, pines, rocks, bushes) | done (v1) | 2026-12-25 | wp/1.3a | 14 models from `source_art/nature/build_nature_kit.py`, all within budget; used in the world with variants and fitted colliders |
+| 1.3a | Nature kit in Blender (trees, pines, rocks, bushes) | done (v1) | 2026-12-25 | `66fa9cd` | 14 models from `source_art/nature/build_nature_kit.py`, all within budget; used in the world with variants and fitted colliders |
 | 1.7 | Character asset (X-1/X-2) | todo | | | |
 
 Phases 2-7: add a table like the one above when each phase starts (work packages in `docs/PLAN.md` section 7).
@@ -53,6 +53,10 @@ Newest first. One row per test run. "Evidence" points at a screenshot, log or CI
 
 | Date | Build (commit / branch) | Platform | Test | Result | Numbers | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-25 | wp/1.2-valley-terrain | macOS export (Universal) | Exported app: valley `--walk-test` | pass | 29.5 m, grass 26 / gravel 4; Terrain3D framework ships; export prints one harmless Terrain3D export-plugin script error (`plugin.terrain` is null when headless) | |
+| 2026-12-25 | wp/1.2-valley-terrain | macOS editor 1080p, vsync off | Valley `--bench=20` | pass | 73 FPS, 13.6 ms (worst 19.9), 854 draw calls, 1.03 M prims, 526 MiB (VRAM still just over 512, unchanged) | `docs/images/valley_v1.png` |
+| 2026-12-25 | wp/1.2-valley-terrain | macOS | Valley collision and surfaces | pass | tree trunk stops the bot at 3.31 m, open lane 31.9 m; `surface_at` gives dirt on the path, gravel in the clearing, grass in the meadow, rock on the rim | |
+| 2026-12-25 | wp/1.2-valley-terrain | macOS | Regression: unit tests, arena walk test, valley walk test | pass | 14/14; arena 29.9 m, concrete 21 / grass 9, cv 0.018; valley 29.5 m, grass 26 / gravel 4 | |
 | 2026-12-25 | `9db84d6` | GitHub Actions (push) | Smoke job | **fail** | checkout pass; "Import project" step fails on Linux (same project imports clean on macOS from a fresh clone); annotations added in `e68a7e7` to read the errors | run 51752760535 |
 | 2026-12-25 | local, SHA-256 clone | macOS | Git LFS 3.8.1: commit a 200 KB `.blend` | pass | stored as LFS pointer, `git lfs fsck` OK; GitHub upload not yet tested | |
 | 2026-12-25 | wp/1.3a-nature-kit | macOS | Regression with kit models: unit tests, walk test, main world bench 1080p | pass | 14/14; walk test unchanged; 148 FPS, 6.8 ms, 256 draw calls, 273 k prims (was 506 k), 526 MiB | `build/look_dev_v2.png`, `build/main_kit.png` |

@@ -42,7 +42,7 @@ Use exactly these on every machine and in CI. Upgrade only between phases.
 | CI image | `barichello/godot-ci:4.8` | 2026-12-25 (Docker Hub tag pushed 2026-12-14) | |
 | Blender | 5.3.1 | 2026-12-25, MacBook Air M5 | Homebrew cask; asset source files (`.blend`) go through Git LFS; export `.glb` |
 | Git LFS | 3.8.1 | 2026-12-25 | works locally on this SHA-256 repo |
-| Terrain3D | v1.1.0-stable (release zip, 2026-10-30) | 2026-12-25 spike S1 | supports Godot 4.5-4.8; Web: loads, collides, default shader fails to compile (see S1) |
+| Terrain3D | v1.1.0-stable (release zip, 2026-10-30) | 2026-12-25 spike S1 | supports Godot 4.5-4.8; installed in `addons/terrain_3d` in WP1.2 with desktop binaries only (macOS, Windows x86_64, Linux); Web: loads, collides, default shader fails to compile (see S1) |
 | Road Generator | TBD at Phase 3 | - | 0.9.5 candidate |
 | Sky3D | TBD: a `main` commit after the 4.8 init fix | - | v2.1 predates 4.8 |
 | ProtonScatter | TBD at Phase 1 | - | |
