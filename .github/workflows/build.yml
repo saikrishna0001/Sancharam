@@ -1,5 +1,6 @@
 # Sancharam CI (D-11): quick import/smoke check on every push; full 4-platform
-# exports only on pull requests and version tags (saves Actions minutes and LFS bandwidth).
+# desktop exports (macOS, Windows, Linux) only on pull requests and version tags (saves Actions
+# minutes and LFS bandwidth). The Web demo is dropped (D-20), so Web is not exported in CI.
 # Based on https://github.com/abarichello/godot-ci (MIT). Image tag verified 2026-12-25.
 name: build
 
@@ -27,16 +28,24 @@ jobs:
     container:
       image: barichello/godot-ci:4.8
     steps:
-      - uses: actions/checkout@v4
-        with:
-          lfs: false   # smoke check needs no heavy binaries
+      # actions/checkout fetches by commit id, which fails on this SHA-256 repository
+      # ("couldn't find remote ref <64-hex>"). Fetch by ref name instead.
+      - name: Checkout (SHA-256 repository)
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git init -q --object-format=sha256 .
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch -q --depth 1 --no-tags origin "$GITHUB_REF"
+          git checkout -q FETCH_HEAD
+          git log -1 --format='checked out %H %s'
       - name: Import project
         run: |
           godot --headless --path . --import 2>&1 | tee import.log
           ! grep -E "^(SCRIPT )?ERROR" import.log
       - name: Check lowercase file names (Linux/PCK are case-sensitive)
         run: |
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
           bad=$(git ls-files | grep -v -E '^[^/]*\.md$|^\.github/|^\.vscode/|^docs/' | grep -E '[A-Z]' || true)
           if [ -n "$bad" ]; then echo "Uppercase paths found:"; echo "$bad"; exit 1; fi
 
@@ -51,9 +60,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - preset: "Web"
-            dir: web
-            file: index.html
           - preset: "macOS"
             dir: macos
             file: sancharam.zip
@@ -64,9 +70,19 @@ jobs:
             dir: linux
             file: sancharam.x86_64
     steps:
-      - uses: actions/checkout@v4
-        with:
-          lfs: true
+      # actions/checkout fetches by commit id, which fails on this SHA-256 repository
+      # ("couldn't find remote ref <64-hex>"). Fetch by ref name instead.
+      - name: Checkout (SHA-256 repository)
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git init -q --object-format=sha256 .
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch -q --depth 1 --no-tags origin "$GITHUB_REF"
+          git checkout -q FETCH_HEAD
+          git log -1 --format='checked out %H %s'
+          if git lfs version >/dev/null 2>&1; then git lfs install --local && git lfs pull; else echo "git-lfs not in image"; fi
       - name: Setup export templates
         run: |
           mkdir -v -p ~/.local/share/godot/export_templates/
@@ -87,25 +103,3 @@ jobs:
           path: build/${{ matrix.dir }}
           if-no-files-found: error
           retention-days: 14
-
-  pages:
-    name: Deploy Web build to GitHub Pages
-    if: startsWith(github.ref, 'refs/tags/v') && vars.DEPLOY_PAGES == 'true'
-    needs: export
-    runs-on: ubuntu-24.04
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: sancharam-web
-          path: web
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: web
-      - id: deploy
-        uses: actions/deploy-pages@v4
