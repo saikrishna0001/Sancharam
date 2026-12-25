@@ -44,7 +44,9 @@ jobs:
         run: |
           godot --headless --path . --import 2>&1 | tee import.log
           # Report each error as an annotation (readable without admin rights), then fail.
-          if grep -E -A1 "^(SCRIPT )?ERROR" import.log > errors.log; then
+          # The CI image has no fontconfig; that error is harmless (no system fonts are used).
+          grep -v "Unable to load fontconfig" import.log > import_filtered.log || true
+          if grep -E -A1 "^(SCRIPT )?ERROR" import_filtered.log > errors.log; then
             while IFS= read -r line; do echo "::error title=Godot import::$line"; done < errors.log
             exit 1
           fi
