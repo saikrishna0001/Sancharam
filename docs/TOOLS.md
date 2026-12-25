@@ -18,7 +18,7 @@ Machine: MacBook Air (Mac17,4), Apple M5, 16 GB, macOS 27.3.
 | Homebrew | 7.0.22 | Package manager for macOS: installs and updates the tools below | `/opt/homebrew` | Official install script (needed your password), 2026-12-25 |
 | Git LFS | 3.8.1 | Stores large binary files (`.blend`, `.kra`, `.psd`, `.wav`, `.flac`, `.exr`, `.hdr`; see `.gitattributes`) outside normal git history | `/opt/homebrew/bin/git-lfs` | `brew install git-lfs && git lfs install`, 2026-12-25. Tested on a SHA-256 clone: pointer stored, `git lfs fsck` OK |
 | GitHub CLI (`gh`) | 2.108.0 | Check CI runs, pull requests and releases from the terminal | `/opt/homebrew/bin/gh` | `brew install gh`, 2026-12-25 (sign-in pending) |
-| Blender | installing | 3D modelling, UVs and animation for all game assets, exported as `.glb` (build list: `docs/REFERENCES.md`) | `/Applications/Blender.app` | `brew install --cask blender`, 2026-12-25 |
+| Blender | 5.3.1 | 3D modelling, UVs and animation for all game assets, exported as `.glb` (build list: `docs/REFERENCES.md`) | `/Applications/Blender.app` | `brew install --cask blender`, 2026-12-25 |
 | Google Chrome | system | Web build tests during Phase 0 (Web is now dropped, D-21) | `/Applications/Google Chrome.app` | Already installed |
 
 ## Still to do

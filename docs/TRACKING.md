@@ -9,7 +9,7 @@ Status values: `todo`, `doing`, `done`, `blocked`, `dropped`.
 | Step | Task (prompt) | Status | Date | Commit | Result / notes |
 | --- | --- | --- | --- | --- | --- |
 | 0.0 | AI context files (P0-0) | done | 2026-12-25 | `5c9d95d` | AGENTS.md, CLAUDE.md, 4 scoped instruction files, 6 prompt files |
-| 0.1 | Install tools | doing | 2026-12-25 | - | Godot 4.8, templates, Godot Tools, Homebrew, Git LFS, gh done; Blender installing; `gh auth login` is yours (docs/TOOLS.md) |
+| 0.1 | Install tools | doing | 2026-12-25 | - | All installed: Godot 4.8, templates, Godot Tools, Homebrew 7.0.22, Git LFS 3.8.1, gh 2.108.0, Blender 5.3.1; `gh auth login` is yours (docs/TOOLS.md) |
 | 0.2 | Project skeleton and settings (P0-A) | done | 2026-12-25 | `5752b35` | Imports with no errors |
 | 0.3 | Style bible and budgets (P0-C) | doing | 2026-12-25 | `8382769`, wp/0.10 | v0.1 toon (rejected), v0.2 low-poly realistically lit (current draft) |
 | 0.4 | Shader kit (P0-D) | done, then reworked | 2026-12-25 | `6166c6a`, wp/0.10 | Toon/outline removed in look v1; sky and grass shaders kept; 45 PBR palette materials |
