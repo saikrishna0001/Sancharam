@@ -38,7 +38,7 @@ Step-by-step status and every test result now live in [docs/TRACKING.md](docs/TR
 | 3 | Web strategy decided and logged | done: Web demo dropped (D-21) |
 | 4 | Budgets and hardware baselines written down | MacBook Air M5 recorded; add the second Mac |
 | 5 | Version pins recorded | pass |
-| 6 | CI is green | first run failed (SHA-256 checkout); fix pushed, waiting |
+| 6 | CI is green | pass (2026-12-25, `efd049e`) |
 
 When all pass: run X-7 (gate review), tag `v0.0`.
 

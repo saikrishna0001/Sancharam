@@ -14,7 +14,7 @@ Status values: `todo`, `doing`, `done`, `blocked`, `dropped`.
 | 0.3 | Style bible and budgets (P0-C) | doing | 2026-12-25 | `8382769`, wp/0.10 | v0.1 toon (rejected), v0.2 low-poly realistically lit (current draft) |
 | 0.4 | Shader kit (P0-D) | done, then reworked | 2026-12-25 | `6166c6a`, wp/0.10 | Toon/outline removed in look v1; sky and grass shaders kept; 45 PBR palette materials |
 | 0.5 | Look-dev scene (P0-E) | doing | 2026-12-25 | `cd8f04d`, wp/0.10 | v0 "fine for a first look, not up to the mark"; v1 rebuilt toward Assetsville Town |
-| 0.6 | Export presets and CI (P0-B) | doing | 2026-12-25 | `89d62eb`, `f8a7c4c`, `e68a7e7` | Local exports pass; checkout fixed (PR export run green); push smoke job failed only on a harmless fontconfig error in the CI image, now filtered |
+| 0.6 | Export presets and CI (P0-B) | doing | 2026-12-25 | `89d62eb`, `f8a7c4c`, `e68a7e7` | Local exports pass; checkout fixed (PR export run green); CI green from `efd049e` (smoke + 3 exports) |
 | 0.7 | Spikes S1-S3 (P0-F) | done | 2026-12-25 | `d131a1d` | S1 Terrain3D desktop OK, Web shader fails; S2 Kenney kit runs; S3 hull outline chosen (now moot, D-20) |
 | 0.8 | Version pins | done | 2026-12-25 | `d131a1d` | Godot, templates, CI image, Terrain3D |
 | 0.9 | Style and renderer change (D-20, D-21) | done | 2026-12-25 | wp/0.10 | Forward+, Web dropped, PBR look |
@@ -30,7 +30,7 @@ Status values: `todo`, `doing`, `done`, `blocked`, `dropped`.
 | 3 | Web strategy decided | done: dropped (D-21) |
 | 4 | Budgets and hardware baselines written | MacBook Air recorded; second Mac todo |
 | 5 | Version pins recorded | pass |
-| 6 | CI green | todo: first run after the fix |
+| 6 | CI green | pass (`efd049e`) |
 
 ## Phase 1: Walk a small world
 
@@ -53,6 +53,7 @@ Newest first. One row per test run. "Evidence" points at a screenshot, log or CI
 | Date | Build (commit / branch) | Platform | Test | Result | Numbers | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
 | 2026-12-25 | `9db84d6` | GitHub Actions (push) | Smoke job | **fail** | checkout pass; "Import project" step fails on Linux (same project imports clean on macOS from a fresh clone); annotations added in `e68a7e7` to read the errors | run 51752760535 |
+| 2026-12-25 | `efd049e` | GitHub Actions (push + PR #1) | Smoke job and macOS/Windows/Linux exports | pass | first fully green CI | runs 51753278334, 51753283369 |
 | 2026-12-25 | `e68a7e7` | GitHub Actions (push) | Smoke job, with error annotations | **fail** (harmless cause) | only errors: "Unable to load fontconfig" (CI image lacks the library); filtered in the next commit | run 51752962908 |
 | 2026-12-25 | `f8a7c4c` | GitHub Actions (PR #1) | Export macOS, Windows, Linux | pass | SHA-256 checkout fix works | run 51750745932 |
 | 2026-12-25 | `f8a7c4c` | GitHub Actions (push) | Smoke job | **fail** | "Import project" step | run 51750740185 |
