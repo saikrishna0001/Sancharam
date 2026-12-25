@@ -18,14 +18,27 @@ Each phase ends at a gate, not a date. Details, work packages and gate criteria:
 | WP | Task | Prompt | Status |
 | --- | --- | --- | --- |
 | 0.0 | AI context files | P0-0 | done |
-| 0.1 | Install Godot 4.8, VS Code + Godot Tools, Git + LFS | - | Godot + templates done; Git LFS, gh pending (no Homebrew yet) |
+| 0.1 | Install Godot 4.8, VS Code + Godot Tools, Git + LFS | - | Godot 4.8 + export templates done; Godot Tools extension, Git LFS, gh, Blender pending |
 | 0.2 | Repo skeleton and project settings | P0-A | done |
-| 0.3 | Style bible, palette, budgets, hardware baseline | P0-C | draft (needs your reference screenshots for sign-off) |
-| 0.4 | Shader kit | P0-D | in progress |
-| 0.5 | Look-dev scene | P0-E | in progress |
-| 0.6 | Export presets and CI | P0-B | in progress |
-| 0.7 | Spikes S1 (Web), S2 (Kenney feel), S3 (outline) | P0-F | not started |
-| 0.8 | Version pins in DECISIONS.md | - | Godot pinned; addons pinned at S1 |
+| 0.3 | Style bible, palette, budgets, hardware baseline | P0-C | draft v0.1 done; sign-off needs your reference screenshots; second Mac not recorded |
+| 0.4 | Shader kit | P0-D | done |
+| 0.5 | Look-dev scene | P0-E | done (editor, macOS export, Web/Chrome verified) |
+| 0.6 | Export presets and CI | P0-B | done locally; first CI run on GitHub to be checked |
+| 0.7 | Spikes S1 (Web), S2 (Kenney feel), S3 (outline) | P0-F | done; S2 hands-on drive and Firefox/Safari/hosting tests pending |
+| 0.8 | Version pins in DECISIONS.md | - | Godot, templates, CI image, Terrain3D pinned; Road Generator / Sky3D / ProtonScatter at first use |
+
+## Phase 0 gate checklist
+
+| # | Gate criterion | Status |
+| --- | --- | --- |
+| 1 | Look-dev scene matches your reference mood (your sign-off) | **waiting for you**: compare `docs/images/look_dev_v0.png` with your screenshots |
+| 2 | Same scene runs from the editor, a macOS export and a Web export | pass (2026-12-25; Chrome only so far) |
+| 3 | Web strategy decided and logged | proposed D-19 (small demo region, own mesh terrain); confirm |
+| 4 | Budgets and hardware baselines written down | MacBook Air M5 recorded; add the second Mac |
+| 5 | Version pins recorded | pass |
+| 6 | CI is green | check the first run in the GitHub Actions tab |
+
+When all pass: run X-7 (gate review), tag `v0.0`.
 
 ## Parking lot
 

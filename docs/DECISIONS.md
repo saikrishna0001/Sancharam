@@ -23,6 +23,8 @@ Every decision, change or reversal gets a row. Keep in sync with docs/PLAN.md se
 | D-15 | 2026-12-25 | `AGENTS.md` is the single always-on AI rules file (MCB-lite). `CLAUDE.md` is a 2-line pointer to it; no `.github/copilot-instructions.md` (VS Code Copilot also reads `AGENTS.md`). | PRACTICES 2.8: more than one assistant is used (Copilot, Claude Code). | locked |
 | D-16 | 2026-12-25 | Prompt files omit the `model:` frontmatter key, so they run on the model selected in the chat. | Model names differ per account and plan; a wrong name breaks the file. Add `model:` once your model list is known. | open |
 | D-17 | 2026-12-25 | Git LFS tracks only `.blend .kra .psd .wav .flac .exr .hdr`. `.png .glb .ogg` are stored in git directly. | Small free LFS quota and CI checkout cost (PRACTICES 1.8). Revisit if the repo passes ~1 GB. | locked |
+| D-18 | 2026-12-25 | Outline = inverted hull only (spike S3). Depth-edge rejected. | Hull is free (~0 ms) and selective; depth-edge costs +0.68 ms and outlines grass noise. | locked |
+| D-19 | 2026-12-25 | Web demo uses our own faceted mesh terrain; Terrain3D is desktop-only until a toon override shader compiles on WebGL (spike S1). | Default Terrain3D shader exceeds WebGL2's 16 KB uniform-block limit; collision works on Web. | proposed |
 
 ## Version pins (D-14)
 
@@ -31,13 +33,59 @@ Use exactly these on every machine and in CI. Upgrade only between phases.
 | Component | Version / commit | Verified | Notes |
 | --- | --- | --- | --- |
 | Godot editor | 4.8-stable (`4.8.stable.official.6b1d9928d`) | 2026-12-25, MacBook Air M5 | macOS arm64 build, SHA-512 checked against `SHA512-SUMS.txt` |
-| Godot export templates | 4.8-stable | 2026-12-25 | must match the editor exactly |
-| CI image | `barichello/godot-ci:4.8` | see P0-B | verify tag on Docker Hub |
-| Terrain3D | TBD at spike S1 (v1.1.0 candidate) | - | re-check against 4.8 |
+| Godot export templates | 4.8-stable | 2026-12-25 | SHA-512 checked; installed in ~/Library/Application Support/Godot/export_templates/4.8.stable |
+| CI image | `barichello/godot-ci:4.8` | 2026-12-25 (Docker Hub tag pushed 2026-12-14) | |
+| Terrain3D | v1.1.0-stable (release zip, 2026-10-30) | 2026-12-25 spike S1 | supports Godot 4.5-4.8; Web: loads, collides, default shader fails to compile (see S1) |
 | Road Generator | TBD at Phase 3 | - | 0.9.5 candidate |
 | Sky3D | TBD: a `main` commit after the 4.8 init fix | - | v2.1 predates 4.8 |
 | ProtonScatter | TBD at Phase 1 | - | |
 
 ## Spike results
 
-Filled in by P0-F (S1 Web viability, S2 Kenney kit feel, S3 outline comparison).
+Spikes run 2026-12-25 on the MacBook Air M5 with Godot 4.8-stable. Throwaway code lived outside the repo; only findings are kept.
+
+### S1: Web viability (Terrain3D v1.1.0-stable + RigidBody3D)
+
+Setup: one 256 m Terrain3D region generated at runtime, 5 `RigidBody3D` spheres dropped on it; pass = every ball rests on the terrain after 4 s. Web export: single-thread, `extensions_support = true`.
+
+| Test | Result |
+| --- | --- |
+| Terrain3D 1.1.0 on Godot 4.8 (macOS, Compatibility) | loads, builds the region in 27-29 ms, renders, collision **PASS**, 120 FPS. `docs/images/s1_terrain3d_macos.png` |
+| Web, Chrome, plain static server (no headers) | extension loads, collision **PASS**, 60 FPS, but **terrain is invisible**: `Size of uniform block MaterialUniforms in VERTEX shader exceeds GL_MAX_UNIFORM_BLOCK_SIZE (16384)`. `docs/images/s1_terrain3d_web.png` |
+| Web, Chrome, COOP/COEP headers | same as without headers: single-thread GDExtension builds need no cross-origin isolation |
+| Web download size | 10.8 MB gzip (engine side module 9.9 MB + Terrain3D 0.4 MB + main 0.6 MB); the no-extension look-dev build is 9.5 MB |
+| Our own script-generated faceted ground (look-dev) on Web | renders identically to desktop, 60 FPS |
+| Firefox, Safari, itch.io, GitHub Pages | not tested yet (no Firefox installed; hosting needs accounts) |
+
+Decision **D-19 (proposed, confirm at the gate)**: Web demo = a small demo region (1 km or less) using our own faceted mesh terrain (generated or baked), no Terrain3D. Desktop uses Terrain3D. Next action in P1-B: Terrain3D needs a toon `shader_override` anyway for the flat-colour style; build it with few texture slots and re-test on Web. If it compiles under 16 KB of uniforms, the Web demo can use Terrain3D too.
+
+### S3: outline method (inverted hull vs depth-edge post-process)
+
+| Option | Evidence | Verdict |
+| --- | --- | --- |
+| Inverted hull (`outline.gdshader`) | look-dev 1080p uncapped: 1.96 ms/frame with outline, 1.96 ms without; selective (props, vehicles, characters only); constant 2 px width; small corner gaps on hard-edged boxes | **chosen** |
+| Depth-edge post-process (full-screen quad, depth texture) | 2.64 ms/frame (+0.68 ms), +8 MiB VRAM (depth copy); outlines every grass blade (speckle noise) and terrain ridges; misses interior detail (no normal buffer in Compatibility); uneven width. Render: `docs/images/s3_depth_edge.png` | rejected |
+
+Decision **D-18**: inverted hull is the only outline method. Imported hard-edged meshes bake smoothed normals into vertex colour (`extrude_mode = 2`). Web check of the hull outline: identical look in Chrome (`docs/images/look_dev_v0_web.png`).
+
+### S2: Kenney Starter Kit Racing (commit `2f2e5f2`, MIT code, CC0 assets)
+
+Imports and runs in Godot 4.8 with no errors or warnings (it targets 4.6 Forward+; we would run it in Compatibility).
+
+| Part | What it does | Reuse? |
+| --- | --- | --- |
+| Physics | a rolling `RigidBody3D` sphere pushed by angular velocity; the visible model follows the sphere and is aligned to a ground ray. No suspension, wheels, gears or grip. Motorcycle lean is purely visual. | **replace** with the raycast-wheel `VehicleBase` (D-06); the sphere model cannot give believable suspension, bike balance or trailers |
+| Input | `forward/back/left/right` actions with keyboard + gamepad events | reuse the pattern (we already use InputMap actions) |
+| Visual tricks | body pitch from acceleration, lean `-steer * speed`, fork and front wheel steer, wheel spin from speed | reuse as reference for the visual layer on top of our physics |
+| Effects | skid trails emit when drift intensity exceeds a threshold | reuse the idea (P2-E) |
+| Audio | engine pitch remapped from speed (0.5 to 3.0), volume from throttle; screech volume from drift; impact volume from impact speed | reuse the idea; our engine uses 3-4 RPM-band loops (P2-E) |
+| Assets | CC0 tracks, trucks, motorcycle | optional grey-box props for the Phase 2 test arena after a restyle (log in CREDITS.md) |
+
+Hands-on feel test (driving with keyboard and gamepad) still needs a person: open `kenney` scenes/main.tscn in 4.8 and drive the motorcycle for 5 minutes; note anything that feels good to carry over.
+
+
+## Reference projects (not dependencies)
+
+| Project | Version | Licence | Use |
+| --- | --- | --- | --- |
+| Kenney Starter Kit Racing | commit `2f2e5f2` (2026-08-21) | MIT code, CC0 assets | S2 reference only |
