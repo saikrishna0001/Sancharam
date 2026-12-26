@@ -180,8 +180,8 @@ func _night_lights(house: Transform3D, mailbox: Transform3D) -> void:
 func _lamp(light: Light3D, energy: float) -> void:
 	light.light_color = LAMP_COLOR
 	light.shadow_enabled = true
-	light.shadow_blur = 1.8
-	light.light_size = 0.25
+	light.shadow_blur = 3.0
+	light.light_size = 0.6
 	light.light_energy = 0.0
 	light.visible = false
 	light.set_meta(&"base_energy", energy)

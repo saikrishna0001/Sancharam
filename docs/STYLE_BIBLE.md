@@ -44,8 +44,9 @@ New entries need a decision-log line.
 
 | Setting | Value |
 | --- | --- |
-| Sun | `#FFF0D9`, energy 1.3 (colour and energy follow the time of day), angular distance 1.0, PSSM 4 splits, blur 1.8, soft shadow filter Ultra (D-28): soft, rounded shadow edges that stay sharp where an object meets the ground; shadow map 4096 |
-| Lamps | every lamp casts soft shadows too: blur 1.8, light size 0.25, positional filter Ultra |
+| Sun | `#FFF0D9`, energy 1.3 (colour and energy follow the time of day), angular distance 1.6, PSSM 4 splits, blur 2.6, soft shadow filter Ultra (D-28, D-29): blurred, rounded shadows that do not show the exact outline of the object; shadow map 4096 |
+| Lamps | every lamp casts soft shadows too: blur 3.0, light size 0.6, positional filter Ultra. At night these are the only clear shadows |
+| Moon | same light as the sun, swapped at night: shadow opacity 0.3, blur 4.0, angular distance 0.4, so moonlit shadows are only a faint, blurred darkening (night preset) |
 | Sky | `sky_gradient.gdshader`: zenith `#5294D9`, horizon `#CCE2F0`, soft white clouds, sun disc. No TIME |
 | Ambient / reflections | from the sky, ambient energy 0.35 (keep shadows readable) |
 | Tonemap | ACES, exposure 0.85, white 6 |

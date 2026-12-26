@@ -202,6 +202,11 @@ func _apply(force: bool) -> void:
 			sun.global_basis = Basis.looking_at(-dir, Vector3.UP)
 		sun.light_color = current.light_color
 		sun.light_energy = current.light_energy * float(state[1])
+		sun.shadow_opacity = current.shadow_opacity
+		if force or absf(sun.shadow_blur - current.shadow_blur) > 0.01:
+			sun.shadow_blur = current.shadow_blur
+		if force or absf(sun.light_angular_distance - current.shadow_angular_distance) > 0.01:
+			sun.light_angular_distance = current.shadow_angular_distance
 	if _env:
 		_env.ambient_light_energy = current.ambient_energy
 		_env.ambient_light_color = current.ambient_color

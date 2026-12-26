@@ -22,9 +22,9 @@ unique_name_in_owner = true
 rotation_degrees = Vector3(-42, -35, 0)
 light_color = Color(1, 0.94, 0.85, 1)
 light_energy = 1.3
-light_angular_distance = 1.0
+light_angular_distance = 1.6
 shadow_enabled = true
-shadow_blur = 1.8
+shadow_blur = 2.6
 directional_shadow_mode = 2
 directional_shadow_max_distance = 120.0
 

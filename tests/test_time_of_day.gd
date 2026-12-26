@@ -72,3 +72,15 @@ func test_nearest_and_middle_hours() -> void:
 	check(tod.nearest_preset_id() == &"golden_hour", "nearest at 18.3 is %s" % tod.nearest_preset_id())
 	check(tod.clock_text() == "18:18", "clock text %s" % tod.clock_text())
 	tod.free()
+
+
+func test_moon_shadows_are_faint_and_blurred() -> void:
+	var tod: TimeOfDay = _clock()
+	var day := TimeOfDayPreset.new()
+	var night := TimeOfDayPreset.new()
+	tod.sample(12.5, day)
+	tod.sample(0.4, night)
+	check_near(day.shadow_opacity, 1.0)
+	check(night.shadow_opacity < 0.5, "moon shadow should be faint")
+	check(night.shadow_blur > day.shadow_blur, "moon shadow should be blurrier than the sun's")
+	tod.free()

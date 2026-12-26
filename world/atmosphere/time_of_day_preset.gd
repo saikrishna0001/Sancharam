@@ -16,6 +16,11 @@ extends Resource
 @export var ambient_color: Color = Color.WHITE
 @export_range(0.0, 1.0) var ambient_sky_contribution: float = 1.0
 @export var exposure: float = 0.85
+## Shadow softness of the sun or moon. Day: soft edges that hide the exact outline (D-29).
+## Night: the moon gives only a faint, very blurred shadow; lamps keep theirs.
+@export_range(0.0, 1.0) var shadow_opacity: float = 1.0
+@export_range(0.0, 10.0, 0.1) var shadow_blur: float = 2.6
+@export_range(0.0, 10.0, 0.1) var shadow_angular_distance: float = 1.6
 
 @export_group("Sky")
 @export var zenith_color: Color = Color(0.322, 0.580, 0.851)
@@ -47,6 +52,9 @@ func blend_from(a: TimeOfDayPreset, b: TimeOfDayPreset, t: float) -> void:
 	ambient_color = a.ambient_color.lerp(b.ambient_color, t)
 	ambient_sky_contribution = lerpf(a.ambient_sky_contribution, b.ambient_sky_contribution, t)
 	exposure = lerpf(a.exposure, b.exposure, t)
+	shadow_opacity = lerpf(a.shadow_opacity, b.shadow_opacity, t)
+	shadow_blur = lerpf(a.shadow_blur, b.shadow_blur, t)
+	shadow_angular_distance = lerpf(a.shadow_angular_distance, b.shadow_angular_distance, t)
 	zenith_color = a.zenith_color.lerp(b.zenith_color, t)
 	horizon_color = a.horizon_color.lerp(b.horizon_color, t)
 	ground_color = a.ground_color.lerp(b.ground_color, t)
