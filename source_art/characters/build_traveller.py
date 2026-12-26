@@ -18,6 +18,9 @@ weights at knees, elbows and waist so joints never open. Animations (30 fps):
     walk  1.0 s loop   left foot contact at t=0, right at t=0.5 (the game seeks by stride phase)
     run   1.0 s loop   same contact timing as walk
     fall  1.0 s pose   arms out, legs tucked
+    ride  1.0 s pose   astride a motorbike: knees on the tank, feet on the pegs, hands on the
+                       bars, leaning forward. Hips stay at standing height, so with the model's
+                       origin on the ground the seat should be ~0.84 m up (vehicles/bike).
 Hip height of walk/run/idle is solved so the lowest sole touches the ground (feet stay planted).
 
 Metres, origin at the feet, character faces +Y in Blender (-Z in Godot). Budget: 3k triangles
@@ -609,6 +612,25 @@ def fall_pose(_p):
     return pose
 
 
+def ride_pose(_p):
+    pose = {}
+    for side, out in (("l", 9.0), ("r", -9.0)):
+        leg_pose(pose, side, 52, -100, -8)
+        t, z = pose[f"thigh_{side}"][0], out
+        pose[f"thigh_{side}"] = (t, z, 0)
+    pose["hips_loc"] = (0, 0, 0.0)
+    pose["hips"] = (-6, 0, 0)
+    pose["spine"] = (-22, 0, 0)
+    pose["chest"] = (-8, 0, 0)
+    pose["neck"] = (18, 0, 0)
+    pose["head"] = (14, 0, 0)
+    # The torso leans 36 degrees, which swings the shoulders' "down" back by the same: the arms
+    # rotate 92 degrees from there to point ~56 degrees forward, hands on the bars
+    # (0.32 m out, 0.74 m ahead of the hips, 1.0 m up).
+    arms(pose, 92, 92, 10, 10, out=11)
+    return pose
+
+
 def euler_matrix(deg):
     rx, ry, rz = (math.radians(a) for a in deg)
     return Matrix.Rotation(rz, 4, "Z") @ Matrix.Rotation(ry, 4, "Y") @ Matrix.Rotation(rx, 4, "X")
@@ -671,6 +693,7 @@ def main():
     key_action(rig, "walk", 30, lambda p: cycle_pose(p, WALK, False))
     key_action(rig, "run", 30, lambda p: cycle_pose(p, RUN, True))
     key_action(rig, "fall", 30, fall_pose)
+    key_action(rig, "ride", 30, ride_pose)
     for pb in rig.pose.bones:
         pb.matrix_basis = Matrix.Identity(4)
 

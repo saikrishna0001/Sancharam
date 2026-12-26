@@ -1,0 +1,61 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://vehicles/test_lab/vehicle_lab.gd" id="1_lab"]
+[ext_resource type="Environment" path="res://shared/environment/env_day.tres" id="2_env"]
+[ext_resource type="Script" path="res://vehicles/test_lab/vehicle_lab_builder.gd" id="3_build"]
+[ext_resource type="PackedScene" path="res://vehicles/pickup/pickup.tscn" id="4_pickup"]
+[ext_resource type="Script" path="res://vehicles/core/chase_camera.gd" id="5_cam"]
+[ext_resource type="Script" path="res://ui/hud/vehicle_hud.gd" id="6_hud"]
+[ext_resource type="Script" path="res://vehicles/core/vehicle_debug_draw.gd" id="7_dbg"]
+[ext_resource type="PackedScene" path="res://ui/pause_menu/pause_menu.tscn" id="8_pause"]
+[ext_resource type="PackedScene" path="res://vehicles/bike/bike.tscn" id="9_bike"]
+
+[node name="VehicleLab" type="Node3D"]
+script = ExtResource("1_lab")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = ExtResource("2_env")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-42, -35, 0)
+light_color = Color(1, 0.94, 0.85, 1)
+light_energy = 1.3
+light_angular_distance = 1.6
+shadow_enabled = true
+shadow_blur = 2.6
+directional_shadow_mode = 2
+directional_shadow_max_distance = 220.0
+
+[node name="Arena" type="Node3D" parent="."]
+script = ExtResource("3_build")
+
+[node name="Pickup" parent="." instance=ExtResource("4_pickup")]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
+player_controlled = true
+
+[node name="Motorbike" parent="." instance=ExtResource("9_bike")]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
+player_controlled = true
+
+[node name="ChaseCamera" type="Node3D" parent="." node_paths=PackedStringArray("target")]
+unique_name_in_owner = true
+script = ExtResource("5_cam")
+target = NodePath("../Pickup")
+
+[node name="Camera3D" type="Camera3D" parent="ChaseCamera"]
+current = true
+fov = 70.0
+far = 1500.0
+
+[node name="Hud" type="CanvasLayer" parent="." node_paths=PackedStringArray("vehicle")]
+script = ExtResource("6_hud")
+vehicle = NodePath("../Pickup")
+
+[node name="DebugDraw" type="MeshInstance3D" parent="." node_paths=PackedStringArray("vehicle")]
+unique_name_in_owner = true
+script = ExtResource("7_dbg")
+vehicle = NodePath("../Pickup")
+
+[node name="PauseMenu" parent="." instance=ExtResource("8_pause")]

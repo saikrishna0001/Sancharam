@@ -39,6 +39,7 @@ enum State { IDLE, WALK, RUN, JUMP, FALL, LAND, INTERACT }
 @export var bot_running: bool = false
 
 var state: State = State.IDLE
+var in_vehicle: bool = false  ## riding or driving: no walking, the model sits on the vehicle
 var gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
 
 var _coyote_left: float = 0.0
@@ -46,6 +47,9 @@ var _jump_buffer_left: float = 0.0
 var _state_time: float = 0.0
 var _was_on_floor: bool = true
 var _last_vertical_speed: float = 0.0
+var _collision_layer: int = 2
+var _collision_mask: int = 5
+var _restore_ticks: int = 0  ## physics ticks until collision returns after getting off
 
 @onready var _model: Node3D = $Model
 @onready var _animator: CharacterAnimator = $Model/Animator
@@ -88,10 +92,60 @@ func load_state(data: Dictionary) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if in_vehicle:
+		return
 	if event.is_action_pressed("jump"):
 		request_jump()
 	elif event.is_action_pressed("interact"):
 		request_interact()
+
+
+## Gets on a vehicle: the model moves onto `seat` (shown in `pose`, or hidden inside a cab),
+## walking and collision stop, and the view goes to the vehicle's camera (VehicleUser).
+func board(seat: Node3D, show_model: bool, pose: StringName) -> void:
+	in_vehicle = true
+	velocity = Vector3.ZERO
+	# No collision at all while on board: the body is carried along with the vehicle.
+	if collision_layer != 0:
+		_collision_layer = collision_layer
+		_collision_mask = collision_mask
+	collision_layer = 0
+	collision_mask = 0
+	_restore_ticks = 0
+	_model.reparent(seat, false)
+	_model.transform = Transform3D.IDENTITY
+	_model.visible = show_model
+	_model.reset_physics_interpolation()
+	_animator.set_seated(pose)
+	_camera.set_active(false)
+	_set_state(State.IDLE)
+
+
+## Gets off at `at` (on the ground), facing `yaw`; the view swings round behind.
+func alight(at: Vector3, yaw: float) -> void:
+	_model.reparent(self, false)
+	_model.transform = Transform3D.IDENTITY
+	_model.rotation.y = yaw
+	_model.visible = true
+	_animator.set_seated(&"")
+	global_position = at
+	velocity = Vector3.ZERO
+	reset_physics_interpolation()
+	_model.reset_physics_interpolation()
+	# Collision returns two ticks later: Jolt treats the teleport as a fast move, and a body
+	# colliding during it would knock the vehicle away.
+	_restore_ticks = 2
+	in_vehicle = false
+	_camera.set_view(rad_to_deg(yaw), -12.0)
+	_camera.set_active(true)
+	_was_on_floor = true
+	_set_state(State.IDLE)
+
+
+## Moves the (inactive) body along with the vehicle, so whatever follows the player
+## (terrain collision, grass, sound) keeps up.
+func follow_vehicle(at: Vector3) -> void:
+	global_position = at
 
 
 ## Buffers a jump; it happens on the next physics tick if grounded (or within coyote time).
@@ -106,6 +160,14 @@ func request_interact() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if in_vehicle:
+		return
+	if _restore_ticks > 0:
+		_restore_ticks -= 1
+		if _restore_ticks == 0:
+			collision_layer = _collision_layer
+			collision_mask = _collision_mask
+		return
 	_state_time += delta
 	var on_floor: bool = is_on_floor()
 	_coyote_left = coyote_time if on_floor else _coyote_left - delta

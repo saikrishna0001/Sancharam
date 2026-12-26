@@ -23,6 +23,10 @@
 [ext_resource type="AudioStream" path="res://world/atmosphere/audio/birds/bird_06.ogg" id="28_b6"]
 [ext_resource type="AudioStream" path="res://shared/audio/music/valley_calm_loop.ogg" id="29_music"]
 [ext_resource type="PackedScene" path="res://ui/pause_menu/pause_menu.tscn" id="30_pause"]
+[ext_resource type="PackedScene" path="res://vehicles/bike/bike.tscn" id="31_bike"]
+[ext_resource type="PackedScene" path="res://vehicles/pickup/pickup.tscn" id="32_pickup"]
+[ext_resource type="Script" path="res://vehicles/core/chase_camera.gd" id="33_chase"]
+[ext_resource type="Script" path="res://ui/hud/vehicle_hud.gd" id="34_hud"]
 
 [node name="Main" type="Node3D"]
 script = ExtResource("1_play")
@@ -55,6 +59,30 @@ lamp_night_energy = PackedFloat32Array(5, 2.4)
 [node name="Player" parent="." instance=ExtResource("4_player")]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 65.9, 0, 70)
+
+[node name="Motorbike" parent="." instance=ExtResource("31_bike")]
+position = Vector3(68.4, 0, 71.4)
+rotation = Vector3(0, 0.35, 0)
+freeze_distance = 55.0
+
+[node name="Pickup" parent="." instance=ExtResource("32_pickup")]
+position = Vector3(79, 0, 55)
+rotation = Vector3(0, 0.6, 0)
+freeze_distance = 55.0
+
+[node name="ChaseCamera" type="Node3D" parent="."]
+script = ExtResource("33_chase")
+capture_mouse_on_start = false
+
+[node name="Camera3D" type="Camera3D" parent="ChaseCamera"]
+fov = 70.0
+far = 2000.0
+near = 0.1
+
+[node name="VehicleHud" type="CanvasLayer" parent="."]
+script = ExtResource("34_hud")
+show_help = false
+follow_player = true
 
 [node name="Soundscape" type="Node" parent="."]
 script = ExtResource("20_sound")

@@ -1,0 +1,122 @@
+extends Node3D
+## Vehicle Lab root (WP2.1): ride the bike or drive the pickup round the test arena, or run
+## the harness. V switches vehicle (it appears where the current one is).
+## Command line (after `--`):
+##   --vehicle=<bike|pickup>             vehicle to start with (default bike)
+##   --drive-test[=straight,slalom,...]  scripted scenarios (see DriveTest) on that vehicle,
+##                                       prints DRIVETEST lines and quits with 0 on pass, 1 on fail.
+##                                       Add `--fixed-fps 60` before `--` to run faster than real time.
+##   --spawn=<scenario>                  start at that lane's spawn point
+##   --shot=<png>                        screenshot after warm-up, then quit
+##                                       (with --drive-test and --shot-at=<s>: at that point of the run)
+##   --debug-draw                        start with the wheel ray / force overlay on (F4)
+
+const SHOT_WARMUP_FRAMES: int = 30
+
+var _vehicles: Dictionary = {}  # id -> VehicleBase (the inactive one is out of the tree)
+var _vehicle: VehicleBase
+var _vehicle_id: StringName
+
+@onready var _camera: ChaseCamera = %ChaseCamera
+@onready var _hud: VehicleHud = $Hud
+@onready var _debug: VehicleDebugDraw = %DebugDraw
+
+
+func _ready() -> void:
+	_vehicles = {&"bike": %Motorbike, &"pickup": %Pickup}
+	var args: Dictionary = DevTools.parse_user_args()
+	var start := StringName(str(args.get("vehicle", "bike")))
+	if not _vehicles.has(start):
+		push_error("--vehicle: unknown '%s' (bike or pickup)" % start)
+		start = &"bike"
+	for id: StringName in _vehicles:
+		if id != start:
+			remove_child(_vehicles[id])
+	_use(start, _vehicles[start].global_transform)
+	if args.has("spawn"):
+		var key := StringName(str(args["spawn"]))
+		if VehicleLabBuilder.SPAWNS.has(key):
+			_vehicle.teleport(Transform3D(Basis.IDENTITY, VehicleLabBuilder.SPAWNS[key] + Vector3.UP * 0.05))
+			_camera.snap_to_target()
+	if args.has("debug-draw"):
+		_vehicle.debug_draw = true
+		_debug.visible = true
+	if args.has("drive-test"):
+		_drive_test(str(args["drive-test"]), str(args.get("shot", "")), float(args.get("shot-at", "0")))
+	elif args.has("shot"):
+		_camera.input_enabled = false
+		for i: int in SHOT_WARMUP_FRAMES:
+			await RenderingServer.frame_post_draw
+		var err: Error = DevTools.save_viewport(get_viewport(), str(args["shot"]))
+		get_tree().quit(0 if err == OK else 1)
+
+
+func _exit_tree() -> void:
+	for id: StringName in _vehicles:
+		var v: Node = _vehicles[id]
+		if is_instance_valid(v) and not v.is_inside_tree():
+			v.free()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("vehicle_reset") and _vehicle.player_controlled:
+		_vehicle.reset_upright()
+		_camera.snap_to_target()
+	elif event.is_action_pressed("lab_switch_vehicle") and _vehicle.player_controlled:
+		var next: StringName = &"pickup" if _vehicle_id == &"bike" else &"bike"
+		var yaw: float = _vehicle.global_basis.get_euler().y
+		var at := Transform3D(Basis(Vector3.UP, yaw), _vehicle.global_position + Vector3.UP * 0.3)
+		remove_child(_vehicle)
+		add_child(_vehicles[next])
+		_use(next, at)
+	elif event.is_action_pressed("save_screenshot"):
+		DevTools.save_viewport(get_viewport(), "user://screenshots/lab_%s.png" % DevTools.timestamp())
+
+
+func _physics_process(_delta: float) -> void:
+	# Upside down for 3 s while the player drives: stand it back up.
+	if _vehicle.player_controlled and _vehicle.upside_down_time > 3.0:
+		_vehicle.reset_upright()
+
+
+func _use(id: StringName, at: Transform3D) -> void:
+	_vehicle_id = id
+	_vehicle = _vehicles[id]
+	_vehicle.teleport(at)
+	_camera.target = _vehicle
+	_camera.distance = _vehicle.camera_distance
+	_camera.height = _vehicle.camera_height
+	_camera.look_height = _vehicle.camera_look_height
+	_camera.snap_to_target()
+	_hud.vehicle = _vehicle
+	_debug.vehicle = _vehicle
+	_debug.visible = _vehicle.debug_draw
+
+
+func _drive_test(names: String, shot: String = "", shot_at: float = 0.0) -> void:
+	_camera.input_enabled = false
+	_vehicle.player_controlled = false
+	var test := DriveTest.new()
+	test.name = "DriveTest"
+	test.vehicle = _vehicle
+	if names != "" and names != "true":
+		for n: String in names.split(",", false):
+			test.only.append(StringName(n.strip_edges()))
+	# Watchdog on simulated time (frames), so it also works under --fixed-fps.
+	var limit: int = Engine.physics_ticks_per_second * 60 * 8
+	var ticks: Array[int] = [0]
+	var shot_tick: int = roundi(shot_at * Engine.physics_ticks_per_second) if shot != "" else -1
+	get_tree().physics_frame.connect(func() -> void:
+		ticks[0] += 1
+		if ticks[0] == shot_tick:
+			await RenderingServer.frame_post_draw
+			DevTools.save_viewport(get_viewport(), shot)
+			get_tree().quit(0)
+		if ticks[0] > limit:
+			push_error("DRIVETEST timed out")
+			get_tree().quit(1))
+	test.finished.connect(func(passed: bool) -> void: get_tree().quit(0 if passed else 1))
+	add_child(test)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	test.start()

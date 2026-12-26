@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://player/audio/footstep_audio.gd" id="5_steps"]
 [ext_resource type="Resource" path="res://player/audio/footsteps.tres" id="6_stepset"]
 [ext_resource type="AudioStream" path="res://player/audio/landing.tres" id="7_land"]
+[ext_resource type="Script" path="res://player/vehicle_user.gd" id="9_vuser"]
 
 [sub_resource type="CapsuleShape3D" id="Capsule_body"]
 radius = 0.3
@@ -17,7 +18,7 @@ radius = 0.25
 
 [node name="Player" type="CharacterBody3D"]
 collision_layer = 2
-collision_mask = 1
+collision_mask = 5
 floor_constant_speed = true
 floor_max_angle = 0.802851
 floor_snap_length = 0.35
@@ -60,3 +61,6 @@ bus = &"SFX"
 script = ExtResource("5_steps")
 footsteps = ExtResource("6_stepset")
 landing = ExtResource("7_land")
+
+[node name="VehicleUser" type="Node" parent="."]
+script = ExtResource("9_vuser")

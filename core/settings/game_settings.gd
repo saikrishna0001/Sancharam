@@ -12,7 +12,7 @@ enum WindowMode { WINDOWED, FULLSCREEN }
 
 const SECTION: String = "video"
 const AUTOMATED_USER_ARGS: Array[String] = ["--shot", "--bench", "--walk-test", "--climb-test",
-	"--max-fps", "--automated"]
+	"--max-fps", "--automated", "--drive-test", "--ride-test"]
 
 ## Where settings are saved; tests point this at a scratch file.
 var settings_path: String = "user://settings.cfg"

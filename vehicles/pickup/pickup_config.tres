@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="VehicleConfig" format=3]
+
+[ext_resource type="Script" path="res://vehicles/core/vehicle_config.gd" id="1_exx4l"]
+
+[sub_resource type="Curve" id="Curve_3ivps"]
+_data = [Vector2(0, 0), 0.0, 4.0, 1, 1, Vector2(0.25, 1), 4.0, -0.3733333, 1, 1, Vector2(1, 0.72), -0.3733333, 0.0, 1, 1]
+point_count = 3
+
+[sub_resource type="Curve" id="Curve_mlqh8"]
+_data = [Vector2(0, 1), 0.0, -1.2857143, 1, 1, Vector2(0.35, 0.55), -1.2857143, -0.50769234, 1, 1, Vector2(1, 0.22), -0.50769234, 0.0, 1, 1]
+point_count = 3
+
+[sub_resource type="Curve" id="Curve_qaiif"]
+_data = [Vector2(0, 0.45), 0.0, 1.1333333, 1, 1, Vector2(0.15, 0.62), 1.1333333, 0.95, 1, 1, Vector2(0.55, 1), 0.95, -0.40000004, 1, 1, Vector2(1, 0.82), -0.40000004, 0.0, 1, 1]
+point_count = 4
+
+[resource]
+script = ExtResource("1_exx4l")
+mass = 1650.0
+center_of_mass = Vector3(0, 0.55, 0.1)
+max_speed_kmh = 155.0
+drag_coefficient = 0.45
+downforce_coefficient = 0.5
+anti_roll = 14000.0
+max_compression = 0.26
+damping_ratio_bump = 0.38
+damping_ratio_rebound = 0.55
+lateral_curve = SubResource("Curve_3ivps")
+torque_curve = SubResource("Curve_qaiif")
+max_torque = 430.0
+redline_rpm = 6000.0
+gear_ratios = PackedFloat32Array(3.6, 2.2, 1.5, 1.12, 0.88)
+final_drive = 3.73
+shift_up_rpm = 5500.0
+shift_down_rpm = 2500.0
+brake_force = 9500.0
+steer_curve = SubResource("Curve_mlqh8")

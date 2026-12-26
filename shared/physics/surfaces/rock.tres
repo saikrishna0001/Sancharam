@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="SurfaceType" format=3]
+
+[ext_resource type="Script" path="res://vehicles/core/surface_type.gd" id="1_m0jnl"]
+
+[resource]
+script = ExtResource("1_m0jnl")
+id = &"rock"
+grip = 0.9
+rolling_resistance = 0.01
+dust_color = Color(0.6, 0.6, 0.6, 0.4)

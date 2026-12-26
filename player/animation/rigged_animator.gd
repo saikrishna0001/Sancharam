@@ -2,6 +2,7 @@ class_name RiggedAnimator
 extends CharacterAnimator
 ## Animator for the rigged traveller (player/character/traveller.tscn), built on an AnimationTree:
 ##   idle (free-running) --move--> walk/run blend space (seeked by stride phase) --air--> fall pose
+##   --seat--> a seated pose (ride) while on a vehicle
 ## The walk and run loops are 1 s long with the left foot down at t = 0 and the right at t = 0.5
 ## (source_art/characters/build_traveller.py). The phase advances with distance travelled, so the
 ## feet keep pace with the ground and footsteps fire exactly at contact.
@@ -22,6 +23,7 @@ var _move: float = 0.0
 var _air: float = 0.0
 var _squash: float = 0.0
 var _last_step: int = 0
+var _seated: bool = false
 
 
 func _ready() -> void:
@@ -44,8 +46,19 @@ func _ready() -> void:
 	_tree.active = true
 
 
-func update_motion(speed: float, _speed_ratio: float, _state: int, on_floor: bool, delta: float) -> void:
+func set_seated(pose: StringName) -> void:
+	_seated = pose != &""
 	if _tree == null:
+		return
+	_tree.set(&"parameters/seat/blend_amount", 1.0 if _seated else 0.0)
+	_air = 0.0
+	_move = 0.0
+	character.position.y = 0.0
+	_tree.advance(0.0)
+
+
+func update_motion(speed: float, _speed_ratio: float, _state: int, on_floor: bool, delta: float) -> void:
+	if _tree == null or _seated:
 		return
 	var moving: bool = on_floor and speed > 0.15
 	_move = lerpf(_move, 1.0 if moving else 0.0, PlayerMovement.smoothing(10.0, delta))
@@ -85,12 +98,16 @@ static func _build_tree() -> AnimationNodeBlendTree:
 	bt.add_node(&"move", AnimationNodeBlend2.new(), Vector2(400, 100))
 	bt.add_node(&"fall", _clip(&"fall"), Vector2(400, 300))
 	bt.add_node(&"air", AnimationNodeBlend2.new(), Vector2(600, 150))
+	bt.add_node(&"ride", _clip(&"ride"), Vector2(600, 350))
+	bt.add_node(&"seat", AnimationNodeBlend2.new(), Vector2(800, 200))
 	bt.connect_node(&"seek", 0, &"loco")
 	bt.connect_node(&"move", 0, &"idle")
 	bt.connect_node(&"move", 1, &"seek")
 	bt.connect_node(&"air", 0, &"move")
 	bt.connect_node(&"air", 1, &"fall")
-	bt.connect_node(&"output", 0, &"air")
+	bt.connect_node(&"seat", 0, &"air")
+	bt.connect_node(&"seat", 1, &"ride")
+	bt.connect_node(&"output", 0, &"seat")
 	return bt
 
 

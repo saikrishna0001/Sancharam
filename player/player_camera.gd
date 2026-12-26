@@ -25,6 +25,7 @@ var input_enabled: bool = true  ## false during automated runs (bench, walk test
 var pitch: float = deg_to_rad(-12.0)
 
 var _target: Node3D
+var _input_disabled: bool = false  ## automated runs: never read input again
 
 @onready var _pitch_node: Node3D = $Pitch
 @onready var _spring: SpringArm3D = $Pitch/SpringArm3D
@@ -90,7 +91,17 @@ func _process(delta: float) -> void:
 ## Stops reading mouse and stick input and releases the mouse (automated runs).
 func disable_input() -> void:
 	input_enabled = false
+	_input_disabled = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+## Hands the view to another camera (riding a vehicle) and back.
+func set_active(active: bool) -> void:
+	($Pitch/SpringArm3D/Camera3D as Camera3D).current = active
+	input_enabled = active and not _input_disabled
+	set_process(active)
+	if active:
+		snap_to_target()
 
 
 func zoom(amount: float) -> void:

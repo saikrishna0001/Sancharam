@@ -1,0 +1,104 @@
+class_name VehicleConfig
+extends Resource
+## Every tunable of a raycast-wheel vehicle (D-06). Wheel positions come from the
+## VehicleWheel nodes in the vehicle scene; this resource holds how they behave.
+## Suspension is set as a natural frequency and damping ratio, so it stays right when the
+## mass changes. Curves are normalised (0..1 on both axes) unless noted.
+
+@export_group("Body")
+@export var mass: float = 1500.0  ## kg
+@export var center_of_mass: Vector3 = Vector3(0.0, -0.25, 0.0)  ## local, low for stability
+@export var max_speed_kmh: float = 150.0  ## harness fails above 110% of this
+@export var drag_coefficient: float = 0.42  ## N per (m/s)^2
+@export var downforce_coefficient: float = 0.6  ## N per (m/s)^2
+@export var anti_roll: float = 12000.0  ## N per unit of compression difference on an axle
+@export var inertia: Vector3 = Vector3.ZERO  ## kg m^2 about pitch, yaw, roll; zero = from the colliders
+
+@export_group("Suspension")
+@export var rest_length: float = 0.35  ## m of travel below the wheel mount
+@export var max_compression: float = 0.25  ## m before the bump stop
+@export var spring_frequency: float = 1.6  ## Hz
+@export_range(0.05, 1.5) var damping_ratio_bump: float = 0.35
+@export_range(0.05, 1.5) var damping_ratio_rebound: float = 0.5
+@export var bump_stop_stiffness: float = 120000.0  ## N/m past max_compression
+
+@export_group("Tyres")
+@export var wheel_radius: float = 0.42
+@export var grip: float = 1.05  ## friction coefficient on asphalt
+@export var lateral_curve: Curve  ## x: slip angle / max_slip_angle, y: share of grip
+@export var max_slip_angle_deg: float = 30.0
+@export var rolling_resistance: float = 0.012
+@export_range(0.0, 1.0) var handbrake_rear_grip: float = 0.45  ## rear lateral grip while held
+
+@export_group("Engine and gears")
+@export var torque_curve: Curve  ## x: rpm / redline, y: share of max torque
+@export var max_torque: float = 420.0  ## N m
+@export var idle_rpm: float = 850.0
+@export var redline_rpm: float = 6200.0
+@export var engine_braking: float = 0.12  ## share of max torque pulling back off throttle
+@export var gear_ratios: PackedFloat32Array = PackedFloat32Array([3.4, 2.1, 1.45, 1.1, 0.88])
+@export var reverse_ratio: float = 3.2
+@export var max_reverse_kmh: float = 28.0
+@export var final_drive: float = 3.7
+@export var shift_up_rpm: float = 5600.0
+@export var shift_down_rpm: float = 2600.0
+@export var shift_time: float = 0.25
+@export_range(0.5, 1.0) var drivetrain_efficiency: float = 0.85
+
+@export_group("Brakes and steering")
+@export var brake_force: float = 9000.0  ## N per braked wheel at full brake
+@export var handbrake_force: float = 6000.0  ## N per rear wheel
+@export_range(0.3, 1.0) var abs_limit: float = 0.8  ## share of a tyre's grip the brakes may use
+@export var max_steer_deg: float = 34.0
+@export var steer_curve: Curve  ## x: speed / max speed, y: share of max steer
+@export var steer_speed_deg: float = 140.0  ## degrees per second the wheels can turn
+## Caps the steering angle to what turns at this many g at the current speed (0 = off).
+@export var steer_grip_limit: float = 0.0
+## Pulls the yaw rate towards the one the steering asks for, per second (0 = off).
+@export var yaw_assist: float = 0.0
+
+@export_group("Bike")
+@export var lean_max_deg: float = 45.0  ## full lean shown (physical + visual)
+@export_range(0.0, 1.0) var physical_lean_share: float = 0.5  ## of the lean the body really rolls
+@export var balance_frequency: float = 2.2  ## Hz of the roll controller
+@export_range(0.1, 2.0) var balance_damping: float = 0.9
+@export var balance_max_error_deg: float = 35.0  ## caps the righting torque (gentle tip-over recovery)
+@export var lean_rate: float = 5.0  ## how fast the lean target follows the turn
+@export var wheelie_max_deg: float = 16.0  ## nose-up limit relative to the ground
+@export var stoppie_max_deg: float = 10.0  ## nose-down limit relative to the ground
+@export var pitch_limit_frequency: float = 3.0  ## Hz of the spring that holds those limits
+@export var air_pitch_frequency: float = 1.2  ## Hz of the in-air pitch assist (towards the flight path)
+@export var kickstand_lean_deg: float = 9.0  ## visual lean to the left when parked
+@export_range(0.0, 1.0) var rear_brake_share: float = 0.5  ## rear brake strength vs the front
+
+
+## Default curves when a config has none (keeps scripts usable without tuning files).
+func ensure_curves() -> void:
+	if lateral_curve == null:
+		lateral_curve = make_curve([Vector2(0, 0), Vector2(0.25, 1.0), Vector2(1.0, 0.72)])
+	if torque_curve == null:
+		torque_curve = make_curve([Vector2(0, 0.45), Vector2(0.15, 0.62), Vector2(0.55, 1.0), Vector2(1.0, 0.82)])
+	if steer_curve == null:
+		steer_curve = make_curve([Vector2(0, 1.0), Vector2(0.35, 0.55), Vector2(1.0, 0.22)])
+
+
+static func make_curve(points: Array[Vector2]) -> Curve:
+	var c := Curve.new()
+	for p: Vector2 in points:
+		c.add_point(p)
+	for i in c.point_count:
+		c.set_point_left_mode(i, Curve.TANGENT_LINEAR)
+		c.set_point_right_mode(i, Curve.TANGENT_LINEAR)
+	c.bake()
+	return c
+
+
+## Spring rate (N/m) for one wheel carrying `corner_mass` kg.
+func spring_rate(corner_mass: float) -> float:
+	var w: float = TAU * spring_frequency
+	return corner_mass * w * w
+
+
+## Damping (N s/m) for one wheel at damping ratio `zeta`.
+func damping(corner_mass: float, zeta: float) -> float:
+	return 2.0 * zeta * sqrt(spring_rate(corner_mass) * corner_mass)
