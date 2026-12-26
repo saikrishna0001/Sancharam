@@ -12,11 +12,6 @@ extends Node3D
 ##   --debug-draw                        start with the wheel ray / force overlay on (F4)
 
 const SHOT_WARMUP_FRAMES: int = 30
-## Chase camera per vehicle: distance, height, look height.
-const CAMERA: Dictionary = {
-	&"bike": [4.6, 1.7, 0.9],
-	&"pickup": [7.0, 2.2, 1.1],
-}
 
 var _vehicles: Dictionary = {}  # id -> VehicleBase (the inactive one is out of the tree)
 var _vehicle: VehicleBase
@@ -89,9 +84,9 @@ func _use(id: StringName, at: Transform3D) -> void:
 	_vehicle = _vehicles[id]
 	_vehicle.teleport(at)
 	_camera.target = _vehicle
-	_camera.distance = CAMERA[id][0]
-	_camera.height = CAMERA[id][1]
-	_camera.look_height = CAMERA[id][2]
+	_camera.distance = _vehicle.camera_distance
+	_camera.height = _vehicle.camera_height
+	_camera.look_height = _vehicle.camera_look_height
 	_camera.snap_to_target()
 	_hud.vehicle = _vehicle
 	_debug.vehicle = _vehicle

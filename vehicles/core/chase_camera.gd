@@ -4,6 +4,8 @@ extends Node3D
 ## target's interpolated transform, follows its heading with a lag, and leans the view out
 ## a little with speed. Mouse or right stick orbits; it swings back behind after a pause.
 ## The mouse is captured at start (click to capture it again after Esc).
+## In the world it waits inactive until the player gets on something (VehicleUser calls
+## follow() and set_active()).
 
 @export var target: Node3D
 @export var distance: float = 7.0
@@ -31,9 +33,32 @@ var _since_orbit: float = 99.0
 func _ready() -> void:
 	top_level = true
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_to_group(&"chase_camera")
 	snap_to_target()
 	if capture_mouse_on_start and not GameSettings.is_automated_run():
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if not _camera.current:
+		set_active(false)
+
+
+## Starts following a vehicle with its own camera distances.
+func follow(vehicle: VehicleBase) -> void:
+	target = vehicle
+	distance = vehicle.camera_distance
+	height = vehicle.camera_height
+	look_height = vehicle.camera_look_height
+	_orbit_yaw = 0.0
+	_orbit_pitch = 0.0
+	snap_to_target()
+
+
+func set_active(active: bool) -> void:
+	_camera.current = active
+	input_enabled = active and not GameSettings.is_automated_run()
+	set_process(active)
+	set_process_unhandled_input(active)
+	if active:
+		snap_to_target()
 
 
 func _unhandled_input(event: InputEvent) -> void:

@@ -164,3 +164,30 @@ func test_bike_config_balance_values_are_sane() -> void:
 	check(c.wheelie_max_deg < 15.0 and c.stoppie_max_deg < 15.0, "wheelies and stoppies stay small")
 	check(c.yaw_assist > 0.0 and c.steer_grip_limit > 0.0, "stability aids on")
 	check(c.max_reverse_kmh <= 6.0, "bikes only shuffle backwards")
+
+
+func test_vehicles_have_a_seat_and_exit_points_for_the_player() -> void:
+	for path: String in ["res://vehicles/bike/bike.tscn", "res://vehicles/pickup/pickup.tscn"]:
+		var v: Node = (load(path) as PackedScene).instantiate()
+		check(v.has_node("Body/Seat"), "%s has Body/Seat" % path)
+		check(v.has_node("ExitLeft") and v.has_node("ExitRight"), "%s has both exit markers" % path)
+		check(v.enter_verb != "" and v.exit_verb != "", "%s has prompt verbs" % path)
+		check(v.enter_radius > 1.0, "%s can be reached on foot" % path)
+		var left: Node3D = v.get_node("ExitLeft")
+		var right: Node3D = v.get_node("ExitRight")
+		check(left.position.x < 0.0 and right.position.x > 0.0, "%s exits are on either side" % path)
+		v.free()
+	var bike: Node = (load("res://vehicles/bike/bike.tscn") as PackedScene).instantiate()
+	check(bike.rider_visible and bike.rider_pose == &"ride", "the bike shows the rider in the ride pose")
+	bike.free()
+	var pickup: Node = (load("res://vehicles/pickup/pickup.tscn") as PackedScene).instantiate()
+	check(not pickup.rider_visible, "the pickup hides the driver inside the cab")
+	pickup.free()
+
+
+func test_player_has_a_vehicle_user_and_collides_with_vehicles() -> void:
+	# Read as text: instancing the player needs the autoloads, which -s scripts cannot see.
+	var text: String = FileAccess.get_file_as_string("res://player/player.tscn")
+	check(text.contains("res://player/vehicle_user.gd"), "player scene has a VehicleUser")
+	check(text.contains("collision_mask = 5"), "player collides with ground and the vehicle layer")
+	check(InputMap.has_action("vehicle_enter_exit"), "F / Y action exists")

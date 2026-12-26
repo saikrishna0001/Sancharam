@@ -26,6 +26,24 @@ signal gear_changed(gear: int)
 @export var cancel_spring_side_force: bool = false
 @export var debug_draw: bool = false
 @export var reverse_delay: float = 0.35  ## s of brake at a standstill before reverse engages
+## Parked and more than this far from `focus` (the player): frozen, because the terrain only
+## has collision near the player. 0 = never.
+@export var freeze_distance: float = 0.0
+
+@export_group("Driver")
+@export var enter_verb: String = "DRIVE"  ## prompt next to the player, e.g. "F  DRIVE"
+@export var exit_verb: String = "GET OUT"
+@export var enter_radius: float = 3.5  ## m from the vehicle's origin, on the ground plane
+@export var rider_visible: bool = false  ## true: the player's model sits on "Body/Seat"
+@export var rider_pose: StringName = &""  ## seated pose while visible (e.g. &"ride")
+@export var camera_distance: float = 7.0  ## chase camera
+@export var camera_height: float = 2.2
+@export var camera_look_height: float = 1.1
+
+## Every vehicle in the scene (for "which one is near me?" without a per-tick group lookup).
+static var all: Array[VehicleBase] = []
+## What `freeze_distance` is measured from (the player).
+static var focus: Node3D
 
 var input: VehicleInput = VehicleInput.new()
 var wheels: Array[VehicleWheel] = []
@@ -37,6 +55,7 @@ var engine_torque: float = 0.0
 var contacts: int = 0
 var upside_down_time: float = 0.0
 var wheelbase: float = 2.5
+var occupied: bool = false  ## the player is driving it
 
 var _corner_mass: float = 375.0
 var _spring_k: float = 40000.0
@@ -47,6 +66,8 @@ var _last_gear: int = 1
 var _stopped_brake_time: float = 0.0
 var _gravity: Vector3 = Vector3.DOWN * 9.8
 var _inv_inertia: Basis = Basis.IDENTITY  ## world space, refreshed every tick
+var _hold_time: float = 0.0  ## frozen for this long (waiting for the ground to exist)
+var _far: bool = false
 
 
 func _ready() -> void:
@@ -89,8 +110,75 @@ func _ready() -> void:
 	gearbox.shift_time = config.shift_time
 	if player_controlled:
 		input = PlayerVehicleInput.new()
+		occupied = true
+	else:
+		input = _parked_input()
 	_surface_provider = get_tree().get_first_node_in_group(&"surface_provider")
 	add_to_group(&"vehicles")
+	add_to_group(&"persist")
+
+
+func _enter_tree() -> void:
+	if not self in all:
+		all.append(self)
+
+
+func _exit_tree() -> void:
+	all.erase(self)
+
+
+## The player takes or gives up the controls. Parked vehicles keep the handbrake on.
+func set_driven(by_player: bool) -> void:
+	occupied = by_player
+	player_controlled = by_player
+	input = PlayerVehicleInput.new() if by_player else _parked_input()
+	freeze = false
+	_far = false
+
+
+func _parked_input() -> VehicleInput:
+	var parked := VehicleInput.new()
+	parked.handbrake = true
+	return parked
+
+
+## Where the rider's model goes (its origin, facing the vehicle's forward).
+func seat() -> Node3D:
+	return get_node_or_null(^"Body/Seat") as Node3D
+
+
+## Places to step off, best first (left side, then right).
+func exit_points() -> Array[Node3D]:
+	var points: Array[Node3D] = []
+	for n: String in ["ExitLeft", "ExitRight"]:
+		var m := get_node_or_null(n) as Node3D
+		if m:
+			points.append(m)
+	return points
+
+
+## Keeps the vehicle frozen for `seconds` (e.g. until the terrain collision is built).
+func hold(seconds: float) -> void:
+	_hold_time = seconds
+	freeze = true
+
+
+func save_state() -> Dictionary:
+	var p: Vector3 = global_position
+	var r: Vector3 = global_rotation
+	return {
+		"position": [snappedf(p.x, 0.001), snappedf(p.y, 0.001), snappedf(p.z, 0.001)],
+		"rotation": [snappedf(r.x, 0.0001), snappedf(r.y, 0.0001), snappedf(r.z, 0.0001)],
+	}
+
+
+func load_state(data: Dictionary) -> void:
+	var p: Array = data.get("position", [])
+	var r: Array = data.get("rotation", [])
+	if p.size() == 3 and r.size() == 3:
+		teleport(Transform3D(Basis.from_euler(Vector3(float(r[0]), float(r[1]), float(r[2]))),
+				Vector3(float(p[0]), float(p[1]), float(p[2]))))
+		hold(0.3)
 
 
 func speed_kmh() -> float:
@@ -128,6 +216,17 @@ func teleport(xform: Transform3D) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _hold_time > 0.0:
+		_hold_time -= delta
+		freeze = _hold_time > 0.0 or _far
+		return
+	if freeze_distance > 0.0 and not occupied and is_instance_valid(focus):
+		var far: bool = global_position.distance_squared_to(focus.global_position) > freeze_distance * freeze_distance
+		if far != _far:
+			_far = far
+			freeze = far
+	if _far:
+		return
 	input.update(delta, self)
 	var basis: Basis = global_basis
 	var up: Vector3 = basis.y

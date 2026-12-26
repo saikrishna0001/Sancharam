@@ -17,6 +17,11 @@ func update_motion(_speed: float, _speed_ratio: float, _state: int, _on_floor: b
 	pass
 
 
+## Holds a seated pose (e.g. &"ride" on a motorbike); an empty name stands up again.
+func set_seated(_pose: StringName) -> void:
+	pass
+
+
 ## Called once when the player lands; impact is 0..1 (1 = hard landing).
 func on_landed(_impact: float) -> void:
 	pass

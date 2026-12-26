@@ -25,6 +25,8 @@ const SURFACES: Dictionary = {
 }
 const WHEEL_REST_Y: float = 0.42  ## wheel centre height at rest (body origin on the ground)
 const BIKE_WHEEL_Y: float = 0.32
+## Rider model origin on the bike (the ride pose keeps standing hip height; seat top 0.84 m).
+const RIDER_SEAT := Vector3(0.0, -0.02, 0.24)
 const BIKE_STEER_PARTS: Array[String] = ["ForkLeft", "ForkRight", "Handlebar", "GripLeft", "GripRight", "Headlight"]
 
 
@@ -127,10 +129,21 @@ func _build_bike(cfg: VehicleConfig) -> void:
 	var root := Motorbike.new()
 	root.name = "Motorbike"
 	root.config = cfg
+	root.enter_verb = "RIDE"
+	root.exit_verb = "GET OFF"
+	root.enter_radius = 2.4
+	root.rider_visible = true
+	root.rider_pose = &"ride"
+	root.camera_distance = 4.6
+	root.camera_height = 1.8
+	root.camera_look_height = 1.0
 	var body := Node3D.new()
 	body.name = "Body"
 	root.add_child(body)
 	body.owner = root
+	_marker(body, root, "Seat", RIDER_SEAT)
+	_marker(root, root, "ExitLeft", Vector3(-0.95, 0.0, 0.15))
+	_marker(root, root, "ExitRight", Vector3(0.95, 0.0, 0.15))
 	var steer := Node3D.new()
 	steer.name = "Steer"
 	steer.position = Vector3(0.0, 0.62, -0.6)
@@ -197,10 +210,20 @@ func _build_pickup(cfg: VehicleConfig) -> void:
 	var root := VehicleBase.new()
 	root.name = "Pickup"
 	root.config = cfg
+	root.enter_verb = "DRIVE"
+	root.exit_verb = "GET OUT"
+	root.enter_radius = 3.6
+	root.rider_visible = false  # the cab is solid: the driver sits out of sight
+	root.camera_distance = 7.0
+	root.camera_height = 2.2
+	root.camera_look_height = 1.1
 	var body := Node3D.new()
 	body.name = "Body"
 	root.add_child(body)
 	body.owner = root
+	_marker(body, root, "Seat", Vector3(-0.45, 0.45, -0.35))
+	_marker(root, root, "ExitLeft", Vector3(-1.75, 0.0, -0.4))
+	_marker(root, root, "ExitRight", Vector3(1.75, 0.0, -0.4))
 	var wheel_mesh: MeshInstance3D
 	var hub_mesh: MeshInstance3D
 	for child: Node in src.get_children():
@@ -246,6 +269,14 @@ func _build_pickup(cfg: VehicleConfig) -> void:
 	_save(packed, "res://vehicles/pickup/pickup.tscn")
 	src.free()
 	root.free()
+
+
+func _marker(parent: Node, root: Node, marker_name: String, at: Vector3) -> void:
+	var m := Marker3D.new()
+	m.name = marker_name
+	m.position = at
+	parent.add_child(m)
+	m.owner = root
 
 
 func _save(res: Resource, path: String) -> void:

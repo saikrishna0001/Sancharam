@@ -10,6 +10,8 @@ extends Node3D
 ##   --spawn=<x>,<z>        start position (placed on the ground)
 ##   --climb-test           bot runs straight ahead (camera yaw, default -Z) for 6 s; prints height
 ##                          gained and distance travelled (also used as a collision check)
+##   --ride-test [--shots=<dir>]  walks up to each vehicle, gets on (as F does), rides a short
+##                          scripted route, gets off; prints RIDETEST lines (and screenshots)
 ##   --time=<hours>         set the clock (e.g. 18.4); --preset=<dawn|noon|golden_hour|night>
 ##                          jumps to a preset. Automated runs freeze the clock; --time-run keeps it going
 
@@ -22,7 +24,8 @@ const SHOT_WARMUP_FRAMES: int = 20
 
 func _ready() -> void:
 	var args: Dictionary = DevTools.parse_user_args()
-	var automated: bool = args.has("shot") or args.has("bench") or args.has("walk-test") or args.has("climb-test")
+	var automated: bool = args.has("shot") or args.has("bench") or args.has("walk-test") or args.has("climb-test") \
+			or args.has("ride-test")
 	if automated:
 		# Watchdog: an automated run must never hang (e.g. after a script error).
 		get_tree().create_timer(60.0, true, false, true).timeout.connect(func() -> void:
@@ -47,6 +50,10 @@ func _ready() -> void:
 			push_error("--spawn expects <x>,<z>, got '%s'" % args["spawn"])
 	await get_tree().physics_frame
 	_place_on_ground(_player)
+	# Parked vehicles: onto the ground, held still until the terrain collision exists.
+	for v: VehicleBase in VehicleBase.all:
+		v.hold(0.6)
+		_place_on_ground(v)
 	var cam: PlayerCamera = _player.get_node("CameraRig") as PlayerCamera
 	if automated:
 		cam.disable_input()
@@ -63,6 +70,8 @@ func _ready() -> void:
 		_walk_test_and_quit()
 	elif args.has("climb-test"):
 		_climb_test_and_quit()
+	elif args.has("ride-test"):
+		_ride_test_and_quit(str(args.get("shots", "")))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -207,3 +216,144 @@ func _climb_test_and_quit() -> void:
 		start_xz.x, start_y, top - start_y, start_xz.distance_to(Vector2(_player.global_position.x, _player.global_position.z)),
 		_player.global_position.x, _player.global_position.z])
 	get_tree().quit()
+
+
+## Gets on each vehicle the way F does, rides a short scripted route, gets off. Checks: the
+## prompt offers the vehicle, the model sits on it (or hides in the cab), the chase camera
+## takes over, the vehicle moves and stays upright, and the player ends up standing beside it
+## with the walking camera back. Optional screenshots go to `shots_dir`.
+func _ride_test_and_quit(shots_dir: String) -> void:
+	var user: VehicleUser = _player.get_node("VehicleUser") as VehicleUser
+	var walk_cam: Camera3D = _player.get_node("CameraRig/Pitch/SpringArm3D/Camera3D") as Camera3D
+	await get_tree().create_timer(1.0).timeout
+	var all_ok: bool = true
+	var order: Array[VehicleBase] = VehicleBase.all.duplicate()
+	order.sort_custom(func(a: VehicleBase, b: VehicleBase) -> bool: return a is Motorbike and not b is Motorbike)
+	for v: VehicleBase in order:
+		var fails: PackedStringArray = PackedStringArray()
+		# Walk up: stand at its left side.
+		_player.global_position = v.exit_points()[0].global_position
+		_place_on_ground(_player)
+		await _physics_seconds(0.6)
+		if user.nearby != v:
+			fails.append("no prompt next to it")
+		await _shot(shots_dir, "near_%s" % String(v.name).to_snake_case())
+		if not user.toggle():
+			fails.append("could not get on")
+		await _physics_seconds(0.3)
+		var seat: Node3D = v.seat()
+		if seat == null or seat.get_child_count() == 0:
+			fails.append("model not on the seat")
+		elif seat.get_child(0).visible != v.rider_visible:
+			fails.append("model visibility wrong")
+		if get_viewport().get_camera_3d() == walk_cam:
+			fails.append("camera did not switch")
+		if shots_dir != "" and v.rider_visible:
+			await _side_shot(v, shots_dir.path_join("side_%s.png" % String(v.name).to_snake_case()))
+		# Ride: a gentle weave at 25 km/h, then stop.
+		var bot := BotVehicleInput.new([{"time": 0.5}, {"time": 6.0, "cruise_kmh": 25.0, "slalom": 0.25, "period": 4.0},
+				{"time": 5.0, "brake": 1.0, "until_stopped": true}])
+		v.input = bot
+		var start: Vector3 = v.global_position
+		var max_kmh: float = 0.0
+		var t: float = 0.0
+		var shot_taken: bool = false
+		while not bot.finished() and t < 14.0:
+			await get_tree().physics_frame
+			t += get_physics_process_delta_time()
+			max_kmh = maxf(max_kmh, v.speed_kmh())
+			if v.upside_down_time > 0.5:
+				fails.append("tipped over")
+				break
+			if not shot_taken and t > 4.0:
+				shot_taken = true
+				await _shot(shots_dir, "ride_%s" % String(v.name).to_snake_case())
+		var travelled: float = start.distance_to(v.global_position)
+		if travelled < 15.0:
+			fails.append("only moved %.1f m" % travelled)
+		if _player.global_position.distance_to(v.global_position) > 0.5:
+			fails.append("body did not ride along")
+		# Get off.
+		if not user.toggle():
+			fails.append("could not get off")
+		await _physics_seconds(1.0)
+		var gap: float = Vector2(_player.global_position.x - v.global_position.x,
+				_player.global_position.z - v.global_position.z).length()
+		if user.vehicle != null or _player.in_vehicle:
+			fails.append("still on board")
+		if not _player.is_on_floor():
+			fails.append("not standing after getting off")
+		if gap < 0.6 or gap > 3.0:
+			fails.append("got off %.1f m away" % gap)
+		if get_viewport().get_camera_3d() != walk_cam:
+			fails.append("walking camera not back")
+		await _shot(shots_dir, "off_%s" % String(v.name).to_snake_case())
+		all_ok = all_ok and fails.is_empty()
+		print("RIDETEST %s %s travelled=%.1fm max=%.0fkmh gap=%.2fm%s" % [v.name, "PASS" if fails.is_empty() else "FAIL",
+				travelled, max_kmh, gap, "" if fails.is_empty() else " :: " + "; ".join(fails)])
+	var save_ok: bool = await _ride_save_round_trip(user)
+	all_ok = all_ok and save_ok
+	print("RIDETEST %s" % ("PASS" if all_ok else "FAIL"))
+	get_tree().quit(0 if all_ok else 1)
+
+
+## Save while on foot and while riding, in memory only (never touches the save files), and
+## load each state over the other: riding must come back, and so must the walking position.
+func _ride_save_round_trip(user: VehicleUser) -> bool:
+	var fails: PackedStringArray = []
+	var scene: Node = get_tree().current_scene
+	await _physics_seconds(0.5)
+	var v: VehicleBase = user.nearby
+	if v == null:
+		print("RIDETEST save FAIL :: no vehicle nearby")
+		return false
+	var foot_state: Dictionary = SaveSystem.collect_state(scene)
+	var foot_at: Vector3 = _player.global_position
+	user.toggle()
+	await _physics_seconds(0.5)
+	var ride_state: Dictionary = SaveSystem.collect_state(scene)
+	SaveSystem.apply_state(scene, foot_state)
+	await _physics_seconds(0.5)
+	if user.vehicle != null or _player.in_vehicle:
+		fails.append("loading an on-foot save left the player riding")
+	if _player.global_position.distance_to(foot_at) > 0.5:
+		fails.append("on-foot position not restored (%.1f m off)" % _player.global_position.distance_to(foot_at))
+	SaveSystem.apply_state(scene, ride_state)
+	await _physics_seconds(0.5)
+	if user.vehicle != v or not _player.in_vehicle:
+		fails.append("loading a riding save did not put the player back on")
+	user.force_exit()
+	print("RIDETEST save %s%s" % ["PASS" if fails.is_empty() else "FAIL", "" if fails.is_empty() else " :: " + "; ".join(fails)])
+	return fails.is_empty()
+
+
+## A side view of a vehicle and its rider (checks the seated pose), then back to the chase view.
+func _side_shot(v: VehicleBase, path: String) -> void:
+	var was: Camera3D = get_viewport().get_camera_3d()
+	var cam := Camera3D.new()
+	add_child(cam)
+	cam.fov = 40.0
+	cam.global_position = v.global_position - v.global_basis.x * 2.8 + Vector3.UP * 1.0
+	cam.look_at(v.global_position + Vector3.UP * 0.85)
+	cam.make_current()
+	for i: int in 4:
+		await RenderingServer.frame_post_draw
+	DevTools.save_viewport(get_viewport(), path)
+	if was:
+		was.make_current()
+	cam.queue_free()
+
+
+func _physics_seconds(seconds: float) -> void:
+	var t: float = 0.0
+	while t < seconds:
+		await get_tree().physics_frame
+		t += get_physics_process_delta_time()
+
+
+func _shot(dir: String, shot_name: String) -> void:
+	if dir == "" or DisplayServer.get_name() == "headless":
+		return
+	for i: int in 3:
+		await RenderingServer.frame_post_draw
+	DevTools.save_viewport(get_viewport(), dir.path_join(shot_name + ".png"))
