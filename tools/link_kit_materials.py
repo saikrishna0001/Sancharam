@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Points the materials of every kit model (.glb under world/kits/) at the shared palette
+"""Points the materials of every kit model (.glb under world/kits/ and player/) at the shared palette
 materials (shared/materials/pal_*.tres) through Godot's import settings, so imported scenes
 use the tuned project materials directly. Run after exporting new models from Blender,
 then let Godot re-import (open the editor, or `godot --headless --path . --import`).
@@ -43,7 +43,7 @@ def subresources(names: list[str]) -> str:
 
 
 def main() -> None:
-    for glb in sorted((ROOT / "world" / "kits").rglob("*.glb")):
+    for glb in sorted([*(ROOT / "world" / "kits").rglob("*.glb"), *(ROOT / "player").rglob("*.glb")]):
         imp = glb.with_suffix(".glb.import")
         if not imp.exists():
             print(f"skip {glb.relative_to(ROOT)} (not imported yet)")

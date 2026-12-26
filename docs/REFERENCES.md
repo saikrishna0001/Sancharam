@@ -2,7 +2,9 @@
 
 The game's final look follows the **Assetsville** style: low-poly, hard-edged shapes with small PBR textures under warm, realistic sunlight (see `docs/STYLE_BIBLE.md`). The packs below are **style references only**. They are paid and Unreal-Engine-only, so none of their files go into the game (D-10, D-20, D-24). Every asset in Sancharam is modelled from scratch in Blender: same style, our own designs, fictional brands.
 
-Reference images: `docs/references/` (25 images, committed at your request, D-23) and `docs/new_references/` (90 images in four folders, added 2026-12-25). Main online gallery: https://assetsville.artstation.com/projects/KazxAo. Check it, together with the folders, before and after every Blender design (objects, design, lighting, colour palette). It blocks automated downloads (HTTP 403), so its images need saving into `docs/new_references/` by hand. Treat both as the target: match them as closely as we can in style, proportions, detail level and colour, with our own models.
+**Master reference (use every time):** `docs/master_reference/Assetsville Game-Ready Assets - Assetsville Town.pdf` (46 pages: town streets, houses, farm, interiors, people line-up, cars, props, lighting). Look at the matching pages before and after every Blender design, for objects, design, lighting and colour palette. It replaces the online gallery (https://assetsville.artstation.com/projects/KazxAo, which blocks automated fetches with HTTP 403). To view pages: `swiftc -O tools/pdf_pages.swift -o /tmp/pdf_pages && /tmp/pdf_pages "<pdf>" <out_dir>`.
+
+Reference images: `docs/references/` (25 images, committed at your request, D-23) and `docs/new_references/` (90 images in four folders, added 2026-12-25). Treat the PDF and the folders as the target: match them as closely as we can in style, proportions, detail level and colour, with our own models.
 
 ### docs/new_references: what each folder drives
 
@@ -61,7 +63,7 @@ Order follows the roadmap. Budgets per asset class: `docs/BUDGETS.md`. Export: g
 
 | Asset | Reference | Variants | Status |
 | --- | --- | --- | --- |
-| Player character (rigged, walk/run/idle) | Town 2 people, Motorcycles riders | 1 body, 3 outfits | todo |
+| Player character (rigged, walk/run/idle) | Master PDF p.46, `new_references/people` | 1 body, 3 outfits | v1 done: `player/character/traveller.glb` (848 tris max): box head with built face, blocky hair, lofted limbs; field jacket / white shirt / hoodie; backpack; 3 skin and 3 hair colours; idle, walk, run, fall |
 | Deciduous tree | Nature 4 Seasons | 3 shapes x summer/autumn | v2 done: `tree_round_a/b/c`, `tree_autumn_a` (282 tris): tall forked trunk, open canopy of 12 leaf clusters |
 | Pine | Nature 4 Seasons | 3 heights, snow variant | v2 done: `pine_a/b/c` (12.5-21 m), `pine_snow_a` (245 tris): bare lower trunk, 12 tiers of drooping branch fans; `pine_young_a` (169) |
 | Bushes, grass clumps, flowers | Nature 4 Seasons | 4 | v2 done: `bush_a/b` (60 tris), `fern_a` (28), `flowers_red/white/yellow` (42) |

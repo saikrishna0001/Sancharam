@@ -5,7 +5,7 @@
 [ext_resource type="Script" path="res://scenes/look_dev/orbit_camera.gd" id="3_orbit"]
 [ext_resource type="Environment" path="res://shared/environment/env_day.tres" id="4_env"]
 [ext_resource type="Material" path="res://shared/materials/pal_grass_mid.tres" id="5_grass"]
-[ext_resource type="PackedScene" path="res://player/placeholder_character.tscn" id="6_char"]
+[ext_resource type="PackedScene" path="res://player/character/traveller.tscn" id="6_char"]
 
 [sub_resource type="PlaneMesh" id="Plane_ground"]
 size = Vector2(200, 200)
