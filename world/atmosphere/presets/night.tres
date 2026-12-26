@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="TimeOfDayPreset" format=3]
+
+[ext_resource type="Script" path="res://world/atmosphere/time_of_day_preset.gd" id="1_preset"]
+
+[resource]
+script = ExtResource("1_preset")
+id = &"night"
+hold_from = 20.2
+hold_to = 4.6
+light_color = Color(0.62, 0.72, 0.95, 1)
+light_energy = 0.38
+ambient_energy = 0.85
+ambient_color = Color(0.32, 0.4, 0.62, 1)
+ambient_sky_contribution = 0.3
+exposure = 1.35
+zenith_color = Color(0.03, 0.05, 0.11, 1)
+horizon_color = Color(0.11, 0.15, 0.25, 1)
+ground_color = Color(0.04, 0.05, 0.06, 1)
+disc_color = Color(0.88, 0.9, 0.96, 1)
+disc_size = 0.018
+disc_halo = 0.12
+cloud_color = Color(0.16, 0.18, 0.24, 1)
+cloud_shadow_color = Color(0.08, 0.09, 0.13, 1)
+cloud_coverage = 0.3
+star_intensity = 1.0
+fog_color = Color(0.1, 0.13, 0.2, 1)
+fog_density = 0.0024
+fog_aerial_perspective = 0.4
+lamp_level = 1.0

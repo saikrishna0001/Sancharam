@@ -10,6 +10,8 @@ extends Node3D
 ##   --spawn=<x>,<z>        start position (placed on the ground)
 ##   --climb-test           bot runs straight ahead (camera yaw, default -Z) for 6 s; prints height
 ##                          gained and distance travelled (also used as a collision check)
+##   --time=<hours>         set the clock (e.g. 18.4); --preset=<dawn|noon|golden_hour|night>
+##                          jumps to a preset. Automated runs freeze the clock; --time-run keeps it going
 
 const SHOT_WARMUP_FRAMES: int = 20
 
@@ -29,6 +31,14 @@ func _ready() -> void:
 	if args.has("max-fps"):
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 		Engine.max_fps = int(args["max-fps"])
+	var tod: TimeOfDay = get_tree().get_first_node_in_group(&"time_of_day") as TimeOfDay
+	if tod:
+		if automated and not args.has("time-run"):
+			tod.running = false
+		if args.has("time"):
+			tod.time_hours = float(args["time"])
+		if args.has("preset") and not tod.go_to_preset(StringName(str(args["preset"])), 0.0):
+			push_error("--preset: unknown preset '%s'" % args["preset"])
 	if args.has("spawn"):
 		var xz: PackedFloat64Array = str(args["spawn"]).split_floats(",")
 		if xz.size() == 2:

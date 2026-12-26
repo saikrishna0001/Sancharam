@@ -51,9 +51,13 @@ func _refresh() -> void:
 	var primitives: int = int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
 	var vram_mib: float = Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / MIB
 	var static_mib: float = Performance.get_monitor(Performance.MEMORY_STATIC) / MIB
+	var clock: String = ""
+	var tod: Node = get_tree().get_first_node_in_group(&"time_of_day")
+	if tod:
+		clock = "time %s (%s)  T: next\n" % [tod.call(&"clock_text"), tod.call(&"nearest_preset_id")]
 	_label.text = (
-		"FPS %d  (%.2f ms)\nprocess %.2f ms  physics %.2f ms\ndraw calls %d  objects %d\nprimitives %d\nVRAM %.1f MiB  static %.1f MiB\n%s"
-		% [fps, frame_ms, process_ms, physics_ms, draw_calls, objects, primitives, vram_mib, static_mib, _static_info]
+		"FPS %d  (%.2f ms)\nprocess %.2f ms  physics %.2f ms\ndraw calls %d  objects %d\nprimitives %d\nVRAM %.1f MiB  static %.1f MiB\n%s%s"
+		% [fps, frame_ms, process_ms, physics_ms, draw_calls, objects, primitives, vram_mib, static_mib, clock, _static_info]
 	)
 
 

@@ -55,7 +55,14 @@ New entries need a decision-log line.
 | Adjustments | contrast 1.12, saturation 1.0 (muted olive greens come from the palette, not from desaturating) |
 | AA | MSAA 4x |
 
-Times of day (Phase 1) are presets over these values.
+Times of day (WP1.4) are presets over these values (`world/atmosphere/presets/`), blended by `TimeOfDay`. The master reference shows daylight only, so noon is the reference look; night follows the night scenes in `docs/new_references/people` (navy sky, warm lamp pools).
+
+| Preset | Hours | Light | Ambient / exposure | Sky / fog | Lamps |
+| --- | --- | --- | --- | --- | --- |
+| Dawn | 6:24 | low sun from the east, `#FFC79E` 0.9 | 0.3, lilac tint / 0.95 | peach horizon, pink-lit clouds; morning mist 0.0028, sun scatter 0.25 | 30% |
+| Noon | 9:30-15:30 | the table above | the table above | the table above | off |
+| Golden hour | 18:24 | low sun from the west, `#FFA861` 1.55 | 0.3, warm tint / 0.98 | amber horizon, peach clouds; fog 0.002, sun scatter 0.3 | 15% |
+| Night | 20:12-4:36 | moonlight `#9EB8F2` 0.38 from a fixed high angle | 0.85, blue tint / 1.35 | navy sky with stars, dark clouds; fog `#1A2133` 0.0024 | full: warm `#FFCC8F` porch, yard and street lights, glowing windows |
 
 ## 5. Foliage and ground
 
