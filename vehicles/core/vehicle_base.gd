@@ -1,0 +1,285 @@
+class_name VehicleBase
+extends RigidBody3D
+## Raycast-wheel vehicle on a RigidBody3D (Jolt, D-06), shared by every vehicle.
+## Per wheel each physics tick: a ray finds the ground; a spring-damper pushes along the
+## body's up axis; tyre forces along and across the wheel come from the load, the surface
+## grip and a slip-angle curve, inside a friction circle. Forces never exceed what would
+## stop the tyre sliding in one tick, so the vehicle cannot jitter at rest.
+## Drive: torque curve x gear x final drive through an automatic gearbox; engine braking;
+## steering angle shrinks with speed; anti-roll bars; drag and downforce.
+## Brake held at a standstill (for `reverse_delay`) selects reverse. No allocations in _physics_process.
+
+signal gear_changed(gear: int)
+
+@export var config: VehicleConfig
+@export var player_controlled: bool = false  ## reads keys and gamepad (else set `input`)
+## Tyre forces act this far from the contact patch towards the centre of mass (0..1):
+## a little height keeps a tall vehicle from rolling over too eagerly.
+@export_range(0.0, 1.0) var tyre_force_height: float = 0.35
+@export var debug_draw: bool = false
+@export var reverse_delay: float = 0.35  ## s of brake at a standstill before reverse engages
+
+var input: VehicleInput = VehicleInput.new()
+var wheels: Array[VehicleWheel] = []
+var gearbox: Gearbox
+var steer_angle: float = 0.0  ## radians, + = left
+var rpm: float = 0.0
+var speed_forward: float = 0.0  ## m/s along the body's forward axis
+var engine_torque: float = 0.0
+var contacts: int = 0
+var upside_down_time: float = 0.0
+
+var _corner_mass: float = 375.0
+var _spring_k: float = 40000.0
+var _damp_bump: float = 2000.0
+var _damp_rebound: float = 3000.0
+var _surface_provider: Node
+var _last_gear: int = 1
+var _stopped_brake_time: float = 0.0
+var _gravity: Vector3 = Vector3.DOWN * 9.8
+
+
+func _ready() -> void:
+	if config == null:
+		config = VehicleConfig.new()
+	config.ensure_curves()
+	SurfaceType.preload_all()
+	mass = config.mass
+	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
+	center_of_mass = config.center_of_mass
+	can_sleep = false
+	# No engine damping: drag, rolling resistance and engine braking are modelled here.
+	linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
+	linear_damp = 0.0
+	collision_layer = 4  # vehicles
+	collision_mask = 1 | 2 | 4  # world, player, vehicles
+	for child: Node in get_children():
+		var w := child as VehicleWheel
+		if w:
+			wheels.append(w)
+	_corner_mass = config.mass / maxf(wheels.size(), 1)
+	_spring_k = config.spring_rate(_corner_mass)
+	_damp_bump = config.damping(_corner_mass, config.damping_ratio_bump)
+	_damp_rebound = config.damping(_corner_mass, config.damping_ratio_rebound)
+	for w: VehicleWheel in wheels:
+		w.setup(config.rest_length, config.wheel_radius, self)
+	_gravity = Vector3.DOWN * float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
+	gearbox = Gearbox.new(config.gear_ratios, config.final_drive)
+	gearbox.shift_up_rpm = config.shift_up_rpm
+	gearbox.shift_down_rpm = config.shift_down_rpm
+	gearbox.shift_time = config.shift_time
+	if player_controlled:
+		input = PlayerVehicleInput.new()
+	_surface_provider = get_tree().get_first_node_in_group(&"surface_provider")
+	add_to_group(&"vehicles")
+
+
+func speed_kmh() -> float:
+	return linear_velocity.length() * 3.6
+
+
+func roll_deg() -> float:
+	return rad_to_deg(global_basis.get_euler().z)
+
+
+func pitch_deg() -> float:
+	return rad_to_deg(global_basis.get_euler().x)
+
+
+## Stands the vehicle back on its wheels where it is, facing the same way.
+func reset_upright(lift: float = 1.0) -> void:
+	var yaw: float = global_basis.get_euler().y
+	global_transform = Transform3D(Basis(Vector3.UP, yaw), global_position + Vector3.UP * lift)
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
+	for w: VehicleWheel in wheels:
+		w.prev_spring_length = config.rest_length
+	upside_down_time = 0.0
+
+
+## Places the vehicle at a transform, at rest.
+func teleport(xform: Transform3D) -> void:
+	global_transform = xform
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
+	reset_physics_interpolation()
+	for w: VehicleWheel in wheels:
+		w.prev_spring_length = config.rest_length
+	upside_down_time = 0.0
+
+
+func _physics_process(delta: float) -> void:
+	input.update(delta, self)
+	var basis: Basis = global_basis
+	var up: Vector3 = basis.y
+	var forward: Vector3 = -basis.z
+	speed_forward = linear_velocity.dot(forward)
+	upside_down_time = upside_down_time + delta if up.y < 0.2 else 0.0
+	_update_steering(delta)
+	var drive_force: float = _update_engine(delta)
+	var com: Vector3 = global_transform * center_of_mass
+	contacts = 0
+	var driven_in_contact: int = 0
+	for w: VehicleWheel in wheels:
+		_cast(w)
+		if w.in_contact:
+			contacts += 1
+			if w.drive:
+				driven_in_contact += 1
+	var drive_share: float = drive_force / maxf(driven_in_contact, 1)
+	for w: VehicleWheel in wheels:
+		if w.in_contact:
+			_wheel_forces(w, up, com, drive_share if w.drive else 0.0, delta)
+		else:
+			w.load = 0.0
+			w.force_long = 0.0
+			w.force_lat = 0.0
+			w.sliding = false
+		w.update_visual(steer_angle, -speed_forward / config.wheel_radius * delta)
+	_anti_roll(up)
+	# Air: drag against the motion, downforce along the body's down axis.
+	var v2: float = linear_velocity.length_squared()
+	if v2 > 0.01:
+		apply_central_force(-linear_velocity * sqrt(v2) * config.drag_coefficient)
+		apply_central_force(-up * v2 * config.downforce_coefficient)
+
+
+func _update_steering(delta: float) -> void:
+	var speed_ratio: float = clampf(absf(speed_forward) * 3.6 / config.max_speed_kmh, 0.0, 1.0)
+	var max_angle: float = deg_to_rad(config.max_steer_deg) * config.steer_curve.sample_baked(speed_ratio)
+	var target: float = -input.steer * max_angle  # steer right (+1) turns the wheels right (-angle)
+	steer_angle = move_toward(steer_angle, target, deg_to_rad(config.steer_speed_deg) * delta)
+
+
+## Engine speed, gear choice and the total drive force at the wheels (N, + = forward).
+func _update_engine(delta: float) -> float:
+	var braking_stopped: bool = input.brake > 0.5 and input.throttle < 0.05 and speed_forward < 0.8
+	_stopped_brake_time = _stopped_brake_time + delta if braking_stopped and absf(speed_forward) < 0.8 else 0.0
+	var want_reverse: bool = braking_stopped and (gearbox.gear < 0 or _stopped_brake_time >= reverse_delay)
+	if gearbox.gear < 0 and input.throttle > 0.05:
+		want_reverse = false  # throttle while reversing brakes, then drives forward
+	var ratio_now: float = absf(gearbox.total_ratio(config.reverse_ratio))
+	var wheel_rpm: float = absf(speed_forward) / config.wheel_radius * 60.0 / TAU
+	var pedal: float = input.brake if gearbox.gear < 0 else input.throttle
+	rpm = maxf(wheel_rpm * ratio_now, config.idle_rpm + pedal * 1800.0)
+	gearbox.update(rpm, speed_forward, input.throttle, want_reverse, delta)
+	if gearbox.gear != _last_gear:
+		_last_gear = gearbox.gear
+		gear_changed.emit(gearbox.gear)
+	ratio_now = gearbox.total_ratio(config.reverse_ratio)
+	rpm = clampf(rpm, config.idle_rpm, config.redline_rpm * 1.02)
+	var x: float = rpm / config.redline_rpm
+	var over_reverse: bool = gearbox.gear < 0 and -speed_forward * 3.6 > config.max_reverse_kmh
+	if pedal > 0.02 and wheel_rpm * absf(ratio_now) < config.redline_rpm and not over_reverse:
+		engine_torque = config.torque_curve.sample_baked(x) * config.max_torque * pedal
+	elif gearbox.gear > 0 and pedal <= 0.02:
+		engine_torque = -config.engine_braking * config.max_torque * x
+	else:
+		engine_torque = 0.0
+	if engine_torque > 0.0:
+		# Soft limiter: throttle fades out over the last few km/h below the top speed.
+		engine_torque *= clampf((config.max_speed_kmh - absf(speed_forward) * 3.6) / 6.0, 0.0, 1.0)
+	return engine_torque * ratio_now * config.drivetrain_efficiency * gearbox.drive_factor() \
+			/ config.wheel_radius
+
+
+func _cast(w: VehicleWheel) -> void:
+	w.ray.force_raycast_update()
+	w.in_contact = w.ray.is_colliding()
+	if not w.in_contact:
+		w.spring_length = config.rest_length
+		w.prev_spring_length = config.rest_length
+		w.compression = 0.0
+		return
+	w.contact_point = w.ray.get_collision_point()
+	w.contact_normal = w.ray.get_collision_normal()
+	var dist: float = w.global_position.distance_to(w.contact_point)
+	w.spring_length = clampf(dist - config.wheel_radius, 0.0, config.rest_length)
+	w.compression = 1.0 - w.spring_length / config.rest_length
+	var collider: Object = w.ray.get_collider()
+	if collider and collider.has_meta(&"surface"):
+		w.surface = collider.get_meta(&"surface")
+	elif _surface_provider:
+		w.surface = _surface_provider.call(&"surface_at", w.contact_point)
+	else:
+		w.surface = &"asphalt"
+
+
+func _wheel_forces(w: VehicleWheel, up: Vector3, com: Vector3, drive: float, delta: float) -> void:
+	# Suspension: spring plus damper (harder on rebound), bump stop past max compression.
+	var travel: float = config.rest_length - w.spring_length
+	var travel_speed: float = (w.prev_spring_length - w.spring_length) / delta
+	w.prev_spring_length = w.spring_length
+	var damper: float = _damp_bump if travel_speed > 0.0 else _damp_rebound
+	var f_spring: float = _spring_k * travel + damper * travel_speed
+	if travel > config.max_compression:
+		f_spring += config.bump_stop_stiffness * (travel - config.max_compression)
+	f_spring = maxf(f_spring, 0.0)
+	w.load = f_spring
+	var at: Vector3 = w.contact_point - global_position
+	apply_force(up * f_spring, at)
+
+	# Tyre frame on the ground plane.
+	var n: Vector3 = w.contact_normal
+	var wheel_fwd: Vector3 = (-w.global_basis.z).rotated(up, steer_angle if w.steer else 0.0)
+	var fwd: Vector3 = (wheel_fwd - n * wheel_fwd.dot(n)).normalized()
+	var side: Vector3 = n.cross(fwd)
+	var v: Vector3 = linear_velocity + angular_velocity.cross(w.contact_point - com)
+	var v_long: float = v.dot(fwd)
+	var v_lat: float = v.dot(side)
+	var surf: SurfaceType = SurfaceType.lookup(w.surface)
+	var mu: float = config.grip * surf.grip
+	var max_force: float = mu * f_spring
+	var stop_mass: float = _corner_mass / delta  # force that stops this corner in one tick
+
+	# Across the tyre: slip-angle curve, never more than stops the sideways slide.
+	var slip: float = rad_to_deg(atan2(absf(v_lat), maxf(absf(v_long), 0.5)))
+	w.slip_angle_deg = slip
+	var lat_grip: float = max_force * config.lateral_curve.sample_baked(minf(slip / config.max_slip_angle_deg, 1.0))
+	if input.handbrake and w.handbrake:
+		lat_grip *= config.handbrake_rear_grip
+	var f_lat: float = clampf(-v_lat * stop_mass, -lat_grip, lat_grip)
+
+	# Along the tyre: drive, then rolling resistance and brakes up to a standstill.
+	var resist: float = (config.rolling_resistance + surf.rolling_resistance) * f_spring
+	var braking: float = input.brake if gearbox.gear >= 0 else input.throttle
+	if w.brake:
+		resist += config.brake_force * braking
+	if input.handbrake and w.handbrake:
+		resist += config.handbrake_force
+	var hold: bool = input.throttle < 0.02 and (input.brake < 0.02 or gearbox.gear >= 0) \
+			and absf(speed_forward) < 0.6
+	var f_long: float = drive - signf(v_long) * minf(resist, absf(v_long) * stop_mass)
+	if hold:
+		# Parked: cancel this corner's motion and its share of gravity along and across the
+		# ground, so the vehicle stays put on slopes instead of creeping.
+		f_long = clampf(-v_long * stop_mass - _corner_mass * _gravity.dot(fwd), -max_force, max_force)
+		f_lat = clampf(-v_lat * stop_mass - _corner_mass * _gravity.dot(side), -max_force, max_force)
+
+	# Friction circle.
+	var total: float = sqrt(f_long * f_long + f_lat * f_lat)
+	w.sliding = total > max_force * 0.98 and total > 1.0
+	if total > max_force and total > 0.0:
+		var k: float = max_force / total
+		f_long *= k
+		f_lat *= k
+	w.force_long = f_long
+	w.force_lat = f_lat
+	var lift: Vector3 = (com - w.contact_point).project(up) * tyre_force_height
+	apply_force(fwd * f_long + side * f_lat, at + lift)
+
+
+## Anti-roll bars: the more compressed wheel of an axle is pushed up, the other pulled down.
+func _anti_roll(up: Vector3) -> void:
+	if config.anti_roll <= 0.0:
+		return
+	for a: VehicleWheel in wheels:
+		if a.side != -1:
+			continue
+		for b: VehicleWheel in wheels:
+			if b.side == 1 and b.axle == a.axle:
+				var diff: float = (a.compression - b.compression) * config.anti_roll
+				if a.in_contact:
+					apply_force(up * diff, a.contact_point - global_position)
+				if b.in_contact:
+					apply_force(-up * diff, b.contact_point - global_position)

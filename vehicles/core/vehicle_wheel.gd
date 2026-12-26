@@ -1,0 +1,59 @@
+@tool
+class_name VehicleWheel
+extends Node3D
+## One wheel of a VehicleBase. Place the node at the suspension mount (top of travel); the
+## wheel hangs below it by up to the config's rest length. VehicleBase casts the ray, applies
+## the forces and writes the state below; this node only holds settings, the ray and the
+## visual (its first MeshInstance3D / Node3D child named "Visual" spins and moves).
+
+@export var steer: bool = false
+@export var drive: bool = false
+@export var brake: bool = true
+@export var handbrake: bool = false
+@export var axle: int = 0  ## wheels on the same axle share an anti-roll bar
+@export_enum("Left:-1", "Centre:0", "Right:1") var side: int = 0
+
+# State written by VehicleBase every physics tick (read by telemetry, debug draw, effects).
+var in_contact: bool = false
+var spring_length: float = 0.0
+var prev_spring_length: float = -1.0
+var compression: float = 0.0  ## 0..1 of the rest length
+var load: float = 0.0  ## N
+var contact_point: Vector3 = Vector3.ZERO
+var contact_normal: Vector3 = Vector3.UP
+var surface: StringName = &"asphalt"
+var slip_angle_deg: float = 0.0
+var sliding: bool = false  ## tyre force hit the friction limit (skid, wheelspin)
+var force_long: float = 0.0
+var force_lat: float = 0.0
+var spin: float = 0.0  ## visual rotation, radians
+
+var ray: RayCast3D
+var visual: Node3D
+
+
+func _ready() -> void:
+	ray = RayCast3D.new()
+	ray.name = "Ray"
+	ray.enabled = false  # cast on demand by VehicleBase (force_raycast_update)
+	ray.collision_mask = 1  # world
+	ray.hit_back_faces = false
+	add_child(ray, false, Node.INTERNAL_MODE_FRONT)
+	visual = get_node_or_null(^"Visual") as Node3D
+
+
+## Called by VehicleBase once it knows the suspension length and the body.
+func setup(rest_length: float, radius: float, body: CollisionObject3D) -> void:
+	ray.target_position = Vector3(0.0, -(rest_length + radius), 0.0)
+	ray.clear_exceptions()
+	ray.add_exception(body)
+	spring_length = rest_length
+	prev_spring_length = rest_length
+
+
+## Moves and spins the visual to match the suspension and road speed.
+func update_visual(steer_angle: float, delta_spin: float) -> void:
+	spin = fmod(spin + delta_spin, TAU)
+	if visual:
+		visual.position = Vector3(0.0, -spring_length, 0.0)
+		visual.rotation = Vector3(spin, steer_angle if steer else 0.0, 0.0)

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="SurfaceType" format=3]
+
+[ext_resource type="Script" path="res://vehicles/core/surface_type.gd" id="1_yulaw"]
+
+[resource]
+script = ExtResource("1_yulaw")
+id = &"mud"
+grip = 0.42
+rolling_resistance = 0.09
+dust_color = Color(0.35, 0.25, 0.15, 0.9)

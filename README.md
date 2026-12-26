@@ -40,6 +40,19 @@ Main scene (`scenes/main/main.tscn`, the 1 km valley, runs with F5), the earlier
 
 Look-dev scene (`scenes/look_dev/look_dev.tscn`, F6 when open): left-drag orbits, wheel zooms.
 
+Vehicle Lab (`vehicles/test_lab/vehicle_lab.tscn`, open it and press F6): drive the pickup round the test arena.
+
+| Keyboard / mouse | Gamepad | Action |
+| --- | --- | --- |
+| W / S or up / down | RT / LT | Throttle / brake; hold brake when stopped to reverse |
+| A / D or left / right | Left stick | Steer |
+| Space | B | Handbrake |
+| R | Y | Reset the vehicle upright (also automatic after 3 s upside down) |
+| Mouse | Right stick | Look around (swings back behind after a moment) |
+| F4 | | Wheel rays and tyre forces overlay |
+
+Lab lanes from the start (facing north): the straight at x = 0, the 140 km/h lane at x = 14, slopes at x = 40, the jump at x = 80, mud/sand/ice at x = 150; bumps (x = -40), kerbs (x = -60) and slalom cones (x = -100) to the west. Start at a lane with `-- --spawn=<straight|high_speed|slope|bumps|kerbs|jump|slalom|surfaces|figure_eight|reverse>`. Drive harness: `$GODOT --headless --path . --fixed-fps 60 res://vehicles/test_lab/vehicle_lab.tscn -- --drive-test` (or `--drive-test=slope,jump`); telemetry CSV goes to `user://telemetry/`.
+
 Command-line checks (after `--`): `--walk-test`, `--climb-test --spawn=<x>,<z>`, `--bench=<s>`, `--shot=<png>`, `--max-fps=<n>`; unit tests: `$GODOT --headless --path . -s tests/run_tests.gd`. Input actions are defined in `tools/setup_input.gd`.
 
 Saves: `user://saves/slot_0.json` (with a `.bak` of the previous save); settings: `user://settings.cfg`. On macOS `user://` is `~/Library/Application Support/Godot/app_userdata/Sancharam/`.

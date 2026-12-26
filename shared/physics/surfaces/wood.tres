@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="SurfaceType" format=3]
+
+[ext_resource type="Script" path="res://vehicles/core/surface_type.gd" id="1_gdtd7"]
+
+[resource]
+script = ExtResource("1_gdtd7")
+id = &"wood"
+grip = 0.85
+rolling_resistance = 0.005

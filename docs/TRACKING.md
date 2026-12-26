@@ -54,7 +54,14 @@ Status values: `todo`, `doing`, `done`, `blocked`, `dropped`.
 | 1.4d | Soft shadows for every object (your direction) | done | 2026-12-26 | wp/1.4d | Sun in all 7 scenes: angular distance 1.0, blur 1.8; Ultra soft shadow filter; farm lamps (street, barn yard, porch) all cast soft shadows (blur 1.8, light size 0.25). Remaining frame-to-frame change is mostly grass swaying in the wind, not shadows (see test log) |
 | 1.7 | Character asset (X-1/X-2) | done (v1) | 2026-12-26 | wp/1.7 | Traveller modelled in Blender from the master reference PDF (page 46) and `docs/new_references/people`: `source_art/characters/build_traveller.py` builds one body, 3 outfits (field jacket + jeans + backpack, white shirt + dark trousers, navy hoodie + khaki), 18-bone rig, idle/walk/run/fall; 848 tris visible at most (budget 3k). `TravellerCharacter` swaps outfit, skin (3) and hair (3); `RiggedAnimator` (AnimationTree) seeks the walk/run loops by stride phase so feet match ground speed and footsteps fire at contact. Placeholder model removed. Master PDF is now the reference to check before and after every design (`tools/pdf_pages.swift`) |
 
-Phases 2-7: add a table like the one above when each phase starts (work packages in `docs/PLAN.md` section 7).
+## Phase 2: Vehicle Lab
+
+| Step | Task (prompt) | Status | Date | Commit | Result / notes |
+| --- | --- | --- | --- | --- | --- |
+| 2.1 | Test arena and bot-drive harness with telemetry | done (v1) | 2026-12-26 | wp/2.1-vehicle-lab | `vehicles/test_lab/vehicle_lab.tscn`: arena built from code (straight, 140 km/h lane with bumps and a crest, 5/15/30 degree slopes, bumps and washboard, kerbs, jump, slalom cones, mud/sand/ice, figure-eight pad, 15 degree banked turn); `--drive-test` runs 10 scenarios, writes CSV to `user://telemetry/`, fails on NaN, over-speed, flips, jitter at rest or a missed goal; runs in CI; chase camera, HUD, F4 force overlay, R reset |
+| 2.2 | `VehicleBase`, `Wheel`, `VehicleConfig` | done (v1) | 2026-12-26 | wp/2.1-vehicle-lab | Raycast wheels on a RigidBody3D (D-34): spring-damper suspension with bump stop, slip-angle tyre grip in a friction circle, anti-roll bars, torque curve, 5-speed automatic (part-throttle upshifts, no hunting), reverse after 0.35 s of brake at a standstill (capped at 28 km/h), soft speed limiter, parked hold on slopes; 11 surface types; pickup config and scene; 9 unit tests |
+
+Phases 3-7: add a table like the ones above when each phase starts (work packages in `docs/PLAN.md` section 7).
 
 ## Build test log
 
@@ -62,6 +69,12 @@ Newest first. One row per test run. "Evidence" points at a screenshot, log or CI
 
 | Date | Build (commit / branch) | Platform | Test | Result | Numbers | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-26 | wp/2.1-vehicle-lab | macOS headless | Drive harness `--drive-test` (fixed 60 fps, and real time for straight + slope) | pass | 10/10 scenarios; top speed 153 of 155 km/h, 0-100 km/h 5.9 s; steady at 140 km/h over the bumps and the 4 degree crest (pitch under 8 degrees); jump clears the ramp; climbs 15 degrees and holds parked (0.004 m drift); reverse 28 km/h; jitter at rest 0.002-0.004 m/s; full run takes 2 s at fixed fps | `user://telemetry/*.csv` |
+| 2026-12-26 | wp/2.1-vehicle-lab (during work) | macOS headless | Drive harness, first runs | **fail, fixed** | top speed 106 km/h (Godot's default body damping, now off for vehicles); figure-eight spawn off the ground (plane extended); reverse 63 km/h (now capped); 140 km/h run left the arena (shorter cruise); stuck in 3rd while cruising (part-throttle upshifts); parked on 15 degrees crept 0.14 m (hold now cancels gravity) | |
+| 2026-12-26 | wp/2.1-vehicle-lab | macOS headless | Unit tests | pass | 42/42 (9 new vehicle tests) | |
+| 2026-12-26 | wp/2.1-vehicle-lab | macOS editor | Walk tests and bench (regression) | pass | arena 29.9 m, valley 27.2 m; bench 1080p 71.1 FPS, 1,174 draw calls, 462 MiB | |
+| 2026-12-26 | wp/2.1-vehicle-lab | macOS editor 720p | Lab screenshots: chase view, HUD, F4 overlay | pass | | `docs/images/vehicle_lab.jpg` |
+| 2026-12-26 | `0c9e9ea` | GitHub Actions | Smoke job and macOS, Windows, Linux exports | pass | | |
 | 2026-12-26 | wp/1.6d-menu-tweaks | macOS | Unit tests, menu flow checks, all pages captured | pass | 33/33; red buttons readable, GAME SAVED shown | `docs/images/pause_and_settings_menus.jpg` |
 | 2026-12-26 | `ba5054b` | GitHub Actions | Smoke job | pass | | |
 | 2026-12-26 | wp/1.6c-menu-polish | macOS | Unit tests | pass | 33/33 | |
