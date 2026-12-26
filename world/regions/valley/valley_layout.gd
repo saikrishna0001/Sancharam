@@ -17,6 +17,12 @@ const PATH_HALF_WIDTH: float = 1.6
 const CLEARING_RADIUS: float = 34.0
 ## Power line runs this far east of the path centre (a cleared lane, like a real line cut).
 const POLE_OFFSET: float = 4.6
+## The path ends on the valley floor, before the mountain rim (rim_factor starts at 360 m):
+## it narrows to nothing between PATH_END - PATH_TAPER and PATH_END (north and south).
+const PATH_END: float = 335.0
+const PATH_TAPER: float = 35.0
+## The power line stops at the last pole inside this range.
+const POLE_END: float = 320.0
 
 var _rolling: FastNoiseLite
 var _ridges: FastNoiseLite
@@ -59,8 +65,18 @@ static func pole_x(z: float) -> float:
 	return path_x(z) + POLE_OFFSET
 
 
+## Distance from the path centre, scaled by the path width at z: grows to infinity where the
+## path tapers out, so every user (texture, bench, grass, clear lane) ends with it.
 static func path_offset(x: float, z: float) -> float:
-	return absf(x - path_x(z))
+	var w: float = path_width_factor(z)
+	if w <= 0.001:
+		return INF
+	return absf(x - path_x(z)) / w
+
+
+## 1 along the path, falling to 0 at its two ends.
+static func path_width_factor(z: float) -> float:
+	return 1.0 - smoothstep(PATH_END - PATH_TAPER, PATH_END, absf(z))
 
 
 ## 0 inside the valley floor, 1 up on the hills.
@@ -90,7 +106,8 @@ func height(x: float, z: float) -> float:
 	h = lerpf(h, clearing_height, flat)
 	# Gentle bench along the path so it does not tilt sideways.
 	var p: float = 1.0 - smoothstep(PATH_HALF_WIDTH, PATH_HALF_WIDTH + 6.0, path_offset(x, z))
-	h = lerpf(h, _raw_height(path_x(z), z), p * 0.8 * (1.0 - flat))
+	if p > 0.0:
+		h = lerpf(h, _raw_height(path_x(z), z), p * 0.8 * (1.0 - flat))
 	return h
 
 
@@ -111,7 +128,7 @@ func forest_density(x: float, z: float) -> float:
 func is_kept_clear(x: float, z: float, margin: float) -> bool:
 	if path_offset(x, z) < PATH_HALF_WIDTH + 1.5 + margin:
 		return true
-	if absf(x - pole_x(z)) < 1.2 + margin:
+	if absf(z) < POLE_END + 2.0 and absf(x - pole_x(z)) < 1.2 + margin:
 		return true
 	return Vector2(x, z).distance_to(clearing_center) < CLEARING_RADIUS + margin
 

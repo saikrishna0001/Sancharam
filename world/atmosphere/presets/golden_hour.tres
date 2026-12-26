@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="TimeOfDayPreset" format=3]
+
+[ext_resource type="Script" path="res://world/atmosphere/time_of_day_preset.gd" id="1_preset"]
+
+[resource]
+script = ExtResource("1_preset")
+id = &"golden_hour"
+hold_from = 18.4
+hold_to = 18.4
+light_color = Color(1.0, 0.66, 0.38, 1)
+light_energy = 1.55
+ambient_energy = 0.3
+ambient_color = Color(1.0, 0.82, 0.7, 1)
+ambient_sky_contribution = 0.8
+exposure = 0.98
+zenith_color = Color(0.36, 0.52, 0.78, 1)
+horizon_color = Color(1.0, 0.74, 0.5, 1)
+ground_color = Color(0.5, 0.48, 0.44, 1)
+disc_color = Color(1.0, 0.75, 0.45, 1)
+disc_size = 0.04
+disc_halo = 0.55
+cloud_color = Color(1.0, 0.82, 0.66, 1)
+cloud_shadow_color = Color(0.78, 0.62, 0.66, 1)
+cloud_coverage = 0.36
+fog_color = Color(0.98, 0.78, 0.6, 1)
+fog_density = 0.002
+fog_aerial_perspective = 0.55
+fog_sun_scatter = 0.3
+lamp_level = 0.15

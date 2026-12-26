@@ -12,12 +12,15 @@ const KIT: String = "res://world/kits/farm/"
 ## converted to Godot axes).
 const POLE_WIRES: Array[Vector3] = [Vector3(-1.05, 9.08, 0.0), Vector3(1.05, 9.08, 0.0), Vector3(0.0, 9.68, 0.0)]
 const POLE_SPACING: float = 40.0
-const POLE_Z_RANGE: float = 440.0
 const HOUSE_DROP_POINT := Vector3(-4.25, 5.6, 0.0)  # house-local, on the -X gable side
+const WINDOW_GLOW: Material = preload("res://shared/materials/pal_window_glow.tres")
+const LAMP_COLOR := Color(1.0, 0.8, 0.56)
 
 @export var terrain: Terrain3D
 @export var with_collision: bool = true
 @export var wire_view_distance: float = 500.0
+@export var wire_shadow_radius: float = 0.06
+@export var wire_shadow_distance: float = 150.0
 
 var _layout: ValleyLayout
 var _grass_blocks: Array[Rect2] = []
@@ -78,6 +81,7 @@ func rebuild() -> void:
 	if with_collision:
 		_box_shape(_body("MailboxBody", &"metal"), mailbox, Vector3(0, 0.65, 0), Vector3(0.3, 1.3, 0.55))
 	_power_line(house, c)
+	_night_lights(house, mailbox)
 
 
 # ------------------------------------------------------------------ buildings
@@ -117,6 +121,12 @@ func _building(node_name: String, model: String, at: Vector2, yaw_deg: float, sh
 	mi.mesh = _mesh(model)
 	mi.transform = xf
 	add_child(mi)
+	if model.begins_with("house"):
+		# Windows glow warm at night (TimeOfDay drives the glow material's emission).
+		for s: int in mi.mesh.get_surface_count():
+			var mat: Material = mi.mesh.surface_get_material(s)
+			if mat and mat.resource_path.get_file().get_basename() == "pal_glass":
+				mi.set_surface_override_material(s, WINDOW_GLOW)
 	if with_collision:
 		var body := _body(node_name + "Body", &"wood")
 		body.transform = xf
@@ -126,6 +136,57 @@ func _building(node_name: String, model: String, at: Vector2, yaw_deg: float, sh
 			cs.transform = item[1] if item[1] is Transform3D else Transform3D(Basis(), item[1])
 			body.add_child(cs)
 	return xf
+
+
+# ------------------------------------------------------------------ night lights
+
+## Porch lamp, barn yard light and a street light at the farm drive. They join the
+## "night_lights" group; TimeOfDay sets their energy from the preset lamp level.
+func _night_lights(house: Transform3D, mailbox: Transform3D) -> void:
+	var porch := OmniLight3D.new()
+	porch.name = "PorchLight"
+	porch.omni_range = 8.0
+	porch.omni_attenuation = 1.4
+	porch.transform = Transform3D(Basis(), house * Vector3(0.0, 2.7, 4.6))
+	_lamp(porch, 1.6)
+	var barn: Transform3D = _ground_xform(_layout.clearing_center + Vector2(12.0, 6.0), -90.0)
+	var yard := SpotLight3D.new()
+	yard.name = "BarnYardLight"
+	yard.spot_range = 16.0
+	yard.spot_angle = 55.0
+	yard.transform = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-115.0)), Vector3(0.0, 6.2, 7.4))
+	yard.transform = barn * yard.transform
+	_lamp(yard, 3.0)
+	# Street light beside the mailbox, arm reaching over the path (model arm points +Z).
+	var at: Vector3 = mailbox.origin
+	var post: Transform3D = _ground_xform(Vector2(at.x + 0.7, at.z + 3.0), -90.0)
+	_multimesh("StreetLight", "street_light", [post])
+	if with_collision:
+		var body := _body("StreetLightBody", &"metal")
+		var cs := CollisionShape3D.new()
+		cs.shape = _cylinder(0.14, 7.0)
+		cs.transform = post * Transform3D(Basis(), Vector3(0, 3.5, 0))
+		body.add_child(cs)
+	var street := SpotLight3D.new()
+	street.name = "StreetLamp"
+	street.spot_range = 20.0
+	street.spot_angle = 62.0
+	street.transform = post * Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0.0, 6.8, 2.0))
+	_lamp(street, 5.0)
+
+
+## Every lamp casts soft shadows like the sun (STYLE_BIBLE section 4): a light size for
+## contact-hardening penumbrae plus blur.
+func _lamp(light: Light3D, energy: float) -> void:
+	light.light_color = LAMP_COLOR
+	light.shadow_enabled = true
+	light.shadow_blur = 3.0
+	light.light_size = 0.6
+	light.light_energy = 0.0
+	light.visible = false
+	light.set_meta(&"base_energy", energy)
+	light.add_to_group(&"night_lights")
+	add_child(light)
 
 
 # ------------------------------------------------------------------ fences
@@ -166,8 +227,8 @@ func _posts(points: Array[Vector2]) -> Array[Transform3D]:
 
 func _power_line(house: Transform3D, c: Vector2) -> void:
 	var poles: Array[Transform3D] = []
-	var z: float = -POLE_Z_RANGE
-	while z <= POLE_Z_RANGE + 0.1:
+	var z: float = -ValleyLayout.POLE_END
+	while z <= ValleyLayout.POLE_END + 0.1:
 		var p := Vector2(ValleyLayout.pole_x(z), z)
 		var ahead := Vector2(ValleyLayout.pole_x(z + 5.0), z + 5.0)
 		poles.append(_ground_xform(p, rad_to_deg(atan2(ahead.x - p.x, ahead.y - p.y))))
@@ -201,9 +262,27 @@ func _power_line(house: Transform3D, c: Vector2) -> void:
 
 ## Sagging wires as thin four-sided tubes in one mesh.
 func _wires(spans: Array) -> void:
+	var mi := MeshInstance3D.new()
+	mi.name = "Wires"
+	mi.mesh = _wire_mesh(spans, 0.022)
+	mi.material_override = PaletteMaterials.lookup("pal_rubber")
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = wire_view_distance
+	add_child(mi)
+	# Shadow-only stand-in, thicker than a shadow-map texel, so the wires cast a continuous
+	# soft line (the real 2 cm wire breaks into crawling dots in the shadow map).
+	var shadow := MeshInstance3D.new()
+	shadow.name = "WireShadows"
+	shadow.mesh = _wire_mesh(spans, wire_shadow_radius)
+	shadow.material_override = PaletteMaterials.lookup("pal_rubber")
+	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	shadow.visibility_range_end = wire_shadow_distance
+	add_child(shadow)
+
+
+func _wire_mesh(spans: Array, r: float) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var r: float = 0.022
 	var segs: int = 10
 	for span: Array in spans:
 		var a: Vector3 = span[0]
@@ -232,16 +311,8 @@ func _wires(spans: Array) -> void:
 				st.add_vertex(p + o0)
 				st.add_vertex(q + o1)
 				st.add_vertex(p + o1)
-	var mi := MeshInstance3D.new()
-	mi.name = "Wires"
-	mi.mesh = st.commit()
-	mi.material_override = PaletteMaterials.lookup("pal_rubber")
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	mi.visibility_range_end = wire_view_distance
-	add_child(mi)
+	return st.commit()
 
-
-# ------------------------------------------------------------------ helpers
 
 func _mesh(model: String) -> Mesh:
 	if not _meshes.has(model):

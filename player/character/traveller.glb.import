@@ -1,0 +1,109 @@
+[remap]
+
+importer="scene"
+importer_version=1
+type="PackedScene"
+uid="uid://bnbr2ggk5f7en"
+path="res://.godot/imported/traveller.glb-e50f3f0024b87f95fd3b6ed71bd9de83.scn"
+
+[deps]
+
+source_file="res://player/character/traveller.glb"
+dest_files=["res://.godot/imported/traveller.glb-e50f3f0024b87f95fd3b6ed71bd9de83.scn"]
+
+[params]
+
+nodes/root_type=""
+nodes/root_name=""
+nodes/root_script=null
+mesh_library/use_node_names_as_mesh_names=false
+mesh_library/create_categories_from_hierarchy=false
+array_mesh/deduplicate_surfaces=true
+nodes/apply_root_scale=true
+nodes/root_scale=1.0
+nodes/import_as_skeleton_bones=false
+nodes/use_name_suffixes=true
+nodes/use_node_type_suffixes=true
+meshes/ensure_tangents=true
+meshes/generate_lods=true
+meshes/create_shadow_meshes=true
+meshes/light_baking=1
+meshes/lightmap_texel_size=0.2
+meshes/force_disable_compression=false
+skins/use_named_skins=true
+animation/import=true
+animation/fps=30
+animation/trimming=false
+animation/remove_immutable_tracks=true
+animation/import_rest_as_RESET=false
+import_script/path=""
+materials/extract=0
+materials/extract_format=0
+materials/extract_path=""
+_subresources={
+"materials": {
+"pal_cloth_dark": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://shared/materials/pal_cloth_dark.tres",
+"use_external/path": "res://shared/materials/pal_cloth_dark.tres"
+},
+"pal_cloth_denim": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://shared/materials/pal_cloth_denim.tres",
+"use_external/path": "res://shared/materials/pal_cloth_denim.tres"
+},
+"pal_cloth_khaki": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://shared/materials/pal_cloth_khaki.tres",
+"use_external/path": "res://shared/materials/pal_cloth_khaki.tres"
+},
+"pal_cloth_navy": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://shared/materials/pal_cloth_navy.tres",
+"use_external/path": "res://shared/materials/pal_cloth_navy.tres"
+},
+"pal_cloth_olive": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://shared/materials/pal_cloth_olive.tres",
+"use_external/path": "res://shared/materials/pal_cloth_olive.tres"
+},
+"pal_cloth_rust": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://shared/materials/pal_cloth_rust.tres",
+"use_external/path": "res://shared/materials/pal_cloth_rust.tres"
+},
+"pal_cloth_white": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://shared/materials/pal_cloth_white.tres",
+"use_external/path": "res://shared/materials/pal_cloth_white.tres"
+},
+"pal_hair_dark": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://shared/materials/pal_hair_dark.tres",
+"use_external/path": "res://shared/materials/pal_hair_dark.tres"
+},
+"pal_ink": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://shared/materials/pal_ink.tres",
+"use_external/path": "res://shared/materials/pal_ink.tres"
+},
+"pal_leather_brown": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://shared/materials/pal_leather_brown.tres",
+"use_external/path": "res://shared/materials/pal_leather_brown.tres"
+},
+"pal_rubber": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://shared/materials/pal_rubber.tres",
+"use_external/path": "res://shared/materials/pal_rubber.tres"
+},
+"pal_skin_mid": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://shared/materials/pal_skin_mid.tres",
+"use_external/path": "res://shared/materials/pal_skin_mid.tres"
+}
+}
+}
+gltf/naming_version=2
+gltf/embedded_image_handling=1
+gltf/texture_map_mode=1

@@ -5,7 +5,7 @@
 [ext_resource type="Script" path="res://scenes/look_dev/orbit_camera.gd" id="3_orbit"]
 [ext_resource type="Environment" path="res://shared/environment/env_day.tres" id="4_env"]
 [ext_resource type="Material" path="res://shared/materials/pal_grass_mid.tres" id="5_grass"]
-[ext_resource type="PackedScene" path="res://player/placeholder_character.tscn" id="6_char"]
+[ext_resource type="PackedScene" path="res://player/character/traveller.tscn" id="6_char"]
 
 [sub_resource type="PlaneMesh" id="Plane_ground"]
 size = Vector2(300, 300)
@@ -22,9 +22,9 @@ unique_name_in_owner = true
 rotation_degrees = Vector3(-42, -35, 0)
 light_color = Color(1, 0.94, 0.85, 1)
 light_energy = 1.3
-light_angular_distance = 1.5
+light_angular_distance = 1.6
 shadow_enabled = true
-shadow_blur = 0.6
+shadow_blur = 2.6
 directional_shadow_mode = 2
 directional_shadow_max_distance = 120.0
 

@@ -36,7 +36,7 @@ Simple, chunky low-poly shapes under believable, soft daylight: like a tidy mini
 | Road and town | asphalt `#58595B` (neutral grey, not blue), road_line_yellow `#E8C547`, road_line_white `#EDEDE8`, concrete `#B9B9B4`, wood_pole `#6B5440`, siding_blue `#9FB1BE`, siding_cream `#E9DFC8`, brick `#A2473A`, roof_dark `#3E4652`, trim_white `#F4F4F0` |
 | Water and sky | water_shallow `#49B7C9`, water_deep `#2B6F9E`, sky_zenith `#6FA8DC`, sky_horizon `#DDEBF2`, sun `#FFE9A8` |
 | Vehicles and props | wall_cream `#F2E4C4`, roof_terracotta `#D2663F`, paint_red `#B8322E`, paint_teal `#2BA39A`, paint_yellow `#F2B632`, paint_cream `#E8DCC0`, rubber `#2A2A2E`, metal `#B8BCC8`, chrome `#D8DCE2`, glass `#2E3A4A`, lamp_glass `#FFF3C4` |
-| Characters | skin_light `#E0A47C`, skin_mid `#B97A57`, skin_dark `#7A4B35`, cloth_dark `#3A3F4B`, ink `#2B2438` |
+| Characters | skin_light `#E0A47C`, skin_mid `#B97A57`, skin_dark `#7A4B35`, cloth_dark `#3A3F4B`, ink `#2B2438`; clothes: white `#E4E2DC`, denim `#4C5F7C`, olive `#5F6142`, navy `#2E3850`, khaki `#A8956F`, rust `#9A5034`, leather `#6A4630`; hair: dark `#2E2620`, brown `#5A3E2B`, blond `#C4A064` |
 
 New entries need a decision-log line.
 
@@ -44,7 +44,9 @@ New entries need a decision-log line.
 
 | Setting | Value |
 | --- | --- |
-| Sun | `#FFF0D9`, energy 1.3, angular distance 1.5, PSSM 4 splits, 220 m, blur 0.6 (crisp, readable shadows like the references); shadow map 4096 |
+| Sun | `#FFF0D9`, energy 1.3 (colour and energy follow the time of day), angular distance 1.6, PSSM 4 splits, blur 2.6, soft shadow filter Ultra (D-28, D-29): blurred, rounded shadows that do not show the exact outline of the object; shadow map 4096 |
+| Lamps | every lamp casts soft shadows too: blur 3.0, light size 0.6, positional filter Ultra. At night these are the only clear shadows |
+| Moon | same light as the sun, swapped at night: shadow opacity 0.3, blur 4.0, angular distance 0.4, so moonlit shadows are only a faint, blurred darkening (night preset) |
 | Sky | `sky_gradient.gdshader`: zenith `#5294D9`, horizon `#CCE2F0`, soft white clouds, sun disc. No TIME |
 | Ambient / reflections | from the sky, ambient energy 0.35 (keep shadows readable) |
 | Tonemap | ACES, exposure 0.85, white 6 |
@@ -53,9 +55,16 @@ New entries need a decision-log line.
 | Glow | intensity 0.35, bloom 0.04 |
 | Fog | exponential 0.0016, colour `#D1E0F0`, aerial perspective 0.5 (distant hills go blue-grey), sky unaffected |
 | Adjustments | contrast 1.12, saturation 1.0 (muted olive greens come from the palette, not from desaturating) |
-| AA | MSAA 4x |
+| AA | TAA, MSAA off (D-27): smooth moving shadow edges, faster and lighter on VRAM than MSAA 4x |
 
-Times of day (Phase 1) are presets over these values.
+Times of day (WP1.4) are presets over these values (`world/atmosphere/presets/`), blended by `TimeOfDay`. The master reference shows daylight only, so noon is the reference look; night follows the night scenes in `docs/new_references/people` (navy sky, warm lamp pools).
+
+| Preset | Hours | Light | Ambient / exposure | Sky / fog | Lamps |
+| --- | --- | --- | --- | --- | --- |
+| Dawn | 6:24 | low sun from the east, `#FFC79E` 0.9 | 0.3, lilac tint / 0.95 | peach horizon, pink-lit clouds; morning mist 0.0028, sun scatter 0.25 | 30% |
+| Noon | 9:30-15:30 | the table above | the table above | the table above | off |
+| Golden hour | 18:24 | low sun from the west, `#FFA861` 1.55 | 0.3, warm tint / 0.98 | amber horizon, peach clouds; fog 0.002, sun scatter 0.3 | 15% |
+| Night | 20:12-4:36 | moonlight `#9EB8F2` 0.38 from a fixed high angle | 0.85, blue tint / 1.35 | navy sky with stars, dark clouds; fog `#1A2133` 0.0024 | full: warm `#FFCC8F` porch, yard and street lights, glowing windows |
 
 ## 5. Foliage and ground
 

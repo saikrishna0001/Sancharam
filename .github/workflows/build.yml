@@ -37,7 +37,10 @@ jobs:
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           git init -q --object-format=sha256 .
           git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          git fetch -q --depth 1 --no-tags origin "$GITHUB_REF"
+          # A pull request merged before this job starts loses its refs/pull/N/merge ref:
+          # fall back to the PR's source branch.
+          git fetch -q --depth 1 --no-tags origin "$GITHUB_REF" \
+            || { [ -n "$GITHUB_HEAD_REF" ] && git fetch -q --depth 1 --no-tags origin "refs/heads/$GITHUB_HEAD_REF"; }
           git checkout -q FETCH_HEAD
           git log -1 --format='checked out %H %s'
       - name: Import project
@@ -100,7 +103,10 @@ jobs:
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           git init -q --object-format=sha256 .
           git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          git fetch -q --depth 1 --no-tags origin "$GITHUB_REF"
+          # A pull request merged before this job starts loses its refs/pull/N/merge ref:
+          # fall back to the PR's source branch.
+          git fetch -q --depth 1 --no-tags origin "$GITHUB_REF" \
+            || { [ -n "$GITHUB_HEAD_REF" ] && git fetch -q --depth 1 --no-tags origin "refs/heads/$GITHUB_HEAD_REF"; }
           git checkout -q FETCH_HEAD
           git log -1 --format='checked out %H %s'
           if git lfs version >/dev/null 2>&1; then git lfs install --local && git lfs pull; else echo "git-lfs not in image"; fi

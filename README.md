@@ -34,7 +34,8 @@ Main scene (`scenes/main/main.tscn`, the 1 km valley, runs with F5), the earlier
 | Mouse | Right stick | Orbit camera |
 | Mouse wheel | D-pad up / down | Zoom camera |
 | Esc | Start | Release the mouse (click the window to capture it again) |
-| F3 | | Debug overlay |
+| T | D-pad right | Next time of day (dawn, noon, golden hour, night; valley only) |
+| F3 | | Debug overlay (shows the clock) |
 | F12 | | Save screenshot to `user://screenshots/` |
 
 Look-dev scene (`scenes/look_dev/look_dev.tscn`, F6 when open): left-drag orbits, wheel zooms.

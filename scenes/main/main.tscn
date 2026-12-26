@@ -4,22 +4,40 @@
 [ext_resource type="Environment" path="res://shared/environment/env_day.tres" id="2_env"]
 [ext_resource type="PackedScene" path="res://world/regions/valley/valley.tscn" id="3_valley"]
 [ext_resource type="PackedScene" path="res://player/player.tscn" id="4_player"]
+[ext_resource type="Script" path="res://world/atmosphere/time_of_day.gd" id="5_tod"]
+[ext_resource type="Resource" path="res://world/atmosphere/presets/dawn.tres" id="6_dawn"]
+[ext_resource type="Resource" path="res://world/atmosphere/presets/noon.tres" id="7_noon"]
+[ext_resource type="Resource" path="res://world/atmosphere/presets/golden_hour.tres" id="8_golden"]
+[ext_resource type="Resource" path="res://world/atmosphere/presets/night.tres" id="9_night"]
+[ext_resource type="Material" path="res://shared/materials/pal_lamp_glass.tres" id="10_lamp"]
+[ext_resource type="Material" path="res://shared/materials/pal_window_glow.tres" id="11_window"]
+[ext_resource type="Script" path="res://world/atmosphere/time_of_day_preset.gd" id="12_preset"]
 
 [node name="Main" type="Node3D"]
 script = ExtResource("1_play")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+unique_name_in_owner = true
 environment = ExtResource("2_env")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
 rotation_degrees = Vector3(-42, -35, 0)
 light_color = Color(1, 0.94, 0.85, 1)
 light_energy = 1.3
-light_angular_distance = 1.5
+light_angular_distance = 1.6
 shadow_enabled = true
-shadow_blur = 0.6
+shadow_blur = 2.6
 directional_shadow_mode = 2
 directional_shadow_max_distance = 260.0
+
+[node name="TimeOfDay" type="Node" parent="." node_paths=PackedStringArray("environment", "sun")]
+unique_name_in_owner = true
+script = ExtResource("5_tod")
+environment = NodePath("../WorldEnvironment")
+sun = NodePath("../Sun")
+presets = Array[ExtResource("12_preset")]([ExtResource("6_dawn"), ExtResource("7_noon"), ExtResource("8_golden"), ExtResource("9_night")])
+lamp_materials = Array[StandardMaterial3D]([ExtResource("10_lamp"), ExtResource("11_window")])
+lamp_night_energy = PackedFloat32Array(5, 2.4)
 
 [node name="Valley" parent="." instance=ExtResource("3_valley")]
 

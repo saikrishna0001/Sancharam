@@ -3,8 +3,7 @@ extends Node
 ## Interface between the Player and whatever animates its model. The Player calls
 ## `update_motion` every physics tick (calls down); the animator reports foot contacts
 ## with `foot_planted` (signals up), which the Player turns into footstep events.
-## Implementations: PlaceholderAnimator (primitive model, procedural). A rigged character
-## from Blender gets an AnimationTree-based animator with the same interface (WP1.7).
+## Implementation: RiggedAnimator (AnimationTree on the rigged traveller, WP1.7).
 
 signal foot_planted(side: int)  ## 0 = left, 1 = right
 

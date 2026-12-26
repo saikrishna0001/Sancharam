@@ -31,6 +31,7 @@ Web column: kept for history only; the Web demo is dropped (D-21).
 | Tree | up to 300 (LOD or impostor at distance) |
 | Rock | up to 100 |
 | Bush | up to 80 |
+| Ground plant (fern, flower patch) | up to 60 |
 | Prop | up to 300 |
 | Grass blade | 1 |
 

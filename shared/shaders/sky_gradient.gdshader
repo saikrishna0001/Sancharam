@@ -1,5 +1,6 @@
 // Gradient sky: zenith-to-horizon blend, flat ground colour below, sun disc from the
-// first DirectionalLight3D, optional flat-shape clouds.
+// first DirectionalLight3D (sun by day, moon by night, faded by the light's energy), optional
+// flat-shape clouds and stars (star_intensity, set by TimeOfDay at night).
 // What you should see: clean painterly gradient, a soft-edged pale yellow sun, chunky
 // white cloud shapes with soft edges. No TIME: the sky feeds ambient light, and TIME would
 // force a radiance update every frame. Drift clouds by animating cloud_offset from a script.
@@ -18,11 +19,19 @@ uniform vec4 cloud_shadow_color : source_color = vec4(0.82, 0.86, 0.94, 1.0);
 uniform float cloud_coverage : hint_range(0.0, 1.0) = 0.38;
 uniform float cloud_scale = 1.6;
 uniform vec2 cloud_offset = vec2(0.0);
+uniform float star_intensity : hint_range(0.0, 1.0) = 0.0;
+uniform float star_density : hint_range(0.0, 0.05) = 0.012;
 
 float hash21(vec2 p) {
 	p = fract(p * vec2(123.34, 456.21));
 	p += dot(p, p + 45.32);
 	return fract(p.x * p.y);
+}
+
+float hash31(vec3 p) {
+	p = fract(p * vec3(0.1031, 0.1030, 0.0973));
+	p += dot(p, p.yxz + 33.33);
+	return fract((p.x + p.y) * p.z);
 }
 
 float value_noise(vec2 p) {
@@ -57,6 +66,19 @@ void sky() {
 		col = mix(horizon_color.rgb, ground_color.rgb, smoothstep(0.0, 0.08, -h));
 	}
 
+	if (star_intensity > 0.0 && h > 0.0) {
+		// Fixed star field: one candidate star per direction cell, small soft points.
+		vec3 d = dir * 180.0;
+		vec3 cell = floor(d);
+		float r = hash31(cell);
+		if (r < star_density) {
+			vec3 centre = cell + 0.5 + (vec3(hash31(cell + 1.7), hash31(cell + 3.1), hash31(cell + 5.3)) - 0.5) * 0.6;
+			float dist = length(d - centre);
+			float bright = (0.4 + 0.6 * hash31(cell + 9.2)) * (1.0 - smoothstep(0.05, 0.22, dist));
+			col += vec3(0.92, 0.94, 1.0) * bright * star_intensity * smoothstep(0.0, 0.25, h);
+		}
+	}
+
 	if (clouds_enabled && h > 0.02) {
 		// Project onto a flat cloud plane; flat colour with a crisp edge.
 		vec2 uv = dir.xz / (h + 0.12) * cloud_scale + cloud_offset;
@@ -74,7 +96,8 @@ void sky() {
 		float ang = acos(c);
 		float disc = 1.0 - smoothstep(sun_size, sun_size + 0.004, ang);
 		float halo = (1.0 - smoothstep(sun_size, sun_size * 4.0 + 0.05, ang)) * sun_halo;
-		col = mix(col, sun_color.rgb, clamp(disc + halo, 0.0, 1.0));
+		float visible = clamp(LIGHT0_ENERGY * 5.0, 0.0, 1.0);
+		col = mix(col, sun_color.rgb, clamp(disc + halo, 0.0, 1.0) * visible);
 	}
 
 	COLOR = col;

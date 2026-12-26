@@ -22,6 +22,7 @@ func _init() -> void:
 	_action("pause", 0.5, [_key(KEY_ESCAPE), _button(JOY_BUTTON_START)])
 	_action("camera_zoom_in", 0.5, [_button(JOY_BUTTON_DPAD_UP)])
 	_action("camera_zoom_out", 0.5, [_button(JOY_BUTTON_DPAD_DOWN)])
+	_action("time_of_day_next", 0.5, [_key(KEY_T), _button(JOY_BUTTON_DPAD_RIGHT)])
 	ProjectSettings.set_setting("layer_names/3d_physics/layer_1", "world")
 	ProjectSettings.set_setting("layer_names/3d_physics/layer_2", "player")
 	ProjectSettings.set_setting("layer_names/3d_physics/layer_3", "vehicles")

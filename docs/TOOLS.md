@@ -14,6 +14,7 @@ Machine: MacBook Air (Mac17,4), Apple M5, 16 GB, macOS 27.3.
 | Godot Tools (VS Code extension `geequlim.godot-tools`) | 2.7.1 | GDScript language support, F5 run/debug from VS Code. `godotTools.lsp.headless` is on, so the extension starts its own background Godot language server (port 6008); the editor does not need to be open | VS Code extensions | `code --install-extension`, 2026-12-25 |
 | Git | 2.54.0 (Apple Git-157) | Version control | `/usr/bin/git` (Xcode Command Line Tools) | Already installed |
 | Python 3 | 3.9.6 | Small helper scripts; a local web server for tests | `/usr/bin/python3` | Already installed (Xcode CLT) |
+| Swift | 6.4.4 | Compiles `tools/pdf_pages.swift`, which renders the master reference PDF pages to JPEG with macOS PDFKit (no poppler needed) | `/usr/bin/swiftc` (Xcode CLT) | Already installed |
 | Node.js | 26.15.1 | Only for automated browser screenshot tests (spike S1); not needed to play | `/usr/local/bin/node` | Already installed |
 | Homebrew | 7.0.22 | Package manager for macOS: installs and updates the tools below | `/opt/homebrew` | Official install script (needed your password), 2026-12-25 |
 | Git LFS | 3.8.1 | Stores large binary files (`.blend`, `.kra`, `.psd`, `.wav`, `.flac`, `.exr`, `.hdr`; see `.gitattributes`) outside normal git history | `/opt/homebrew/bin/git-lfs` | `brew install git-lfs && git lfs install`, 2026-12-25. Tested on a SHA-256 clone: pointer stored, `git lfs fsck` OK |
