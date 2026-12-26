@@ -15,9 +15,9 @@ const MOON_ELEVATION_DEG: float = 38.0
 const MOON_AZIMUTH_DEG: float = 20.0
 const SKY_UPDATE_HOURS: float = 0.02  ## sky shader (and its radiance map) updates at most this often
 const LAMP_REFRESH_SECONDS: float = 0.5
-## The sun turns in steps of this size, not every frame: a light that rotates a little every
-## frame re-projects every shadow map texel each frame and shadow edges shimmer like water.
-const SUN_STEP_DEG: float = 0.25
+## Smallest sun turn worth re-projecting the shadows for (smooth motion: TAA keeps the moving
+## shadow edges from shimmering, see D-27).
+const SUN_STEP_DEG: float = 0.005
 
 @export var environment: WorldEnvironment
 @export var sun: DirectionalLight3D

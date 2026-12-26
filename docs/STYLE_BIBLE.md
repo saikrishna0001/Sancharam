@@ -53,7 +53,7 @@ New entries need a decision-log line.
 | Glow | intensity 0.35, bloom 0.04 |
 | Fog | exponential 0.0016, colour `#D1E0F0`, aerial perspective 0.5 (distant hills go blue-grey), sky unaffected |
 | Adjustments | contrast 1.12, saturation 1.0 (muted olive greens come from the palette, not from desaturating) |
-| AA | MSAA 4x |
+| AA | TAA, MSAA off (D-27): smooth moving shadow edges, faster and lighter on VRAM than MSAA 4x |
 
 Times of day (WP1.4) are presets over these values (`world/atmosphere/presets/`), blended by `TimeOfDay`. The master reference shows daylight only, so noon is the reference look; night follows the night scenes in `docs/new_references/people` (navy sky, warm lamp pools).
 

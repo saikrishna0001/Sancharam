@@ -19,6 +19,8 @@ const LAMP_COLOR := Color(1.0, 0.8, 0.56)
 @export var terrain: Terrain3D
 @export var with_collision: bool = true
 @export var wire_view_distance: float = 500.0
+@export var wire_shadow_radius: float = 0.06
+@export var wire_shadow_distance: float = 150.0
 
 var _layout: ValleyLayout
 var _grass_blocks: Array[Rect2] = []
@@ -256,9 +258,27 @@ func _power_line(house: Transform3D, c: Vector2) -> void:
 
 ## Sagging wires as thin four-sided tubes in one mesh.
 func _wires(spans: Array) -> void:
+	var mi := MeshInstance3D.new()
+	mi.name = "Wires"
+	mi.mesh = _wire_mesh(spans, 0.022)
+	mi.material_override = PaletteMaterials.lookup("pal_rubber")
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = wire_view_distance
+	add_child(mi)
+	# Shadow-only stand-in, thicker than a shadow-map texel, so the wires cast a continuous
+	# soft line (the real 2 cm wire breaks into crawling dots in the shadow map).
+	var shadow := MeshInstance3D.new()
+	shadow.name = "WireShadows"
+	shadow.mesh = _wire_mesh(spans, wire_shadow_radius)
+	shadow.material_override = PaletteMaterials.lookup("pal_rubber")
+	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	shadow.visibility_range_end = wire_shadow_distance
+	add_child(shadow)
+
+
+func _wire_mesh(spans: Array, r: float) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var r: float = 0.022
 	var segs: int = 10
 	for span: Array in spans:
 		var a: Vector3 = span[0]
@@ -287,17 +307,8 @@ func _wires(spans: Array) -> void:
 				st.add_vertex(p + o0)
 				st.add_vertex(q + o1)
 				st.add_vertex(p + o1)
-	var mi := MeshInstance3D.new()
-	mi.name = "Wires"
-	mi.mesh = st.commit()
-	mi.material_override = PaletteMaterials.lookup("pal_rubber")
-	# Wires are thinner than a shadow-map texel: their shadows break into crawling dots.
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.visibility_range_end = wire_view_distance
-	add_child(mi)
+	return st.commit()
 
-
-# ------------------------------------------------------------------ helpers
 
 func _mesh(model: String) -> Mesh:
 	if not _meshes.has(model):
