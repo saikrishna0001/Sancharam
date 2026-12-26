@@ -15,6 +15,9 @@ const MOON_ELEVATION_DEG: float = 38.0
 const MOON_AZIMUTH_DEG: float = 20.0
 const SKY_UPDATE_HOURS: float = 0.02  ## sky shader (and its radiance map) updates at most this often
 const LAMP_REFRESH_SECONDS: float = 0.5
+## The sun turns in steps of this size, not every frame: a light that rotates a little every
+## frame re-projects every shadow map texel each frame and shadow edges shimmer like water.
+const SUN_STEP_DEG: float = 0.25
 
 @export var environment: WorldEnvironment
 @export var sun: DirectionalLight3D
@@ -40,6 +43,7 @@ var _last_sky_hour: float = -100.0
 var _last_lamp_level: float = -1.0
 var _lamp_timer: float = 0.0
 var _tween: Tween
+var _sun_dir := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -193,7 +197,9 @@ func _apply(force: bool) -> void:
 	var state: Array = light_state(time_hours)
 	if sun:
 		var dir: Vector3 = state[0]
-		sun.global_basis = Basis.looking_at(-dir, Vector3.UP)
+		if force or _sun_dir.dot(dir) < cos(deg_to_rad(SUN_STEP_DEG)):
+			_sun_dir = dir
+			sun.global_basis = Basis.looking_at(-dir, Vector3.UP)
 		sun.light_color = current.light_color
 		sun.light_energy = current.light_energy * float(state[1])
 	if _env:

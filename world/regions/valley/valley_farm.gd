@@ -12,7 +12,6 @@ const KIT: String = "res://world/kits/farm/"
 ## converted to Godot axes).
 const POLE_WIRES: Array[Vector3] = [Vector3(-1.05, 9.08, 0.0), Vector3(1.05, 9.08, 0.0), Vector3(0.0, 9.68, 0.0)]
 const POLE_SPACING: float = 40.0
-const POLE_Z_RANGE: float = 440.0
 const HOUSE_DROP_POINT := Vector3(-4.25, 5.6, 0.0)  # house-local, on the -X gable side
 const WINDOW_GLOW: Material = preload("res://shared/materials/pal_window_glow.tres")
 const LAMP_COLOR := Color(1.0, 0.8, 0.56)
@@ -222,8 +221,8 @@ func _posts(points: Array[Vector2]) -> Array[Transform3D]:
 
 func _power_line(house: Transform3D, c: Vector2) -> void:
 	var poles: Array[Transform3D] = []
-	var z: float = -POLE_Z_RANGE
-	while z <= POLE_Z_RANGE + 0.1:
+	var z: float = -ValleyLayout.POLE_END
+	while z <= ValleyLayout.POLE_END + 0.1:
 		var p := Vector2(ValleyLayout.pole_x(z), z)
 		var ahead := Vector2(ValleyLayout.pole_x(z + 5.0), z + 5.0)
 		poles.append(_ground_xform(p, rad_to_deg(atan2(ahead.x - p.x, ahead.y - p.y))))
@@ -292,7 +291,8 @@ func _wires(spans: Array) -> void:
 	mi.name = "Wires"
 	mi.mesh = st.commit()
 	mi.material_override = PaletteMaterials.lookup("pal_rubber")
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	# Wires are thinner than a shadow-map texel: their shadows break into crawling dots.
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.visibility_range_end = wire_view_distance
 	add_child(mi)
 
