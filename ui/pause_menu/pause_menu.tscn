@@ -6,15 +6,15 @@
 [ext_resource type="Script" path="res://ui/widgets/framed_button.gd" id="4_button"]
 [ext_resource type="Script" path="res://ui/widgets/menu_selector.gd" id="5_selector"]
 [ext_resource type="Script" path="res://ui/widgets/menu_line.gd" id="6_line"]
+[ext_resource type="Shader" path="res://shared/shaders/ui_blur.gdshader" id="7_blur"]
+[ext_resource type="Script" path="res://ui/widgets/menu_toast.gd" id="8_toast"]
 
-[sub_resource type="Gradient" id="Gradient_backdrop"]
-offsets = PackedFloat32Array(0, 0.42, 0.66, 1)
-colors = PackedColorArray(0.1, 0.24, 0.6, 0.93, 0.2, 0.42, 0.8, 0.8, 0.62, 0.76, 0.95, 0.3, 0.62, 0.76, 0.95, 0)
-
-[sub_resource type="GradientTexture2D" id="GradientTexture_backdrop"]
-gradient = SubResource("Gradient_backdrop")
-width = 512
-height = 8
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_blur"]
+shader = ExtResource("7_blur")
+shader_parameter/amount = 1.0
+shader_parameter/blur_lod = 3.2
+shader_parameter/radius = 0.012
+shader_parameter/shade = Color(0.03, 0.04, 0.07, 0.3)
 
 [node name="PauseMenu" type="CanvasLayer"]
 process_mode = 3
@@ -31,67 +31,70 @@ grow_horizontal = 2
 grow_vertical = 2
 theme = ExtResource("2_theme")
 
-[node name="Backdrop" type="TextureRect" parent="Root"]
+[node name="Blur" type="ColorRect" parent="Root"]
+unique_name_in_owner = true
+material = SubResource("ShaderMaterial_blur")
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-texture = SubResource("GradientTexture_backdrop")
-expand_mode = 1
 
-[node name="Column" type="VBoxContainer" parent="Root"]
-anchors_preset = 9
+[node name="Center" type="CenterContainer" parent="Root"]
+anchors_preset = 15
+anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 48.0
-offset_top = 24.0
-offset_right = 588.0
-offset_bottom = -24.0
+grow_horizontal = 2
 grow_vertical = 2
+
+[node name="Column" type="VBoxContainer" parent="Root/Center"]
+custom_minimum_size = Vector2(600, 0)
+layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="Header" type="Control" parent="Root/Column"]
+[node name="Header" type="Control" parent="Root/Center/Column"]
 unique_name_in_owner = true
 layout_mode = 2
 script = ExtResource("3_header")
 
-[node name="MainPage" type="VBoxContainer" parent="Root/Column"]
+[node name="MainPage" type="VBoxContainer" parent="Root/Center/Column"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Resume" type="Button" parent="Root/Column/MainPage"]
+[node name="Resume" type="Button" parent="Root/Center/Column/MainPage"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "RESUME"
 script = ExtResource("4_button")
 
-[node name="Save" type="Button" parent="Root/Column/MainPage"]
+[node name="Save" type="Button" parent="Root/Center/Column/MainPage"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "SAVE GAME"
 script = ExtResource("4_button")
 
-[node name="Load" type="Button" parent="Root/Column/MainPage"]
+[node name="Load" type="Button" parent="Root/Center/Column/MainPage"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "LOAD GAME"
 script = ExtResource("4_button")
 
-[node name="Settings" type="Button" parent="Root/Column/MainPage"]
+[node name="Settings" type="Button" parent="Root/Center/Column/MainPage"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "SETTINGS"
 script = ExtResource("4_button")
 
-[node name="Quit" type="Button" parent="Root/Column/MainPage"]
+[node name="Quit" type="Button" parent="Root/Center/Column/MainPage"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "QUIT TO DESKTOP"
 script = ExtResource("4_button")
+accent = Color(1, 0.33, 0.28, 1)
 
-[node name="Status" type="Label" parent="Root/Column/MainPage"]
+[node name="Status" type="Label" parent="Root/Center/Column/MainPage"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 30)
 layout_mode = 2
@@ -99,64 +102,117 @@ theme_type_variation = &"HintLabel"
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="SettingsPage" type="VBoxContainer" parent="Root/Column"]
+[node name="SettingsPage" type="VBoxContainer" parent="Root/Center/Column"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-theme_override_constants/separation = 2
+theme_override_constants/separation = 0
 
-[node name="Master" type="Control" parent="Root/Column/SettingsPage"]
+[node name="Master" type="Control" parent="Root/Center/Column/SettingsPage"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 98)
 layout_mode = 2
 script = ExtResource("5_selector")
 caption = "MASTER VOLUME"
+show_bar = true
 
-[node name="Line1" type="Control" parent="Root/Column/SettingsPage"]
+[node name="Line1" type="Control" parent="Root/Center/Column/SettingsPage"]
 layout_mode = 2
 script = ExtResource("6_line")
 
-[node name="Music" type="Control" parent="Root/Column/SettingsPage"]
+[node name="Music" type="Control" parent="Root/Center/Column/SettingsPage"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 98)
 layout_mode = 2
 script = ExtResource("5_selector")
 caption = "MUSIC"
+show_bar = true
 
-[node name="Line2" type="Control" parent="Root/Column/SettingsPage"]
+[node name="Line2" type="Control" parent="Root/Center/Column/SettingsPage"]
 layout_mode = 2
 script = ExtResource("6_line")
 
-[node name="Window" type="Control" parent="Root/Column/SettingsPage"]
+[node name="Screen" type="Control" parent="Root/Center/Column/SettingsPage"]
 unique_name_in_owner = true
 layout_mode = 2
 script = ExtResource("5_selector")
-caption = "WINDOW"
+caption = "SCREEN"
 
-[node name="Line3" type="Control" parent="Root/Column/SettingsPage"]
+[node name="Line3" type="Control" parent="Root/Center/Column/SettingsPage"]
 layout_mode = 2
 script = ExtResource("6_line")
 
-[node name="RenderScale" type="Control" parent="Root/Column/SettingsPage"]
+[node name="RenderScale" type="Control" parent="Root/Center/Column/SettingsPage"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 98)
 layout_mode = 2
 script = ExtResource("5_selector")
 caption = "RENDER SCALE"
+show_bar = true
 
-[node name="Line4" type="Control" parent="Root/Column/SettingsPage"]
+[node name="Line4" type="Control" parent="Root/Center/Column/SettingsPage"]
 layout_mode = 2
 script = ExtResource("6_line")
 
-[node name="VSync" type="Control" parent="Root/Column/SettingsPage"]
+[node name="VSync" type="Control" parent="Root/Center/Column/SettingsPage"]
 unique_name_in_owner = true
 layout_mode = 2
 script = ExtResource("5_selector")
 caption = "VSYNC"
 
-[node name="Gap" type="Control" parent="Root/Column/SettingsPage"]
+[node name="Gap" type="Control" parent="Root/Center/Column/SettingsPage"]
 custom_minimum_size = Vector2(0, 10)
 layout_mode = 2
 
-[node name="Back" type="Button" parent="Root/Column/SettingsPage"]
+[node name="Back" type="Button" parent="Root/Center/Column/SettingsPage"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "BACK"
 script = ExtResource("4_button")
+
+[node name="QuitPage" type="VBoxContainer" parent="Root/Center/Column"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="Question" type="Label" parent="Root/Center/Column/QuitPage"]
+custom_minimum_size = Vector2(0, 70)
+layout_mode = 2
+theme_override_font_sizes/font_size = 30
+text = "DO YOU WANT TO QUIT TO DESKTOP?"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Buttons" type="HBoxContainer" parent="Root/Center/Column/QuitPage"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="GoBack" type="Button" parent="Root/Center/Column/QuitPage/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "GO BACK"
+script = ExtResource("4_button")
+
+[node name="YesQuit" type="Button" parent="Root/Center/Column/QuitPage/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "YES, QUIT"
+script = ExtResource("4_button")
+accent = Color(1, 0.33, 0.28, 1)
+
+[node name="Toast" type="Control" parent="."]
+unique_name_in_owner = true
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -280.0
+offset_top = 36.0
+offset_right = 280.0
+offset_bottom = 100.0
+grow_horizontal = 2
+theme = ExtResource("2_theme")
+script = ExtResource("8_toast")

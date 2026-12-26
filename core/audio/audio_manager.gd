@@ -12,13 +12,18 @@ const DEFAULT_VOLUMES: Dictionary = {
 	&"Master": 1.0, &"Music": 0.6, &"SFX": 1.0, &"Ambience": 0.85, &"UI": 0.7,
 }
 const UI_SOUNDS: Dictionary = {
-	&"click": preload("res://shared/audio/ui/click_002.ogg"),
-	&"select": preload("res://shared/audio/ui/select_002.ogg"),
+	&"navigate": preload("res://shared/audio/ui/glass_006.ogg"),  ## focus moves to another option
+	&"press": preload("res://shared/audio/ui/select_004.ogg"),  ## a button is pressed
+	&"switch": preload("res://shared/audio/ui/switch_002.ogg"),  ## a choice changes (screen, vsync)
+	&"tick": preload("res://shared/audio/ui/tick_004.ogg"),  ## one slider step (dial tick)
+	&"open": preload("res://shared/audio/ui/maximize_009.ogg"),
+	&"close": preload("res://shared/audio/ui/minimize_009.ogg"),
 	&"back": preload("res://shared/audio/ui/back_002.ogg"),
-	&"toggle": preload("res://shared/audio/ui/toggle_001.ogg"),
 	&"confirm": preload("res://shared/audio/ui/confirmation_001.ogg"),
 	&"error": preload("res://shared/audio/ui/error_004.ogg"),
 }
+## Light sounds get their own player, so a tick or a blip never cuts off a press.
+const LIGHT_UI_SOUNDS: Array[StringName] = [&"navigate", &"tick"]
 const POOL_SIZE: int = 8
 const SETTINGS_SECTION: String = "audio"
 
@@ -28,6 +33,7 @@ var settings_path: String = "user://settings.cfg"
 var _pool: Array[AudioStreamPlayer3D] = []
 var _pool_next: int = 0
 var _ui: AudioStreamPlayer
+var _ui_light: AudioStreamPlayer
 var _music: Array[AudioStreamPlayer] = []
 var _music_active: int = 0
 var _music_tween: Tween
@@ -38,6 +44,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS  # UI clicks and music keep going while paused
 	_ui = _player(&"UI")
 	_ui.max_polyphony = 4
+	_ui_light = _player(&"UI")
+	_ui_light.max_polyphony = 6
 	for i in 2:
 		_music.append(_player(&"Music"))
 	for i in POOL_SIZE:
@@ -94,13 +102,17 @@ func load_volumes() -> void:
 
 # ---------------------------------------------------------------- one-shots
 
-func play_ui(id: StringName) -> void:
+## Plays an interface sound; pitch lets a slider's ticks rise with its value.
+func play_ui(id: StringName, pitch: float = 1.0) -> void:
 	var stream: AudioStream = UI_SOUNDS.get(id)
 	if stream == null:
 		push_warning("AudioManager: unknown UI sound '%s'" % id)
 		return
-	_ui.stream = stream
-	_ui.play()
+	var p: AudioStreamPlayer = _ui_light if id in LIGHT_UI_SOUNDS else _ui
+	if p.stream != stream:
+		p.stream = stream
+	p.pitch_scale = pitch
+	p.play()
 
 
 ## Plays a one-shot at a world position (reuses a pooled player). A "pitch_scale" metadata

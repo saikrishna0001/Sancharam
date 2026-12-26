@@ -1,25 +1,34 @@
 class_name PauseMenu
 extends CanvasLayer
-## Pause menu (Esc / Start), styled after docs/new_references/ui/menu_style_reference.png.
-## Main page: resume, save, load, settings, quit. Settings page: master volume (every
-## sound), music, window mode, render scale and vsync as left/right selectors. Pauses the
-## game tree and frees the mouse while open; settings are saved when leaving the page.
+## Pause menu (Esc / Start), styled after docs/new_references/ui/menu_style_reference.png:
+## centred over a blurred, lightly shaded view of the game.
+## Pages: main (resume, save, load, settings, quit in red), settings (master volume and
+## music with sliders, screen, render scale with a slider, vsync) and a quit confirmation.
+## Saving closes the menu and shows a "SAVED GAME" tab at the top of the screen.
+## Sounds: a soft blip when focus moves, a press sound on buttons, dial ticks on sliders.
 
 const VOLUME_STEPS: int = 10  ## 0%, 10% ... 100%
 const SCALE_STEPS: Array[float] = [0.5, 0.6, 0.7, 0.75, 0.8, 0.9, 1.0]
+const BLUR_FADE: float = 0.2
 
 @onready var _root: Control = %Root
+@onready var _blur: ColorRect = %Blur
 @onready var _header: MenuHeader = %Header
 @onready var _main_page: Control = %MainPage
 @onready var _settings_page: Control = %SettingsPage
+@onready var _quit_page: Control = %QuitPage
 @onready var _status: Label = %Status
 @onready var _resume: Button = %Resume
 @onready var _load: Button = %Load
 @onready var _master: MenuSelector = %Master
 @onready var _music: MenuSelector = %Music
-@onready var _window: MenuSelector = %Window
+@onready var _screen: MenuSelector = %Screen
 @onready var _scale: MenuSelector = %RenderScale
 @onready var _vsync: MenuSelector = %VSync
+@onready var _toast: MenuToast = %Toast
+
+var _quiet_focus: bool = false  ## true while the menu moves focus itself (no blip)
+var _blur_tween: Tween
 
 
 func _ready() -> void:
@@ -27,11 +36,14 @@ func _ready() -> void:
 	%Save.pressed.connect(_on_save)
 	%Load.pressed.connect(_on_load)
 	%Settings.pressed.connect(_show_settings)
-	%Quit.pressed.connect(_on_quit)
+	%Quit.pressed.connect(_show_quit)
 	%Back.pressed.connect(_on_back)
+	%GoBack.pressed.connect(_on_back)
+	%YesQuit.pressed.connect(_on_quit)
 	_header.back_pressed.connect(_go_back)
-	for b: Button in [%Resume, %Save, %Load, %Settings, %Quit, %Back]:
-		b.focus_entered.connect(AudioManager.play_ui.bind(&"select"))
+	for c: Control in [%Resume, %Save, %Load, %Settings, %Quit, %Back, %GoBack, %YesQuit,
+			_master, _music, _screen, _scale, _vsync]:
+		c.focus_entered.connect(_on_focus_moved)
 	_setup_selectors()
 	SaveSystem.failed.connect(_on_save_failed)
 
@@ -44,13 +56,13 @@ func open() -> void:
 	if is_open():
 		return
 	_root.visible = true
-	_show_main()
+	_show_page(_main_page, "PAUSED", _resume)
 	_load.disabled = not SaveSystem.has_save()
 	_status.text = SaveSystem.last_error.to_upper()
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	AudioManager.play_ui(&"click")
-	_resume.grab_focus.call_deferred()
+	_fade_blur(1.0)
+	AudioManager.play_ui(&"open")
 
 
 func close() -> void:
@@ -59,8 +71,9 @@ func close() -> void:
 	if _settings_page.visible:
 		_save_settings()
 	_root.visible = false
+	_blur.material.set(&"shader_parameter/amount", 0.0)
 	get_tree().paused = false
-	AudioManager.play_ui(&"back")
+	AudioManager.play_ui(&"close")
 	if not GameSettings.is_automated_run():
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -77,43 +90,69 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## Back one step: settings to the main page, the main page closes the menu.
+## Back one step: settings or quit page to the main page; the main page closes the menu.
 func _go_back() -> void:
-	if _settings_page.visible:
+	if _settings_page.visible or _quit_page.visible:
 		_on_back()
 	else:
 		close()
 
 
+func _show_page(page: Control, title: String, focus: Control) -> void:
+	_header.title = title
+	for p: Control in [_main_page, _settings_page, _quit_page]:
+		p.visible = p == page
+	_quiet_focus = true
+	focus.grab_focus.call_deferred()
+	(func() -> void: _quiet_focus = false).call_deferred()
+
+
+func _on_focus_moved() -> void:
+	if not _quiet_focus:
+		AudioManager.play_ui(&"navigate")
+
+
+func _fade_blur(to: float) -> void:
+	if _blur_tween:
+		_blur_tween.kill()
+	_blur.material.set(&"shader_parameter/amount", 0.0)
+	_blur_tween = create_tween()
+	_blur_tween.tween_property(_blur.material, ^"shader_parameter/amount", to, BLUR_FADE)
+
+
 # ---------------------------------------------------------------- main page
 
-func _show_main() -> void:
-	_header.title = "PAUSED"
-	_main_page.visible = true
-	_settings_page.visible = false
-
-
 func _on_save() -> void:
+	close()
 	if SaveSystem.save_game() == OK:
-		_status.text = "GAME SAVED AT %s" % Time.get_time_string_from_system().left(5)
-		_load.disabled = false
+		_toast.show_message("SAVED GAME")
 		AudioManager.play_ui(&"confirm")
 
 
 func _on_load() -> void:
-	AudioManager.play_ui(&"click")
+	AudioManager.play_ui(&"press")
 	var err: Error = await SaveSystem.load_game()
 	if err == OK and is_inside_tree():
 		close()
 
 
 func _on_save_failed(message: String) -> void:
-	if is_inside_tree():
+	if not is_inside_tree():
+		return
+	AudioManager.play_ui(&"error")
+	if is_open():
 		_status.text = message.to_upper()
-		AudioManager.play_ui(&"error")
+	else:
+		_toast.show_message("SAVE FAILED", 2.5)
+
+
+func _show_quit() -> void:
+	AudioManager.play_ui(&"press")
+	_show_page(_quit_page, "QUIT GAME", %GoBack)
 
 
 func _on_quit() -> void:
+	AudioManager.play_ui(&"press")
 	_save_settings()
 	get_tree().quit()
 
@@ -121,19 +160,17 @@ func _on_quit() -> void:
 # ---------------------------------------------------------------- settings page
 
 func _show_settings() -> void:
-	AudioManager.play_ui(&"click")
+	AudioManager.play_ui(&"press")
 	_sync_selectors()
-	_header.title = "SETTINGS"
-	_main_page.visible = false
-	_settings_page.visible = true
-	_master.grab_focus.call_deferred()
+	_show_page(_settings_page, "SETTINGS", _master)
 
 
 func _on_back() -> void:
-	_save_settings()
-	_show_main()
+	var from: Control = %Settings if _settings_page.visible else %Quit
+	if _settings_page.visible:
+		_save_settings()
 	AudioManager.play_ui(&"back")
-	%Settings.grab_focus.call_deferred()
+	_show_page(_main_page, "PAUSED", from)
 
 
 func _save_settings() -> void:
@@ -147,38 +184,40 @@ func _setup_selectors() -> void:
 		percents.append("%d%%" % (i * 100 / VOLUME_STEPS))
 	_master.options = percents
 	_music.options = percents
-	_window.options = PackedStringArray(["WINDOWED", "FULLSCREEN"])
+	_screen.options = PackedStringArray(["WINDOWED", "FULL SCREEN"])
 	var scales := PackedStringArray()
 	for s: float in SCALE_STEPS:
 		scales.append("%d%%" % roundi(s * 100.0))
 	_scale.options = scales
 	_vsync.options = PackedStringArray(["OFF", "ON"])
 
-	_master.changed.connect(func(i: int) -> void: _set_volume(&"Master", i))
-	_music.changed.connect(func(i: int) -> void: _set_volume(&"Music", i))
-	_window.changed.connect(func(i: int) -> void:
-		GameSettings.set_window_mode(i as GameSettings.WindowMode)
-		AudioManager.play_ui(&"toggle"))
+	_master.changed.connect(func(i: int) -> void:
+		AudioManager.set_volume(&"Master", float(i) / VOLUME_STEPS)
+		_tick(_master))
+	_music.changed.connect(func(i: int) -> void:
+		AudioManager.set_volume(&"Music", float(i) / VOLUME_STEPS)
+		_tick(_music))
 	_scale.changed.connect(func(i: int) -> void:
 		GameSettings.set_resolution_scale(SCALE_STEPS[i])
-		AudioManager.play_ui(&"toggle"))
+		_tick(_scale))
+	_screen.changed.connect(func(i: int) -> void:
+		GameSettings.set_window_mode(i as GameSettings.WindowMode)
+		AudioManager.play_ui(&"switch"))
 	_vsync.changed.connect(func(i: int) -> void:
 		GameSettings.set_vsync(i == 1)
-		AudioManager.play_ui(&"toggle"))
-	for s: MenuSelector in [_master, _music, _window, _scale, _vsync]:
-		s.focus_entered.connect(AudioManager.play_ui.bind(&"select"))
+		AudioManager.play_ui(&"switch"))
 
 
-func _set_volume(bus: StringName, step_index: int) -> void:
-	AudioManager.set_volume(bus, float(step_index) / VOLUME_STEPS)
-	AudioManager.play_ui(&"toggle")
+## A dial tick whose pitch rises with the slider's value.
+func _tick(selector: MenuSelector) -> void:
+	AudioManager.play_ui(&"tick", lerpf(0.85, 1.3, selector.ratio()))
 
 
 ## Shows the live values (they may have changed since the page was last open).
 func _sync_selectors() -> void:
 	_master.index = roundi(AudioManager.get_volume(&"Master") * VOLUME_STEPS)
 	_music.index = roundi(AudioManager.get_volume(&"Music") * VOLUME_STEPS)
-	_window.index = int(GameSettings.window_mode)
+	_screen.index = int(GameSettings.window_mode)
 	var best: int = 0
 	for i in SCALE_STEPS.size():
 		if absf(SCALE_STEPS[i] - GameSettings.resolution_scale) < absf(SCALE_STEPS[best] - GameSettings.resolution_scale):

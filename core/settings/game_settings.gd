@@ -1,16 +1,18 @@
 extends Node
 ## Autoload "GameSettings": display settings saved in user://settings.cfg, section [video]
 ## (AudioManager keeps the [audio] section of the same file). Applied at start.
-## Automated runs (--resolution, --disable-vsync, bench, shots, walk tests) keep their own
-## window and vsync, so a saved fullscreen never changes a test.
+## Automated runs (headless, bench, shots, walk tests, or `-- --automated` for scripted
+## checks) keep their own window and vsync, so a saved fullscreen never changes a test.
+## (Godot removes engine flags such as --resolution from the arguments a game can read, so
+## they cannot be used to detect a test run.)
 
 signal changed
 
 enum WindowMode { WINDOWED, FULLSCREEN }
 
 const SECTION: String = "video"
-const AUTOMATED_ARGS: Array[String] = ["--resolution", "--disable-vsync", "--headless"]
-const AUTOMATED_USER_ARGS: Array[String] = ["--shot", "--bench", "--walk-test", "--climb-test", "--max-fps"]
+const AUTOMATED_USER_ARGS: Array[String] = ["--shot", "--bench", "--walk-test", "--climb-test",
+	"--max-fps", "--automated"]
 
 ## Where settings are saved; tests point this at a scratch file.
 var settings_path: String = "user://settings.cfg"
@@ -76,10 +78,6 @@ func apply() -> void:
 static func is_automated_run() -> bool:
 	if DisplayServer.get_name() == "headless":
 		return true
-	for a: String in OS.get_cmdline_args():
-		for flag: String in AUTOMATED_ARGS:
-			if a.begins_with(flag):
-				return true
 	for a: String in OS.get_cmdline_user_args():
 		for flag: String in AUTOMATED_USER_ARGS:
 			if a.begins_with(flag):

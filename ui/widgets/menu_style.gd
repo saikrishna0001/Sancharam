@@ -28,6 +28,24 @@ static func chevron(ci: CanvasItem, rect: Rect2, dir: int, color: Color, width: 
 	ci.draw_polyline(PackedVector2Array([a, tip, b]), color, width, true)
 
 
+## The black hexagon title tab with white text, centred at `center`.
+static func title_tab(ci: CanvasItem, center: Vector2, title: String, font_size: int) -> void:
+	var font: Font = ci.get_theme_default_font()
+	var text_w: float = font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	var tab_h: float = 52.0
+	var x0: float = center.x - text_w * 0.5 - 32.0
+	var x1: float = center.x + text_w * 0.5 + 32.0
+	var y: float = center.y
+	var slant: float = 16.0
+	ci.draw_colored_polygon(PackedVector2Array([
+		Vector2(x0, y), Vector2(x0 + slant, y - tab_h * 0.5), Vector2(x1 - slant, y - tab_h * 0.5),
+		Vector2(x1, y), Vector2(x1 - slant, y + tab_h * 0.5), Vector2(x0 + slant, y + tab_h * 0.5)]), INK)
+	var ascent: float = font.get_ascent(font_size)
+	var descent: float = font.get_descent(font_size)
+	ci.draw_string(font, Vector2(center.x - text_w * 0.5, y + (ascent - descent) * 0.5), title,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, WHITE)
+
+
 ## Double square frame: a soft outer ring and a solid inner ring (or filled when active).
 static func framed_square(ci: CanvasItem, rect: Rect2, active: bool) -> void:
 	ci.draw_rect(rect, WHITE if active else WHITE_SOFT, false, 3.0)
