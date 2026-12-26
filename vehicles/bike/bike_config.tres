@@ -1,0 +1,55 @@
+[gd_resource type="Resource" script_class="VehicleConfig" format=3]
+
+[ext_resource type="Script" path="res://vehicles/core/vehicle_config.gd" id="1_v1dwd"]
+
+[sub_resource type="Curve" id="Curve_7k5sa"]
+_data = [Vector2(0, 0), 0.0, 4.0, 1, 1, Vector2(0.25, 1), 4.0, -0.3733333, 1, 1, Vector2(1, 0.72), -0.3733333, 0.0, 1, 1]
+point_count = 3
+
+[sub_resource type="Curve" id="Curve_atrkb"]
+_data = [Vector2(0, 1), 0.0, -3.3333333, 1, 1, Vector2(0.15, 0.5), -3.3333333, -1.0285715, 1, 1, Vector2(0.5, 0.14), -1.0285715, -0.16, 1, 1, Vector2(1, 0.06), -0.16, 0.0, 1, 1]
+point_count = 4
+
+[sub_resource type="Curve" id="Curve_53vka"]
+_data = [Vector2(0, 0.45), 0.0, 1.1333333, 1, 1, Vector2(0.15, 0.62), 1.1333333, 0.95, 1, 1, Vector2(0.55, 1), 0.95, -0.40000004, 1, 1, Vector2(1, 0.82), -0.40000004, 0.0, 1, 1]
+point_count = 4
+
+[resource]
+script = ExtResource("1_v1dwd")
+mass = 285.0
+center_of_mass = Vector3(0, 0.62, 0.02)
+max_speed_kmh = 160.0
+drag_coefficient = 0.36
+downforce_coefficient = 0.0
+anti_roll = 0.0
+inertia = Vector3(110, 95, 40)
+rest_length = 0.22
+max_compression = 0.16
+spring_frequency = 1.9
+damping_ratio_bump = 0.4
+damping_ratio_rebound = 0.6
+bump_stop_stiffness = 40000.0
+wheel_radius = 0.32
+lateral_curve = SubResource("Curve_7k5sa")
+rolling_resistance = 0.015
+handbrake_rear_grip = 0.6
+torque_curve = SubResource("Curve_53vka")
+max_torque = 70.0
+idle_rpm = 1300.0
+redline_rpm = 10500.0
+engine_braking = 0.18
+gear_ratios = PackedFloat32Array(2.8, 2, 1.6, 1.33, 1.14, 1)
+reverse_ratio = 2.8
+max_reverse_kmh = 5.0
+final_drive = 7.5
+shift_up_rpm = 9800.0
+shift_down_rpm = 5000.0
+drivetrain_efficiency = 0.9
+brake_force = 2600.0
+handbrake_force = 1400.0
+max_steer_deg = 32.0
+steer_curve = SubResource("Curve_atrkb")
+steer_speed_deg = 160.0
+steer_grip_limit = 0.95
+yaw_assist = 3.0
+wheelie_max_deg = 8.0

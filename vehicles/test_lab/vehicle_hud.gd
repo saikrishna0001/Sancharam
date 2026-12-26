@@ -34,13 +34,13 @@ func _ready() -> void:
 	_speed.offset_bottom = -64
 	_speed.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_info.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	_info.offset_left = -360
+	_info.offset_left = -560
 	_info.offset_top = -64
 	_info.offset_right = -36
 	_info.offset_bottom = -28
 	_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_help.position = Vector2(24, 20)
-	_help.text = "W/S  THROTTLE / BRAKE (HOLD S TO REVERSE)   A/D  STEER   SPACE  HANDBRAKE\nR  RESET   F4  DEBUG   ESC  MENU"
+	_help.text = "W/S  THROTTLE / BRAKE (HOLD S TO REVERSE)   A/D  STEER   SPACE  HANDBRAKE\nR  RESET   V  SWITCH VEHICLE   F4  DEBUG   ESC  MENU"
 
 
 func _process(delta: float) -> void:
@@ -53,3 +53,6 @@ func _process(delta: float) -> void:
 	var surface: StringName = vehicle.wheels[0].surface if not vehicle.wheels.is_empty() else &""
 	_speed.text = "%d KM/H" % roundi(vehicle.speed_kmh())
 	_info.text = "GEAR %s   %d RPM   %s" % [gear, roundi(vehicle.rpm / 50.0) * 50, String(surface).to_upper()]
+	var bike := vehicle as Motorbike
+	if bike:
+		_info.text = "LEAN %d   " % roundi(rad_to_deg(bike.visual_lean)) + _info.text

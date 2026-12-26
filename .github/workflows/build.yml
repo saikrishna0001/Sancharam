@@ -68,8 +68,10 @@ jobs:
           echo "::error title=Import diagnostics::$(sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g' diag.txt)"
       - name: Unit tests
         run: godot --headless --path . -s tests/run_tests.gd
-      - name: Vehicle drive harness
-        run: godot --headless --path . --fixed-fps 60 res://vehicles/test_lab/vehicle_lab.tscn -- --drive-test
+      - name: Vehicle drive harness (bike, pickup)
+        run: |
+          godot --headless --path . --fixed-fps 60 res://vehicles/test_lab/vehicle_lab.tscn -- --vehicle=bike --drive-test
+          godot --headless --path . --fixed-fps 60 res://vehicles/test_lab/vehicle_lab.tscn -- --vehicle=pickup --drive-test
       - name: Check lowercase file names (Linux/PCK are case-sensitive)
         run: |
           bad=$(git ls-files | grep -v -E '^[^/]*\.md$|^\.github/|^\.vscode/|^docs/|^addons/' | grep -E '[A-Z]' || true)

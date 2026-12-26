@@ -12,6 +12,7 @@ extends Resource
 @export var drag_coefficient: float = 0.42  ## N per (m/s)^2
 @export var downforce_coefficient: float = 0.6  ## N per (m/s)^2
 @export var anti_roll: float = 12000.0  ## N per unit of compression difference on an axle
+@export var inertia: Vector3 = Vector3.ZERO  ## kg m^2 about pitch, yaw, roll; zero = from the colliders
 
 @export_group("Suspension")
 @export var rest_length: float = 0.35  ## m of travel below the wheel mount
@@ -47,9 +48,28 @@ extends Resource
 @export_group("Brakes and steering")
 @export var brake_force: float = 9000.0  ## N per braked wheel at full brake
 @export var handbrake_force: float = 6000.0  ## N per rear wheel
+@export_range(0.3, 1.0) var abs_limit: float = 0.8  ## share of a tyre's grip the brakes may use
 @export var max_steer_deg: float = 34.0
 @export var steer_curve: Curve  ## x: speed / max speed, y: share of max steer
 @export var steer_speed_deg: float = 140.0  ## degrees per second the wheels can turn
+## Caps the steering angle to what turns at this many g at the current speed (0 = off).
+@export var steer_grip_limit: float = 0.0
+## Pulls the yaw rate towards the one the steering asks for, per second (0 = off).
+@export var yaw_assist: float = 0.0
+
+@export_group("Bike")
+@export var lean_max_deg: float = 45.0  ## full lean shown (physical + visual)
+@export_range(0.0, 1.0) var physical_lean_share: float = 0.5  ## of the lean the body really rolls
+@export var balance_frequency: float = 2.2  ## Hz of the roll controller
+@export_range(0.1, 2.0) var balance_damping: float = 0.9
+@export var balance_max_error_deg: float = 35.0  ## caps the righting torque (gentle tip-over recovery)
+@export var lean_rate: float = 5.0  ## how fast the lean target follows the turn
+@export var wheelie_max_deg: float = 16.0  ## nose-up limit relative to the ground
+@export var stoppie_max_deg: float = 10.0  ## nose-down limit relative to the ground
+@export var pitch_limit_frequency: float = 3.0  ## Hz of the spring that holds those limits
+@export var air_pitch_frequency: float = 1.2  ## Hz of the in-air pitch assist (towards the flight path)
+@export var kickstand_lean_deg: float = 9.0  ## visual lean to the left when parked
+@export_range(0.0, 1.0) var rear_brake_share: float = 0.5  ## rear brake strength vs the front
 
 
 ## Default curves when a config has none (keeps scripts usable without tuning files).

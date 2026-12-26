@@ -30,6 +30,7 @@ func _init() -> void:
 	_action("vehicle_handbrake", 0.5, [_key(KEY_SPACE), _button(JOY_BUTTON_B)])
 	_action("vehicle_reset", 0.5, [_key(KEY_R), _button(JOY_BUTTON_Y)])
 	_action("toggle_vehicle_debug", 0.5, [_key(KEY_F4)])
+	_action("lab_switch_vehicle", 0.5, [_key(KEY_V), _button(JOY_BUTTON_BACK)])
 	ProjectSettings.set_setting("layer_names/3d_physics/layer_1", "world")
 	ProjectSettings.set_setting("layer_names/3d_physics/layer_2", "player")
 	ProjectSettings.set_setting("layer_names/3d_physics/layer_3", "vehicles")

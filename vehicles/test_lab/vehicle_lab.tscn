@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://vehicles/test_lab/vehicle_hud.gd" id="6_hud"]
 [ext_resource type="Script" path="res://vehicles/core/vehicle_debug_draw.gd" id="7_dbg"]
 [ext_resource type="PackedScene" path="res://ui/pause_menu/pause_menu.tscn" id="8_pause"]
+[ext_resource type="PackedScene" path="res://vehicles/bike/bike.tscn" id="9_bike"]
 
 [node name="VehicleLab" type="Node3D"]
 script = ExtResource("1_lab")
@@ -29,6 +30,11 @@ directional_shadow_max_distance = 220.0
 script = ExtResource("3_build")
 
 [node name="Pickup" parent="." instance=ExtResource("4_pickup")]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
+player_controlled = true
+
+[node name="Motorbike" parent="." instance=ExtResource("9_bike")]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
 player_controlled = true

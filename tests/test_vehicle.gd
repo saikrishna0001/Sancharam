@@ -137,3 +137,30 @@ class _FakeCar:
 
 	func speed_kmh() -> float:
 		return kmh
+
+
+func test_bike_scene_is_a_two_wheeled_motorbike() -> void:
+	var bike: Node = (load("res://vehicles/bike/bike.tscn") as PackedScene).instantiate()
+	check(bike.get_script() == preload("res://vehicles/core/motorbike.gd"), "bike uses the Motorbike script")
+	var wheels: Array[Node] = []
+	for child: Node in bike.get_children():
+		if child.get_script() == preload("res://vehicles/core/vehicle_wheel.gd"):
+			wheels.append(child)
+	check_eq(wheels.size(), 2, "two wheels")
+	for w: Node in wheels:
+		check_eq(w.side, 0, "%s sits on the centre line" % w.name)
+		check_near(w.position.x, 0.0, 0.001, "%s centred" % w.name)
+	check(wheels[0].steer != wheels[1].steer, "one steered wheel")
+	check(wheels[0].drive != wheels[1].drive, "one driven wheel")
+	check(bike.has_node("Body/Steer"), "forks and bars turn with the front wheel")
+	bike.free()
+
+
+func test_bike_config_balance_values_are_sane() -> void:
+	var c: Resource = load("res://vehicles/bike/bike_config.tres")
+	check(c.inertia.z > 0.0, "roll inertia set (the balance controller scales with it)")
+	check(c.anti_roll == 0.0, "no anti-roll bar on a bike")
+	check(c.physical_lean_share > 0.0 and c.physical_lean_share < 1.0, "lean split between body and visual")
+	check(c.wheelie_max_deg < 15.0 and c.stoppie_max_deg < 15.0, "wheelies and stoppies stay small")
+	check(c.yaw_assist > 0.0 and c.steer_grip_limit > 0.0, "stability aids on")
+	check(c.max_reverse_kmh <= 6.0, "bikes only shuffle backwards")

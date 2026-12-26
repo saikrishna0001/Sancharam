@@ -9,7 +9,7 @@ extends Node3D
 ##   x = 40     slopes of 5, 15 and 30 degrees with landings
 ##   x = -40    bump strip and washboard
 ##   x = -60    kerbs
-##   x = 80     jump ramp and landing ramp
+##   x = 80     tabletop jump: 12 degree kicker, 12 m table, 8 degree ramp down
 ##   x = -100   slalom cones (markers, no collision)
 ##   x = 150    grip zones: mud, sand, ice
 ##   (-180, 160) open pad with a painted figure-eight; (-170, -260) banked turn
@@ -28,6 +28,7 @@ const SPAWNS: Dictionary = {
 	&"surfaces": Vector3(150, 0, 0),
 	&"figure_eight": Vector3(-180, 0, 190),
 	&"reverse": Vector3(-130, 0, 60),
+	&"tip_over": Vector3(-20, 0, 40),
 }
 
 
@@ -97,11 +98,13 @@ func _jump() -> void:
 	var run: float = rise / tan(deg_to_rad(deg))
 	var length: float = sqrt(run * run + rise * rise)
 	_block(Vector3(7, 0.4, length), Vector3(80, rise * 0.5 - 0.2, -50.0 - run * 0.5), deg_to_rad(deg), 0.0, "wood_pole", &"wood")
-	# Landing ramp 14 m further on, sloping down.
+	# Tabletop: a 12 m flat table straight after the lip (short jumps land on it, never
+	# against a wall), then a ramp down at 8 degrees.
+	var table: float = 12.0
 	var land_run: float = rise / tan(deg_to_rad(8.0))
 	var land_len: float = sqrt(land_run * land_run + rise * rise)
-	_block(Vector3(9, rise, 6), Vector3(80, rise * 0.5, -50.0 - run - 14.0 - 3.0), 0.0, 0.0, "wood_pole", &"wood")
-	_block(Vector3(9, 0.4, land_len), Vector3(80, rise * 0.5 - 0.2, -50.0 - run - 20.0 - land_run * 0.5),
+	_block(Vector3(7, rise, table), Vector3(80, rise * 0.5, -50.0 - run - table * 0.5), 0.0, 0.0, "wood_pole", &"wood")
+	_block(Vector3(7, 0.4, land_len), Vector3(80, rise * 0.5 - 0.2, -50.0 - run - table - land_run * 0.5),
 			-deg_to_rad(8.0), 0.0, "wood_pole", &"wood")
 
 
