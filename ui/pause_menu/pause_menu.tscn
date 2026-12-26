@@ -1,0 +1,218 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/pause_menu/pause_menu.gd" id="1_menu"]
+[ext_resource type="Theme" path="res://ui/theme/sancharam_theme.tres" id="2_theme"]
+[ext_resource type="Script" path="res://ui/widgets/menu_header.gd" id="3_header"]
+[ext_resource type="Script" path="res://ui/widgets/framed_button.gd" id="4_button"]
+[ext_resource type="Script" path="res://ui/widgets/menu_selector.gd" id="5_selector"]
+[ext_resource type="Script" path="res://ui/widgets/menu_line.gd" id="6_line"]
+[ext_resource type="Shader" path="res://shared/shaders/ui_blur.gdshader" id="7_blur"]
+[ext_resource type="Script" path="res://ui/widgets/menu_toast.gd" id="8_toast"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_blur"]
+shader = ExtResource("7_blur")
+shader_parameter/amount = 1.0
+shader_parameter/blur_lod = 3.2
+shader_parameter/radius = 0.012
+shader_parameter/shade = Color(0.03, 0.04, 0.07, 0.3)
+
+[node name="PauseMenu" type="CanvasLayer"]
+process_mode = 3
+layer = 10
+script = ExtResource("1_menu")
+
+[node name="Root" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+
+[node name="Blur" type="ColorRect" parent="Root"]
+unique_name_in_owner = true
+material = SubResource("ShaderMaterial_blur")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Center" type="CenterContainer" parent="Root"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Column" type="VBoxContainer" parent="Root/Center"]
+custom_minimum_size = Vector2(600, 0)
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Header" type="Control" parent="Root/Center/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("3_header")
+
+[node name="MainPage" type="VBoxContainer" parent="Root/Center/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Resume" type="Button" parent="Root/Center/Column/MainPage"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "RESUME"
+script = ExtResource("4_button")
+
+[node name="Save" type="Button" parent="Root/Center/Column/MainPage"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "SAVE GAME"
+script = ExtResource("4_button")
+
+[node name="Load" type="Button" parent="Root/Center/Column/MainPage"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "LOAD GAME"
+script = ExtResource("4_button")
+
+[node name="Settings" type="Button" parent="Root/Center/Column/MainPage"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "SETTINGS"
+script = ExtResource("4_button")
+
+[node name="Quit" type="Button" parent="Root/Center/Column/MainPage"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "QUIT TO DESKTOP"
+script = ExtResource("4_button")
+fill = Color(0.82, 0.16, 0.12, 0.95)
+
+[node name="Status" type="Label" parent="Root/Center/Column/MainPage"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 30)
+layout_mode = 2
+theme_type_variation = &"HintLabel"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="SettingsPage" type="VBoxContainer" parent="Root/Center/Column"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Master" type="Control" parent="Root/Center/Column/SettingsPage"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 98)
+layout_mode = 2
+script = ExtResource("5_selector")
+caption = "MASTER VOLUME"
+show_bar = true
+
+[node name="Line1" type="Control" parent="Root/Center/Column/SettingsPage"]
+layout_mode = 2
+script = ExtResource("6_line")
+
+[node name="Music" type="Control" parent="Root/Center/Column/SettingsPage"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 98)
+layout_mode = 2
+script = ExtResource("5_selector")
+caption = "MUSIC"
+show_bar = true
+
+[node name="Line2" type="Control" parent="Root/Center/Column/SettingsPage"]
+layout_mode = 2
+script = ExtResource("6_line")
+
+[node name="Screen" type="Control" parent="Root/Center/Column/SettingsPage"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("5_selector")
+caption = "SCREEN"
+
+[node name="Line3" type="Control" parent="Root/Center/Column/SettingsPage"]
+layout_mode = 2
+script = ExtResource("6_line")
+
+[node name="RenderScale" type="Control" parent="Root/Center/Column/SettingsPage"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 98)
+layout_mode = 2
+script = ExtResource("5_selector")
+caption = "RENDER SCALE"
+show_bar = true
+
+[node name="Line4" type="Control" parent="Root/Center/Column/SettingsPage"]
+layout_mode = 2
+script = ExtResource("6_line")
+
+[node name="VSync" type="Control" parent="Root/Center/Column/SettingsPage"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("5_selector")
+caption = "VSYNC"
+
+[node name="Gap" type="Control" parent="Root/Center/Column/SettingsPage"]
+custom_minimum_size = Vector2(0, 10)
+layout_mode = 2
+
+[node name="Back" type="Button" parent="Root/Center/Column/SettingsPage"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "BACK"
+script = ExtResource("4_button")
+
+[node name="QuitPage" type="VBoxContainer" parent="Root/Center/Column"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="Question" type="Label" parent="Root/Center/Column/QuitPage"]
+custom_minimum_size = Vector2(0, 70)
+layout_mode = 2
+theme_override_font_sizes/font_size = 30
+text = "DO YOU WANT TO QUIT TO DESKTOP?"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Buttons" type="HBoxContainer" parent="Root/Center/Column/QuitPage"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="GoBack" type="Button" parent="Root/Center/Column/QuitPage/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "GO BACK"
+script = ExtResource("4_button")
+
+[node name="YesQuit" type="Button" parent="Root/Center/Column/QuitPage/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "YES, QUIT"
+script = ExtResource("4_button")
+fill = Color(0.82, 0.16, 0.12, 0.95)
+
+[node name="Toast" type="Control" parent="."]
+unique_name_in_owner = true
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -280.0
+offset_top = 36.0
+offset_right = 280.0
+offset_bottom = 100.0
+grow_horizontal = 2
+theme = ExtResource("2_theme")
+script = ExtResource("8_toast")

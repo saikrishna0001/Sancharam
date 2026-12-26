@@ -64,6 +64,7 @@ Order follows the roadmap. Budgets per asset class: `docs/BUDGETS.md`. Export: g
 | Asset | Reference | Variants | Status |
 | --- | --- | --- | --- |
 | Player character (rigged, walk/run/idle) | Master PDF p.46, `new_references/people` | 1 body, 3 outfits | v1 done: `player/character/traveller.glb` (848 tris max): box head with built face, blocky hair, lofted limbs; field jacket / white shirt / hoodie; backpack; 3 skin and 3 hair colours; idle, walk, run, fall |
+| Menus (pause, settings) | `new_references/ui/menu_style_reference.png` (your image, 2026-12-26) | 1 style | v2: blue gradient over the left of the screen, thin white lines with square end dots, black back circle and hexagon title tab, square framed arrow selectors (focused one filled white), double-framed main button with corner brackets, squared pixel font (Kenney High Square, CC0). Layout and text are ours |
 | Deciduous tree | Nature 4 Seasons | 3 shapes x summer/autumn | v2 done: `tree_round_a/b/c`, `tree_autumn_a` (282 tris): tall forked trunk, open canopy of 12 leaf clusters |
 | Pine | Nature 4 Seasons | 3 heights, snow variant | v2 done: `pine_a/b/c` (12.5-21 m), `pine_snow_a` (245 tris): bare lower trunk, 12 tiers of drooping branch fans; `pine_young_a` (169) |
 | Bushes, grass clumps, flowers | Nature 4 Seasons | 4 | v2 done: `bush_a/b` (60 tris), `fern_a` (28), `flowers_red/white/yellow` (42) |

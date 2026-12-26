@@ -20,11 +20,15 @@ config/icon="res://icon.svg"
 [autoload]
 
 DebugOverlay="*res://core/debug_overlay/debug_overlay.gd"
+AudioManager="*res://core/audio/audio_manager.gd"
+GameSettings="*res://core/settings/game_settings.gd"
+SaveSystem="*res://core/save/save_system.gd"
 
 [display]
 
 window/size/viewport_width=1280
 window/size/viewport_height=720
+window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 
 [editor_plugins]

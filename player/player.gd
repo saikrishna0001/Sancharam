@@ -54,11 +54,37 @@ var _last_vertical_speed: float = 0.0
 
 func _ready() -> void:
 	add_to_group(&"player")
+	add_to_group(&"persist")
 	_animator.foot_planted.connect(_on_foot_planted)
 	# The body never rotates: its spawn yaw becomes the model's facing (the camera child has
 	# already read it in its own _ready). Facing is then set in world terms on the model.
 	_model.rotation.y = rotation.y
 	rotation = Vector3.ZERO
+
+
+## Saved by SaveSystem: where the player stands, which way they face, the camera view.
+func save_state() -> Dictionary:
+	var p: Vector3 = global_position
+	return {
+		"position": [snappedf(p.x, 0.001), snappedf(p.y, 0.001), snappedf(p.z, 0.001)],
+		"facing": snappedf(_model.rotation.y, 0.0001),
+		"camera_yaw": snappedf(_camera.yaw, 0.0001),
+		"camera_pitch": snappedf(_camera.pitch, 0.0001),
+		"camera_distance": snappedf(_camera.distance, 0.01),
+	}
+
+
+func load_state(data: Dictionary) -> void:
+	var pos: Array = data.get("position", [])
+	if pos.size() == 3:
+		global_position = Vector3(float(pos[0]), float(pos[1]), float(pos[2]))
+	velocity = Vector3.ZERO
+	_model.rotation.y = float(data.get("facing", _model.rotation.y))
+	_camera.distance = float(data.get("camera_distance", _camera.distance))
+	_camera.set_view(rad_to_deg(float(data.get("camera_yaw", _camera.yaw))),
+			rad_to_deg(float(data.get("camera_pitch", _camera.pitch))))
+	_camera.snap_to_target()
+	_set_state(State.IDLE)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -182,12 +208,12 @@ func _on_foot_planted(_side: int) -> void:
 	if not is_on_floor():
 		return
 	var strength: float = clampf(Vector2(velocity.x, velocity.z).length() / run_speed, 0.0, 1.0)
-	footstep.emit(_floor_surface(), strength)
+	footstep.emit(floor_surface(), strength)
 
 
 ## Surface under the player: the floor collider's "surface" metadata, else default_surface.
 ## A short ray down; runs only on footsteps, never per frame.
-func _floor_surface() -> StringName:
+func floor_surface() -> StringName:
 	var from: Vector3 = global_position + up_direction * 0.3
 	var query := PhysicsRayQueryParameters3D.create(from, from - up_direction * 0.8, collision_mask, [get_rid()])
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)

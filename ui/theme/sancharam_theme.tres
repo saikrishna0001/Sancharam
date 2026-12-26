@@ -1,0 +1,30 @@
+[gd_resource type="Theme" format=3]
+
+[ext_resource type="FontFile" path="res://shared/fonts/kenney_high_square/kenney_high_square.ttf" id="1_x2ty3"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_nnbiv"]
+
+[sub_resource type="FontVariation" id="FontVariation_bjquh"]
+base_font = ExtResource("1_x2ty3")
+spacing_glyph = 2
+
+[resource]
+default_font = SubResource("FontVariation_bjquh")
+default_font_size = 26
+Button/colors/font_color = Color(1, 1, 1, 1)
+Button/colors/font_disabled_color = Color(1, 1, 1, 0.35)
+Button/colors/font_focus_color = Color(1, 1, 1, 1)
+Button/colors/font_hover_color = Color(1, 1, 1, 1)
+Button/colors/font_hover_pressed_color = Color(1, 1, 1, 1)
+Button/colors/font_pressed_color = Color(1, 1, 1, 1)
+Button/font_sizes/font_size = 38
+Button/styles/disabled = SubResource("StyleBoxEmpty_nnbiv")
+Button/styles/focus = SubResource("StyleBoxEmpty_nnbiv")
+Button/styles/hover = SubResource("StyleBoxEmpty_nnbiv")
+Button/styles/hover_pressed = SubResource("StyleBoxEmpty_nnbiv")
+Button/styles/normal = SubResource("StyleBoxEmpty_nnbiv")
+Button/styles/pressed = SubResource("StyleBoxEmpty_nnbiv")
+HintLabel/base_type = &"Label"
+HintLabel/colors/font_color = Color(1, 1, 1, 0.72)
+HintLabel/font_sizes/font_size = 22
+Label/colors/font_color = Color(1, 1, 1, 1)
