@@ -4,7 +4,7 @@ extends CanvasLayer
 ## centred over a blurred, lightly shaded view of the game.
 ## Pages: main (resume, save, load, settings, quit in red), settings (master volume and
 ## music with sliders, screen, render scale with a slider, vsync) and a quit confirmation.
-## Saving closes the menu and shows a "SAVED GAME" tab at the top of the screen.
+## Saving closes the menu and shows a "GAME SAVED" tab at the top of the screen.
 ## Sounds: a soft blip when focus moves, a press sound on buttons, dial ticks on sliders.
 
 const VOLUME_STEPS: int = 10  ## 0%, 10% ... 100%
@@ -125,7 +125,7 @@ func _fade_blur(to: float) -> void:
 func _on_save() -> void:
 	close()
 	if SaveSystem.save_game() == OK:
-		_toast.show_message("SAVED GAME")
+		_toast.show_message("GAME SAVED")
 		AudioManager.play_ui(&"confirm")
 
 

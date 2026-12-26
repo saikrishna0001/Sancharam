@@ -2,9 +2,9 @@
 class_name MenuToast
 extends Control
 ## A short message in the menu heading style (black hexagon tab on a white line with square
-## end dots), shown near the top of the screen and faded out: e.g. "SAVED GAME".
+## end dots), shown near the top of the screen and faded out: e.g. "GAME SAVED".
 
-@export var text: String = "SAVED GAME":
+@export var text: String = "GAME SAVED":
 	set(v):
 		text = v
 		queue_redraw()

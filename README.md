@@ -33,7 +33,7 @@ Main scene (`scenes/main/main.tscn`, the 1 km valley, runs with F5), the earlier
 | E | X | Interact (placeholder pose for now) |
 | Mouse | Right stick | Orbit camera |
 | Mouse wheel | D-pad up / down | Zoom camera |
-| Esc | Start | Pause menu over the blurred game: resume, save (closes the menu, shows SAVED GAME), load, settings (master volume, music, screen, render scale, vsync), quit (asks first). Up/down picks a row, left/right or the sliders change it; B / Esc goes back |
+| Esc | Start | Pause menu over the blurred game: resume, save (closes the menu, shows GAME SAVED), load, settings (master volume, music, screen, render scale, vsync), quit (asks first). Up/down picks a row, left/right or the sliders change it; B / Esc goes back |
 | T | D-pad right | Next time of day (dawn, noon, golden hour, night; valley only) |
 | F3 | | Debug overlay (shows the clock) |
 | F12 | | Save screenshot to `user://screenshots/` |

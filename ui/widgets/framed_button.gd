@@ -3,9 +3,15 @@ class_name FramedButton
 extends Button
 ## A wide menu button: a double thin frame, and thick corner brackets plus a light fill
 ## when focused or hovered (the reference's CONTINUE button). `accent` colours the frame,
-## brackets and text (red for quitting).
+## brackets and text; `fill` gives the button a solid background (red for quitting, with
+## white text so it reads clearly over the blurred game).
 
 const BRACKET: float = 18.0
+
+@export var fill: Color = Color(0, 0, 0, 0):
+	set(v):
+		fill = v
+		_apply_fill()
 
 @export var accent: Color = Color(1, 1, 1):
 	set(v):
@@ -30,12 +36,36 @@ func _ready() -> void:
 			grab_focus())
 
 
+## The fill is a background stylebox (drawn under the text), inset to the inner frame.
+func _apply_fill() -> void:
+	for state: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed", &"focus", &"disabled"]:
+		remove_theme_stylebox_override(state)
+	flat = fill.a <= 0.0  # a flat button skips its background
+	if fill.a > 0.0:
+		var base := _fill_box(fill)
+		var lit := _fill_box(fill.lightened(0.14))
+		add_theme_stylebox_override(&"normal", base)
+		add_theme_stylebox_override(&"disabled", base)
+		add_theme_stylebox_override(&"hover", lit)
+		add_theme_stylebox_override(&"pressed", lit)
+		add_theme_stylebox_override(&"hover_pressed", lit)
+		add_theme_stylebox_override(&"focus", StyleBoxEmpty.new())
+	queue_redraw()
+
+
+func _fill_box(color: Color) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = color
+	box.set_expand_margin_all(-10.0)  # inside the double frame
+	return box
+
+
 func _draw() -> void:
 	var active: bool = (has_focus() or is_hovered()) and not disabled
 	var outer := Rect2(Vector2(4, 4), size - Vector2(8, 8))
 	var inner: Rect2 = outer.grow(-6.0)
 	var dim: float = 0.4 if disabled else 1.0
-	if active:
+	if active and fill.a <= 0.0:
 		draw_rect(inner, Color(accent, 0.16), true)
 	draw_rect(outer, Color(accent, 0.45 * dim), false, 2.0)
 	draw_rect(inner, Color(accent, (0.95 if active else 0.75) * dim), false, 2.0)
