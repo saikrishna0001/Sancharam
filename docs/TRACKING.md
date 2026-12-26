@@ -55,6 +55,7 @@ Newest first. One row per test run. "Evidence" points at a screenshot, log or CI
 
 | Date | Build (commit / branch) | Platform | Test | Result | Numbers | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-26 | `e9cc9de` | GitHub Actions | Smoke job (import, tests, name check) | pass | 20 tests | |
 | 2026-12-26 | wp/1.4-day-night | macOS editor 1080p, vsync off | Valley `--bench=20`: noon at the spawn; night at the farm; clock running from 17:30 | pass | noon 74.6 FPS, 13.4 ms, 1,173 draw calls; farm at night 74.9 FPS, 1,301 draw calls (lamps, one shadowed spot); clock running 69.9 FPS (sky radiance + sun updates about 1 ms); 526 MiB | `docs/images/time_of_day_v1.jpg` |
 | 2026-12-26 | wp/1.4-day-night | macOS | Regression: unit tests, arena / valley / valley-at-night walk tests, street light collision | pass | 20/20 (6 new: sun path, no light jumps while visible, preset holds, smooth blends every 0.01 h, wrap-around night); arena 29.3 m; valley 27.1 m; night 27.1 m; bot stops 0.4 m before the street-light post, the lane beside it is clear | `docs/images/time_of_day_v1_night_street.png` |
 | 2026-12-26 | `17ab74c` follow-up | Play test (you) | Character rig in game | pass | you are satisfied with the rig | |
