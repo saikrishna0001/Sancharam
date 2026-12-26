@@ -12,6 +12,16 @@
 [ext_resource type="Material" path="res://shared/materials/pal_lamp_glass.tres" id="10_lamp"]
 [ext_resource type="Material" path="res://shared/materials/pal_window_glow.tres" id="11_window"]
 [ext_resource type="Script" path="res://world/atmosphere/time_of_day_preset.gd" id="12_preset"]
+[ext_resource type="Script" path="res://world/atmosphere/soundscape.gd" id="20_sound"]
+[ext_resource type="AudioStream" path="res://world/atmosphere/audio/wind_loop.ogg" id="21_wind"]
+[ext_resource type="AudioStream" path="res://world/atmosphere/audio/crickets_loop.ogg" id="22_crickets"]
+[ext_resource type="AudioStream" path="res://world/atmosphere/audio/birds/bird_01.ogg" id="23_b1"]
+[ext_resource type="AudioStream" path="res://world/atmosphere/audio/birds/bird_02.ogg" id="24_b2"]
+[ext_resource type="AudioStream" path="res://world/atmosphere/audio/birds/bird_03.ogg" id="25_b3"]
+[ext_resource type="AudioStream" path="res://world/atmosphere/audio/birds/bird_04.ogg" id="26_b4"]
+[ext_resource type="AudioStream" path="res://world/atmosphere/audio/birds/bird_05.ogg" id="27_b5"]
+[ext_resource type="AudioStream" path="res://world/atmosphere/audio/birds/bird_06.ogg" id="28_b6"]
+[ext_resource type="AudioStream" path="res://shared/audio/music/valley_calm_loop.ogg" id="29_music"]
 
 [node name="Main" type="Node3D"]
 script = ExtResource("1_play")
@@ -44,3 +54,10 @@ lamp_night_energy = PackedFloat32Array(5, 2.4)
 [node name="Player" parent="." instance=ExtResource("4_player")]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 65.9, 0, 70)
+
+[node name="Soundscape" type="Node" parent="."]
+script = ExtResource("20_sound")
+wind = ExtResource("21_wind")
+crickets = ExtResource("22_crickets")
+birds = Array[AudioStream]([ExtResource("23_b1"), ExtResource("24_b2"), ExtResource("25_b3"), ExtResource("26_b4"), ExtResource("27_b5"), ExtResource("28_b6")])
+music = ExtResource("29_music")

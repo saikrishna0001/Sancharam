@@ -182,12 +182,12 @@ func _on_foot_planted(_side: int) -> void:
 	if not is_on_floor():
 		return
 	var strength: float = clampf(Vector2(velocity.x, velocity.z).length() / run_speed, 0.0, 1.0)
-	footstep.emit(_floor_surface(), strength)
+	footstep.emit(floor_surface(), strength)
 
 
 ## Surface under the player: the floor collider's "surface" metadata, else default_surface.
 ## A short ray down; runs only on footsteps, never per frame.
-func _floor_surface() -> StringName:
+func floor_surface() -> StringName:
 	var from: Vector3 = global_position + up_direction * 0.3
 	var query := PhysicsRayQueryParameters3D.create(from, from - up_direction * 0.8, collision_mask, [get_rid()])
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)

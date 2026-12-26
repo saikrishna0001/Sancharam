@@ -77,6 +77,7 @@ Times of day (WP1.4) are presets over these values (`world/atmosphere/presets/`)
 - Motion: gentle wind sway, dust and splash particles, subtle speed FOV, optional light motion blur later (off by default).
 - UI: clean, rounded, readable, high contrast; minimal HUD.
 - Audio: warm and calm; layered engine loops; one ambience bed per biome.
+- Audio mix (WP1.5, D-30): buses Master, Music, SFX, Ambience, UI with defaults 100 / 55 / 100 / 85 / 70 %. Valley soundscape: a gusty wind bed all day (quieter at night), birds calling 12-40 m around the player by day, crickets at night; both follow the lamp level, so they cross over at dusk and dawn. Footsteps change with the ground (grass, dirt, gravel, rock, concrete, wood, metal), louder when running; a soft thump on landing. Music is quiet and slow: one calm 64 s loop for now (placeholder until real music).
 
 ## 7. Technical conventions
 

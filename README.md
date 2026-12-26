@@ -42,6 +42,8 @@ Look-dev scene (`scenes/look_dev/look_dev.tscn`, F6 when open): left-drag orbits
 
 Command-line checks (after `--`): `--walk-test`, `--climb-test --spawn=<x>,<z>`, `--bench=<s>`, `--shot=<png>`, `--max-fps=<n>`; unit tests: `$GODOT --headless --path . -s tests/run_tests.gd`. Input actions are defined in `tools/setup_input.gd`.
 
+Sound: footsteps follow the ground, wind and birds by day, crickets at night, and a quiet music loop. Volumes are saved in `user://settings.cfg` (sliders arrive with the settings menu). Rebuild sounds: `Blender -b --factory-startup --python source_art/audio/build_ambience.py`, then `$GODOT --headless --path . -s tools/build_audio_sets.gd`.
+
 How to run builds and give feedback: [docs/PLAYTEST.md](docs/PLAYTEST.md).
 
 ## Project layout
