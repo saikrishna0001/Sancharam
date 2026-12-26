@@ -3,8 +3,8 @@ extends Node3D
 ## Third-person orbit camera. Lives under the Player but is top-level and follows the
 ## player's interpolated transform in _process, so it stays smooth at any refresh rate with
 ## physics interpolation on. Mouse (captured) or right stick to orbit, wheel or D-pad to zoom.
-## A SpringArm3D pulls the camera in front of walls. `pause` releases the mouse; click to
-## capture it again.
+## A SpringArm3D pulls the camera in front of walls. The pause menu releases the mouse;
+## click to capture it again.
 
 @export var target_height: float = 1.5
 @export var distance: float = 4.5
@@ -68,8 +68,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		zoom(-zoom_step)
 	elif event.is_action_pressed("camera_zoom_out"):
 		zoom(zoom_step)
-	elif event.is_action_pressed("pause"):
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
 func _process(delta: float) -> void:

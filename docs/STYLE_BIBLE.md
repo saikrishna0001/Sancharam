@@ -76,6 +76,7 @@ Times of day (WP1.4) are presets over these values (`world/atmosphere/presets/`)
 
 - Motion: gentle wind sway, dust and splash particles, subtle speed FOV, optional light motion blur later (off by default).
 - UI: clean, rounded, readable, high contrast; minimal HUD.
+- UI theme (`ui/theme/sancharam_theme.tres`, built by `tools/build_ui_theme.gd`): Nunito (OFL) 22 px at weight 650, buttons 800, titles 900 at 40 px; cream panels `#FBF6EB` with radius 22 and a soft shadow; white buttons radius 16 with a warm hover `#FFEDCC`; barn-red focus ring `#CC4D33` for gamepad and keyboard; sliders meadow green `#6B9E61` on a sand track with a round red-rimmed grabber.
 - Audio: warm and calm; layered engine loops; one ambience bed per biome.
 - Audio mix (WP1.5, D-30): buses Master, Music, SFX, Ambience, UI with defaults 100 / 55 / 100 / 85 / 70 %. Valley soundscape: a gusty wind bed all day (quieter at night), birds calling 12-40 m around the player by day, crickets at night; both follow the lamp level, so they cross over at dusk and dawn. Footsteps change with the ground (grass, dirt, gravel, rock, concrete, wood, metal), louder when running; a soft thump on landing. Music is quiet and slow: one calm 64 s loop for now (placeholder until real music).
 

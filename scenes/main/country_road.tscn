@@ -16,6 +16,7 @@
 [ext_resource type="AudioStream" path="res://world/atmosphere/audio/birds/bird_05.ogg" id="27_b5"]
 [ext_resource type="AudioStream" path="res://world/atmosphere/audio/birds/bird_06.ogg" id="28_b6"]
 [ext_resource type="AudioStream" path="res://shared/audio/music/valley_calm_loop.ogg" id="29_music"]
+[ext_resource type="PackedScene" path="res://ui/pause_menu/pause_menu.tscn" id="30_pause"]
 
 [node name="Main" type="Node3D"]
 script = ExtResource("1_play")
@@ -53,3 +54,5 @@ wind = ExtResource("21_wind")
 crickets = ExtResource("22_crickets")
 birds = Array[AudioStream]([ExtResource("23_b1"), ExtResource("24_b2"), ExtResource("25_b3"), ExtResource("26_b4"), ExtResource("27_b5"), ExtResource("28_b6")])
 music = ExtResource("29_music")
+
+[node name="PauseMenu" parent="." instance=ExtResource("30_pause")]

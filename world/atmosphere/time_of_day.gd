@@ -48,6 +48,7 @@ var _sun_dir := Vector3.ZERO
 
 func _ready() -> void:
 	add_to_group(&"time_of_day")
+	add_to_group(&"persist")
 	rebuild_keys()
 	if environment and environment.environment:
 		# Own copies, so look-dev scenes sharing env_day.tres keep their noon look.
@@ -60,6 +61,19 @@ func _ready() -> void:
 			_sky_mat = sky.sky_material as ShaderMaterial
 			_env.sky = sky
 		environment.environment = _env
+	_apply(true)
+
+
+## Saved by SaveSystem: the clock and whether it runs.
+func save_state() -> Dictionary:
+	return {"hours": snappedf(time_hours, 0.001), "running": running}
+
+
+func load_state(data: Dictionary) -> void:
+	if _tween:
+		_tween.kill()
+	running = bool(data.get("running", running))
+	time_hours = float(data.get("hours", time_hours))
 	_apply(true)
 
 

@@ -33,7 +33,7 @@ Main scene (`scenes/main/main.tscn`, the 1 km valley, runs with F5), the earlier
 | E | X | Interact (placeholder pose for now) |
 | Mouse | Right stick | Orbit camera |
 | Mouse wheel | D-pad up / down | Zoom camera |
-| Esc | Start | Release the mouse (click the window to capture it again) |
+| Esc | Start | Pause menu: resume, save, load, settings (volumes, window, render scale, vsync), quit. B / Esc goes back |
 | T | D-pad right | Next time of day (dawn, noon, golden hour, night; valley only) |
 | F3 | | Debug overlay (shows the clock) |
 | F12 | | Save screenshot to `user://screenshots/` |
@@ -41,6 +41,8 @@ Main scene (`scenes/main/main.tscn`, the 1 km valley, runs with F5), the earlier
 Look-dev scene (`scenes/look_dev/look_dev.tscn`, F6 when open): left-drag orbits, wheel zooms.
 
 Command-line checks (after `--`): `--walk-test`, `--climb-test --spawn=<x>,<z>`, `--bench=<s>`, `--shot=<png>`, `--max-fps=<n>`; unit tests: `$GODOT --headless --path . -s tests/run_tests.gd`. Input actions are defined in `tools/setup_input.gd`.
+
+Saves: `user://saves/slot_0.json` (with a `.bak` of the previous save); settings: `user://settings.cfg`. On macOS `user://` is `~/Library/Application Support/Godot/app_userdata/Sancharam/`.
 
 Sound: footsteps follow the ground, wind and birds by day, crickets at night, and a quiet music loop. Volumes are saved in `user://settings.cfg` (sliders arrive with the settings menu). Rebuild sounds: `Blender -b --factory-startup --python source_art/audio/build_ambience.py`, then `$GODOT --headless --path . -s tools/build_audio_sets.gd`.
 

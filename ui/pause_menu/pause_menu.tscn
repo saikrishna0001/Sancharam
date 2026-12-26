@@ -1,0 +1,96 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/pause_menu/pause_menu.gd" id="1_menu"]
+[ext_resource type="Theme" path="res://ui/theme/sancharam_theme.tres" id="2_theme"]
+
+[node name="PauseMenu" type="CanvasLayer"]
+process_mode = 3
+layer = 10
+script = ExtResource("1_menu")
+
+[node name="Root" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+
+[node name="Dim" type="ColorRect" parent="Root"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.07, 0.09, 0.13, 0.42)
+
+[node name="Center" type="CenterContainer" parent="Root"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MainPanel" type="PanelContainer" parent="Root/Center"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(440, 0)
+
+[node name="VBox" type="VBoxContainer" parent="Root/Center/MainPanel"]
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="Root/Center/MainPanel/VBox"]
+theme_type_variation = &"HeaderLarge"
+text = "Paused"
+horizontal_alignment = 1
+
+[node name="Resume" type="Button" parent="Root/Center/MainPanel/VBox"]
+unique_name_in_owner = true
+text = "Resume"
+
+[node name="Save" type="Button" parent="Root/Center/MainPanel/VBox"]
+unique_name_in_owner = true
+text = "Save game"
+
+[node name="Load" type="Button" parent="Root/Center/MainPanel/VBox"]
+unique_name_in_owner = true
+text = "Load game"
+
+[node name="Settings" type="Button" parent="Root/Center/MainPanel/VBox"]
+unique_name_in_owner = true
+text = "Settings"
+
+[node name="Quit" type="Button" parent="Root/Center/MainPanel/VBox"]
+unique_name_in_owner = true
+text = "Quit to desktop"
+
+[node name="Status" type="Label" parent="Root/Center/MainPanel/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 28)
+theme_type_variation = &"HintLabel"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="SettingsPanel" type="PanelContainer" parent="Root/Center"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(620, 0)
+
+[node name="VBox" type="VBoxContainer" parent="Root/Center/SettingsPanel"]
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="Root/Center/SettingsPanel/VBox"]
+theme_type_variation = &"HeaderLarge"
+text = "Settings"
+horizontal_alignment = 1
+
+[node name="Grid" type="GridContainer" parent="Root/Center/SettingsPanel/VBox"]
+unique_name_in_owner = true
+theme_override_constants/h_separation = 18
+theme_override_constants/v_separation = 14
+columns = 3
+
+[node name="Back" type="Button" parent="Root/Center/SettingsPanel/VBox"]
+unique_name_in_owner = true
+text = "Back"
