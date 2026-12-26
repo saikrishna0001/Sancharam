@@ -2,6 +2,19 @@
 
 [ext_resource type="Script" path="res://ui/pause_menu/pause_menu.gd" id="1_menu"]
 [ext_resource type="Theme" path="res://ui/theme/sancharam_theme.tres" id="2_theme"]
+[ext_resource type="Script" path="res://ui/widgets/menu_header.gd" id="3_header"]
+[ext_resource type="Script" path="res://ui/widgets/framed_button.gd" id="4_button"]
+[ext_resource type="Script" path="res://ui/widgets/menu_selector.gd" id="5_selector"]
+[ext_resource type="Script" path="res://ui/widgets/menu_line.gd" id="6_line"]
+
+[sub_resource type="Gradient" id="Gradient_backdrop"]
+offsets = PackedFloat32Array(0, 0.42, 0.66, 1)
+colors = PackedColorArray(0.1, 0.24, 0.6, 0.93, 0.2, 0.42, 0.8, 0.8, 0.62, 0.76, 0.95, 0.3, 0.62, 0.76, 0.95, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture_backdrop"]
+gradient = SubResource("Gradient_backdrop")
+width = 512
+height = 8
 
 [node name="PauseMenu" type="CanvasLayer"]
 process_mode = 3
@@ -18,79 +31,132 @@ grow_horizontal = 2
 grow_vertical = 2
 theme = ExtResource("2_theme")
 
-[node name="Dim" type="ColorRect" parent="Root"]
+[node name="Backdrop" type="TextureRect" parent="Root"]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.07, 0.09, 0.13, 0.42)
+mouse_filter = 2
+texture = SubResource("GradientTexture_backdrop")
+expand_mode = 1
 
-[node name="Center" type="CenterContainer" parent="Root"]
-anchors_preset = 15
-anchor_right = 1.0
+[node name="Column" type="VBoxContainer" parent="Root"]
+anchors_preset = 9
 anchor_bottom = 1.0
-grow_horizontal = 2
+offset_left = 48.0
+offset_top = 24.0
+offset_right = 588.0
+offset_bottom = -24.0
 grow_vertical = 2
+theme_override_constants/separation = 10
 
-[node name="MainPanel" type="PanelContainer" parent="Root/Center"]
+[node name="Header" type="Control" parent="Root/Column"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(440, 0)
+layout_mode = 2
+script = ExtResource("3_header")
 
-[node name="VBox" type="VBoxContainer" parent="Root/Center/MainPanel"]
-theme_override_constants/separation = 14
-
-[node name="Title" type="Label" parent="Root/Center/MainPanel/VBox"]
-theme_type_variation = &"HeaderLarge"
-text = "Paused"
-horizontal_alignment = 1
-
-[node name="Resume" type="Button" parent="Root/Center/MainPanel/VBox"]
+[node name="MainPage" type="VBoxContainer" parent="Root/Column"]
 unique_name_in_owner = true
-text = "Resume"
+layout_mode = 2
+theme_override_constants/separation = 12
 
-[node name="Save" type="Button" parent="Root/Center/MainPanel/VBox"]
+[node name="Resume" type="Button" parent="Root/Column/MainPage"]
 unique_name_in_owner = true
-text = "Save game"
+layout_mode = 2
+text = "RESUME"
+script = ExtResource("4_button")
 
-[node name="Load" type="Button" parent="Root/Center/MainPanel/VBox"]
+[node name="Save" type="Button" parent="Root/Column/MainPage"]
 unique_name_in_owner = true
-text = "Load game"
+layout_mode = 2
+text = "SAVE GAME"
+script = ExtResource("4_button")
 
-[node name="Settings" type="Button" parent="Root/Center/MainPanel/VBox"]
+[node name="Load" type="Button" parent="Root/Column/MainPage"]
 unique_name_in_owner = true
-text = "Settings"
+layout_mode = 2
+text = "LOAD GAME"
+script = ExtResource("4_button")
 
-[node name="Quit" type="Button" parent="Root/Center/MainPanel/VBox"]
+[node name="Settings" type="Button" parent="Root/Column/MainPage"]
 unique_name_in_owner = true
-text = "Quit to desktop"
+layout_mode = 2
+text = "SETTINGS"
+script = ExtResource("4_button")
 
-[node name="Status" type="Label" parent="Root/Center/MainPanel/VBox"]
+[node name="Quit" type="Button" parent="Root/Column/MainPage"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+text = "QUIT TO DESKTOP"
+script = ExtResource("4_button")
+
+[node name="Status" type="Label" parent="Root/Column/MainPage"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 30)
+layout_mode = 2
 theme_type_variation = &"HintLabel"
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="SettingsPanel" type="PanelContainer" parent="Root/Center"]
+[node name="SettingsPage" type="VBoxContainer" parent="Root/Column"]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(620, 0)
+layout_mode = 2
+theme_override_constants/separation = 2
 
-[node name="VBox" type="VBoxContainer" parent="Root/Center/SettingsPanel"]
-theme_override_constants/separation = 16
-
-[node name="Title" type="Label" parent="Root/Center/SettingsPanel/VBox"]
-theme_type_variation = &"HeaderLarge"
-text = "Settings"
-horizontal_alignment = 1
-
-[node name="Grid" type="GridContainer" parent="Root/Center/SettingsPanel/VBox"]
+[node name="Master" type="Control" parent="Root/Column/SettingsPage"]
 unique_name_in_owner = true
-theme_override_constants/h_separation = 18
-theme_override_constants/v_separation = 14
-columns = 3
+layout_mode = 2
+script = ExtResource("5_selector")
+caption = "MASTER VOLUME"
 
-[node name="Back" type="Button" parent="Root/Center/SettingsPanel/VBox"]
+[node name="Line1" type="Control" parent="Root/Column/SettingsPage"]
+layout_mode = 2
+script = ExtResource("6_line")
+
+[node name="Music" type="Control" parent="Root/Column/SettingsPage"]
 unique_name_in_owner = true
-text = "Back"
+layout_mode = 2
+script = ExtResource("5_selector")
+caption = "MUSIC"
+
+[node name="Line2" type="Control" parent="Root/Column/SettingsPage"]
+layout_mode = 2
+script = ExtResource("6_line")
+
+[node name="Window" type="Control" parent="Root/Column/SettingsPage"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("5_selector")
+caption = "WINDOW"
+
+[node name="Line3" type="Control" parent="Root/Column/SettingsPage"]
+layout_mode = 2
+script = ExtResource("6_line")
+
+[node name="RenderScale" type="Control" parent="Root/Column/SettingsPage"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("5_selector")
+caption = "RENDER SCALE"
+
+[node name="Line4" type="Control" parent="Root/Column/SettingsPage"]
+layout_mode = 2
+script = ExtResource("6_line")
+
+[node name="VSync" type="Control" parent="Root/Column/SettingsPage"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("5_selector")
+caption = "VSYNC"
+
+[node name="Gap" type="Control" parent="Root/Column/SettingsPage"]
+custom_minimum_size = Vector2(0, 10)
+layout_mode = 2
+
+[node name="Back" type="Button" parent="Root/Column/SettingsPage"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "BACK"
+script = ExtResource("4_button")

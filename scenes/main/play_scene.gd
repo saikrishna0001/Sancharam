@@ -111,7 +111,7 @@ func _bench_and_quit(seconds: float) -> void:
 		last_usec = now
 		frames += 1
 	var elapsed: float = float(Time.get_ticks_usec() - start_usec) / 1e6
-	var size: Vector2i = get_viewport().get_visible_rect().size
+	var size: Vector2i = get_window().size  # real pixels (the UI stretches from 1280x720)
 	print("BENCH %dx%d frames=%d avg_fps=%.1f avg_ms=%.2f worst_ms=%.2f draw_calls=%d primitives=%d vram_mib=%.1f" % [
 		size.x, size.y, frames, frames / elapsed, elapsed * 1000.0 / frames, worst_ms,
 		int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),

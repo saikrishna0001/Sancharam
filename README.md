@@ -33,7 +33,7 @@ Main scene (`scenes/main/main.tscn`, the 1 km valley, runs with F5), the earlier
 | E | X | Interact (placeholder pose for now) |
 | Mouse | Right stick | Orbit camera |
 | Mouse wheel | D-pad up / down | Zoom camera |
-| Esc | Start | Pause menu: resume, save, load, settings (volumes, window, render scale, vsync), quit. B / Esc goes back |
+| Esc | Start | Pause menu: resume, save, load, settings (master volume, music, window, render scale, vsync), quit. Up/down picks a row, left/right changes it; B / Esc goes back |
 | T | D-pad right | Next time of day (dawn, noon, golden hour, night; valley only) |
 | F3 | | Debug overlay (shows the clock) |
 | F12 | | Save screenshot to `user://screenshots/` |
@@ -44,7 +44,7 @@ Command-line checks (after `--`): `--walk-test`, `--climb-test --spawn=<x>,<z>`,
 
 Saves: `user://saves/slot_0.json` (with a `.bak` of the previous save); settings: `user://settings.cfg`. On macOS `user://` is `~/Library/Application Support/Godot/app_userdata/Sancharam/`.
 
-Sound: footsteps follow the ground, wind and birds by day, crickets at night, and a quiet music loop. Volumes are saved in `user://settings.cfg` (sliders arrive with the settings menu). Rebuild sounds: `Blender -b --factory-startup --python source_art/audio/build_ambience.py`, then `$GODOT --headless --path . -s tools/build_audio_sets.gd`.
+Sound: footsteps follow the ground, wind and birds by day, crickets at night, and a quiet music loop. Volumes are saved in `user://settings.cfg` (Master and Music in the pause menu settings). Rebuild sounds: `Blender -b --factory-startup --python source_art/audio/build_ambience.py`, then `$GODOT --headless --path . -s tools/build_audio_sets.gd`.
 
 How to run builds and give feedback: [docs/PLAYTEST.md](docs/PLAYTEST.md).
 

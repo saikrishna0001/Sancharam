@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://m8ghenxlmnqd"
-path="res://.godot/imported/nunito_variable.ttf-4fe872f0a16c96ff53066413a2519492.fontdata"
+uid="uid://dfv3qtim5arip"
+path="res://.godot/imported/kenney_high_square.ttf-79a3e9d49eafa6145f66e084ce07fc99.fontdata"
 
 [deps]
 
-source_file="res://shared/fonts/nunito/nunito_variable.ttf"
-dest_files=["res://.godot/imported/nunito_variable.ttf-4fe872f0a16c96ff53066413a2519492.fontdata"]
+source_file="res://shared/fonts/kenney_high_square/kenney_high_square.ttf"
+dest_files=["res://.godot/imported/kenney_high_square.ttf-79a3e9d49eafa6145f66e084ce07fc99.fontdata"]
 
 [params]
 

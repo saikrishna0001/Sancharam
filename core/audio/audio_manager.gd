@@ -1,12 +1,15 @@
 extends Node
-## Autoload "AudioManager": bus volumes (saved to user://settings.cfg), UI sounds, a small
+## Autoload "AudioManager": volumes (saved to user://settings.cfg), UI sounds, a small
 ## pool of 3D one-shot players, music with crossfade and looping ambience layers.
 ## Sample playback only: no generators and no bus effects (P1-C).
 ## Buses (default_bus_layout.tres): Master, Music, SFX, Ambience, UI.
 
 const BUSES: Array[StringName] = [&"Master", &"Music", &"SFX", &"Ambience", &"UI"]
+## The two volumes players set: Master (every sound and the music) and Music. The other
+## buses keep the fixed mix levels in DEFAULT_VOLUMES (STYLE_BIBLE section 6).
+const PLAYER_VOLUMES: Array[StringName] = [&"Master", &"Music"]
 const DEFAULT_VOLUMES: Dictionary = {
-	&"Master": 1.0, &"Music": 0.55, &"SFX": 1.0, &"Ambience": 0.85, &"UI": 0.7,
+	&"Master": 1.0, &"Music": 0.6, &"SFX": 1.0, &"Ambience": 0.85, &"UI": 0.7,
 }
 const UI_SOUNDS: Dictionary = {
 	&"click": preload("res://shared/audio/ui/click_002.ogg"),
@@ -67,12 +70,15 @@ func get_volume(bus: StringName) -> float:
 	return AudioServer.get_bus_volume_linear(idx)
 
 
-## Writes the bus volumes into the settings file, keeping its other sections.
+## Writes the player volumes into the settings file, keeping its other sections.
 func save_volumes() -> Error:
 	var cfg := ConfigFile.new()
 	cfg.load(settings_path)  # missing file is fine
 	for bus: StringName in BUSES:
-		cfg.set_value(SETTINGS_SECTION, String(bus), snappedf(get_volume(bus), 0.001))
+		if bus in PLAYER_VOLUMES:
+			cfg.set_value(SETTINGS_SECTION, String(bus), snappedf(get_volume(bus), 0.001))
+		elif cfg.has_section_key(SETTINGS_SECTION, String(bus)):
+			cfg.erase_section_key(SETTINGS_SECTION, String(bus))  # from builds with 5 sliders
 	return cfg.save(settings_path)
 
 
@@ -80,7 +86,10 @@ func load_volumes() -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(settings_path)
 	for bus: StringName in BUSES:
-		set_volume(bus, float(cfg.get_value(SETTINGS_SECTION, String(bus), DEFAULT_VOLUMES[bus])))
+		var level: float = DEFAULT_VOLUMES[bus]
+		if bus in PLAYER_VOLUMES:
+			level = float(cfg.get_value(SETTINGS_SECTION, String(bus), level))
+		set_volume(bus, level)
 
 
 # ---------------------------------------------------------------- one-shots
