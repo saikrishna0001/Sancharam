@@ -171,13 +171,17 @@ func _night_lights(house: Transform3D, mailbox: Transform3D) -> void:
 	street.name = "StreetLamp"
 	street.spot_range = 20.0
 	street.spot_angle = 62.0
-	street.shadow_enabled = true
 	street.transform = post * Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0.0, 6.8, 2.0))
 	_lamp(street, 5.0)
 
 
+## Every lamp casts soft shadows like the sun (STYLE_BIBLE section 4): a light size for
+## contact-hardening penumbrae plus blur.
 func _lamp(light: Light3D, energy: float) -> void:
 	light.light_color = LAMP_COLOR
+	light.shadow_enabled = true
+	light.shadow_blur = 1.8
+	light.light_size = 0.25
 	light.light_energy = 0.0
 	light.visible = false
 	light.set_meta(&"base_energy", energy)

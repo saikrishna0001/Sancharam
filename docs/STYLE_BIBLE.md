@@ -44,7 +44,8 @@ New entries need a decision-log line.
 
 | Setting | Value |
 | --- | --- |
-| Sun | `#FFF0D9`, energy 1.3, angular distance 1.5, PSSM 4 splits, 220 m, blur 0.6 (crisp, readable shadows like the references); shadow map 4096 |
+| Sun | `#FFF0D9`, energy 1.3 (colour and energy follow the time of day), angular distance 1.0, PSSM 4 splits, blur 1.8, soft shadow filter Ultra (D-28): soft, rounded shadow edges that stay sharp where an object meets the ground; shadow map 4096 |
+| Lamps | every lamp casts soft shadows too: blur 1.8, light size 0.25, positional filter Ultra |
 | Sky | `sky_gradient.gdshader`: zenith `#5294D9`, horizon `#CCE2F0`, soft white clouds, sun disc. No TIME |
 | Ambient / reflections | from the sky, ambient energy 0.35 (keep shadows readable) |
 | Tonemap | ACES, exposure 0.85, white 6 |
