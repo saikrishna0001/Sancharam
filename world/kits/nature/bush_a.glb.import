@@ -46,6 +46,11 @@ _subresources={
 "use_external/enabled": true,
 "use_external/fallback_path": "res://shared/materials/pal_foliage_dark.tres",
 "use_external/path": "res://shared/materials/pal_foliage_dark.tres"
+},
+"pal_foliage_round": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://shared/materials/pal_foliage_round.tres",
+"use_external/path": "res://shared/materials/pal_foliage_round.tres"
 }
 }
 }

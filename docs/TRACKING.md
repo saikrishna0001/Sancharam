@@ -44,6 +44,7 @@ Status values: `todo`, `doing`, `done`, `blocked`, `dropped`.
 | 1.6 | Pause, settings, save/load (P1-D) | todo | | | |
 | 1.3a | Nature kit in Blender (trees, pines, rocks, bushes) | done (v1) | 2026-12-25 | `66fa9cd` | 14 models from `source_art/nature/build_nature_kit.py`, all within budget; used in the world with variants and fitted colliders |
 | 1.3b | Farm kit in Blender (house, barn, silo, fences, power poles) and farmstead in the valley | done (v1) | 2026-12-25 | wp/1.3b | 14 models from `source_art/farm/build_farm_kit.py` within budget; tiling surface textures with triplanar mapping; farmstead in the clearing with colliders (porch walkable up its steps), picket yard, paddock, hay, mailbox, a 23-pole power line along the path with a branch to the house |
+| 1.3c | Nature kit v2 from `docs/new_references/nature` | done (v2) | 2026-12-26 | wp/1.3c | Tall layered pines, forked broadleaf trees with cluster canopies, flat-topped light boulders, slab outcrops, airy bushes; new young pine, fern, three flower patches; valley scatter adds young pines, ferns and flowers. CI: export checkout falls back to the PR branch when a PR is merged before the job starts |
 | 1.7 | Character asset (X-1/X-2) | todo | | | |
 
 Phases 2-7: add a table like the one above when each phase starts (work packages in `docs/PLAN.md` section 7).
@@ -54,6 +55,10 @@ Newest first. One row per test run. "Evidence" points at a screenshot, log or CI
 
 | Date | Build (commit / branch) | Platform | Test | Result | Numbers | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-26 | wp/1.3c-nature-v2 | macOS editor 1080p, vsync off | Valley `--bench=20` at the spawn and in the forest | pass | spawn 75 FPS, 13.4 ms, 1,225 draw calls (was 982), 1.18 M prims; forest 87 FPS, 11.5 ms, 935 draw calls; 526 MiB. Draw calls now 82% of budget: watch this | `docs/images/nature_v2.png` |
+| 2026-12-26 | wp/1.3c-nature-v2 | macOS | Regression: unit tests, arena walk test, valley walk test, tree collision | pass | 14/14; arena 29.8 m; valley 27.2 m (unchanged); tree trunk stops the bot at 3.35 m | `build/nature_v2_valley_1.png` |
+| 2026-12-25 | `09eff8b` | GitHub Actions (PR #2) | Export jobs | **fail** | checkout exit 128: the PR was merged 31 s after opening, so `refs/pull/2/merge` was gone when the jobs started; not a build problem. Fixed in wp/1.3c (fallback to the PR branch) | run 51773054803 |
+| 2026-12-25 | `09eff8b` | GitHub Actions (push) | Smoke job | pass | import, unit tests, lowercase check | |
 | 2026-12-25 | wp/1.3b-farm-kit | macOS editor 1080p, vsync off | Valley `--bench=20` at the spawn and at the farm | pass | spawn 80 FPS, 12.6 ms, 982 draw calls, 1.07 M prims; farm 89 FPS, 11.3 ms, 1,000 draw calls, 1.08 M prims; 526 MiB | `build/farm_valley_1.png`, `docs/images/farm_v1.png` |
 | 2026-12-25 | wp/1.3b-farm-kit | macOS | Farm collision (bot walks into each) | pass | barn wall 4.64 m, house wall 5.45 m, picket fence 2.64 m, paddock fence 21.6 m run stopped at the rail, power pole 4.54 m; porch: through the gate and up the steps (+0.5 m) to the door, 7.99 m | |
 | 2026-12-25 | wp/1.3b-farm-kit | macOS | Regression: unit tests, arena walk test, valley walk test, tree collision | pass | 14/14; arena 29.9 m; valley 27.2 m (was 29.5: the bot now brushes the power pole 10 m ahead of the spawn; 29.6 m with farm colliders off); tree 3.31 m | |

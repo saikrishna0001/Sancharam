@@ -40,7 +40,15 @@ import_script/path=""
 materials/extract=0
 materials/extract_format=0
 materials/extract_path=""
-_subresources={ "materials": { "pal_hay": { "use_external/enabled": true, "use_external/path": "res://shared/materials/pal_hay.tres" } } }
+_subresources={
+"materials": {
+"pal_hay": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://shared/materials/pal_hay.tres",
+"use_external/path": "res://shared/materials/pal_hay.tres"
+}
+}
+}
 gltf/naming_version=2
 gltf/embedded_image_handling=1
 gltf/texture_map_mode=1

@@ -16,6 +16,9 @@ const KIT: String = "res://world/kits/nature/"
 @export var tree_count: int = 1600
 @export var rock_count: int = 900
 @export var bush_count: int = 1500
+@export var young_pine_count: int = 700
+@export var fern_count: int = 2500
+@export var flower_count: int = 4000
 @export var tree_cell_size: float = 256.0
 @export var small_cell_size: float = 128.0
 @export var tree_view_distance: float = 900.0
@@ -40,15 +43,23 @@ func rebuild() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = world_seed
 	var t0: int = Time.get_ticks_msec()
-	_place("Pines", ["pine_a", "pine_b", "pine_c"], pine_count, rng, _pine_weight, 0.85, 1.35, 1.5,
+	_place("Pines", ["pine_a", "pine_b", "pine_c"], pine_count, rng, _pine_weight, 0.8, 1.15, 1.5,
 		tree_cell_size, tree_view_distance, "trunk")
 	# Autumn trees are a rare accent (1 in 7).
 	_place("Trees", ["tree_round_a", "tree_round_b", "tree_round_c", "tree_round_a", "tree_round_b", "tree_round_c", "tree_autumn_a"], tree_count, rng,
-		_tree_weight, 0.85, 1.3, 2.0, tree_cell_size, tree_view_distance, "trunk")
-	_place("Rocks", ["rock_a", "rock_b", "rock_c", "rock_flat_a"], rock_count, rng, _rock_weight,
+		_tree_weight, 0.85, 1.15, 2.0, tree_cell_size, tree_view_distance, "trunk")
+	_place("Rocks", ["rock_a", "rock_b", "rock_c", "rock_flat_a", "rock_slab_a"], rock_count, rng, _rock_weight,
 		0.7, 1.7, 0.5, small_cell_size, small_view_distance * 1.5, "rock", true)
 	_place("Bushes", ["bush_a", "bush_b"], bush_count, rng, _bush_weight, 0.8, 1.4, 0.5,
 		small_cell_size, small_view_distance, "")
+	# v2 ground layer (docs/new_references/nature): young pines at forest edges, ferns under
+	# the trees, flower patches in the meadows.
+	_place("YoungPines", ["pine_young_a"], young_pine_count, rng, _bush_weight, 0.7, 1.3, 1.0,
+		small_cell_size, small_view_distance * 1.5, "")
+	_place("Ferns", ["fern_a"], fern_count, rng, _fern_weight, 0.8, 1.5, 0.3,
+		64.0, 110.0, "")
+	_place("Flowers", ["flowers_red", "flowers_white", "flowers_white", "flowers_yellow"], flower_count, rng,
+		_flower_weight, 0.8, 1.4, 0.2, 64.0, 90.0, "")
 	print("ValleyScatter: built in %d ms" % (Time.get_ticks_msec() - t0))
 
 
@@ -65,6 +76,15 @@ func _tree_weight(x: float, z: float, slope: float) -> float:
 
 func _rock_weight(x: float, z: float, slope: float) -> float:
 	return 0.08 + smoothstep(0.25, 0.7, slope) * 0.8 + ValleyLayout.rim_factor(x, z) * 0.3
+
+
+func _fern_weight(x: float, z: float, slope: float) -> float:
+	return smoothstep(0.2, 0.6, _layout.forest_density(x, z)) * (1.0 - smoothstep(0.5, 0.8, slope))
+
+
+func _flower_weight(x: float, z: float, slope: float) -> float:
+	var meadow: float = (1.0 - smoothstep(0.1, 0.35, _layout.forest_density(x, z))) * (1.0 - ValleyLayout.hill_factor(x, z) * 0.7)
+	return meadow * (1.0 - smoothstep(0.3, 0.6, slope)) * (1.0 - ValleyLayout.rim_factor(x, z))
 
 
 func _bush_weight(x: float, z: float, slope: float) -> float:
