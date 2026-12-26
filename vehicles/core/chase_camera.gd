@@ -3,6 +3,7 @@ extends Node3D
 ## Basic chase camera for vehicles (WP2.1; WP2.5 refines it). Sits behind and above the
 ## target's interpolated transform, follows its heading with a lag, and leans the view out
 ## a little with speed. Mouse or right stick orbits; it swings back behind after a pause.
+## The mouse is captured at start (click to capture it again after Esc).
 
 @export var target: Node3D
 @export var distance: float = 7.0
@@ -15,6 +16,7 @@ extends Node3D
 @export var fov_speed: float = 0.06  ## extra degrees per km/h
 @export var mouse_sensitivity: float = 0.15
 @export var recenter_delay: float = 1.5
+@export var capture_mouse_on_start: bool = true
 
 var input_enabled: bool = true
 
@@ -30,6 +32,8 @@ func _ready() -> void:
 	top_level = true
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	snap_to_target()
+	if capture_mouse_on_start and not GameSettings.is_automated_run():
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -40,6 +44,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		_orbit_yaw -= deg_to_rad(motion.relative.x * mouse_sensitivity)
 		_orbit_pitch = clampf(_orbit_pitch - deg_to_rad(motion.relative.y * mouse_sensitivity), -0.5, 0.6)
 		_since_orbit = 0.0
+		return
+	var button := event as InputEventMouseButton
+	if button and button.pressed and button.button_index == MOUSE_BUTTON_LEFT:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
 func snap_to_target() -> void:
