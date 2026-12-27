@@ -59,7 +59,7 @@ func rebuild() -> void:
 	_place("Ferns", ["fern_a"], fern_count, rng, _fern_weight, 0.8, 1.5, 0.3,
 		64.0, 110.0, "")
 	_place("Flowers", ["flowers_red", "flowers_white", "flowers_white", "flowers_yellow"], flower_count, rng,
-		_flower_weight, 0.8, 1.4, 0.2, 64.0, 90.0, "")
+		_flower_weight, 0.8, 1.4, 0.2, 64.0, 90.0, "", false, false)  # no shadows: 0.4 m plants in shadowless grass
 	print("ValleyScatter: built in %d ms" % (Time.get_ticks_msec() - t0))
 
 
@@ -94,7 +94,7 @@ func _bush_weight(x: float, z: float, slope: float) -> float:
 
 func _place(group_name: String, names: Array, count: int, rng: RandomNumberGenerator, weight: Callable,
 		min_scale: float, max_scale: float, clearance: float, cell_size: float, view_distance: float,
-		collider: String, align_to_ground: bool = false) -> void:
+		collider: String, align_to_ground: bool = false, shadows: bool = true) -> void:
 	var meshes: Array[Mesh] = []
 	var cache: Dictionary = {}
 	for n: String in names:
@@ -132,7 +132,8 @@ func _place(group_name: String, names: Array, count: int, rng: RandomNumberGener
 			sink = (0.15 + slope * 0.5) * s
 		var variant: int = rng.randi() % meshes.size()
 		var xf := Transform3D(xb, Vector3(x, y - sink, z))
-		var key := Vector3i(floori(x / cell_size), floori(z / cell_size), variant)
+		# Names repeated as weights share one mesh: group them together, not one MultiMesh each.
+		var key := Vector3i(floori(x / cell_size), floori(z / cell_size), meshes.find(meshes[variant]))
 		if not cells.has(key):
 			cells[key] = [] as Array[Transform3D]
 		(cells[key] as Array[Transform3D]).append(xf)
@@ -151,6 +152,8 @@ func _place(group_name: String, names: Array, count: int, rng: RandomNumberGener
 		var mmi := MultiMeshInstance3D.new()
 		mmi.name = "%s_%d_%d_%d" % [group_name, key.x, key.y, key.z]
 		mmi.multimesh = mm
+		if not shadows:
+			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mmi.visibility_range_end = view_distance
 		mmi.visibility_range_end_margin = view_distance * 0.1
 		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
