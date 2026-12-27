@@ -79,6 +79,7 @@ Newest first. One row per test run. "Evidence" points at a screenshot, log or CI
 
 | Date | Build (commit / branch) | Platform | Test | Result | Numbers | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-27 | `95ebe6d` | GitHub Actions | Smoke job incl. drive harness for bike and pickup | pass | | |
 | 2026-12-27 | wp/2.5-views (posture) | macOS | Ride test with elbow bend, arm stretch and a lowered-bars check; unit tests; bench | pass | bike: hands on target, elbows 46 deg, stretch 0.0 cm, lean +12 deg; bars 15 cm lower and 10 cm further: lean +55 deg, elbows 46 deg, hands on target; pickup lean +5.7 deg, elbows 46 deg; 55/55 tests; bench 71.2 FPS (no cost) | `docs/images/bike_posture_normal.jpg`, `docs/images/bike_posture_low_bars.jpg` |
 | 2026-12-27 | wp/2.5-views (during work) | macOS | Lowered-bars check, first run | **fail, fixed** | with the lean split between waist and chest the 40 deg limit was too little for the lowered bars (arms straight, not stretched); limit now 55 deg | |
 | 2026-12-27 | `0e0ce28` | GitHub Actions | Smoke job incl. drive harness for bike and pickup | pass | | |
