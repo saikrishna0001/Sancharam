@@ -282,7 +282,7 @@ func test_pickup_cab_is_hollow_with_a_working_dashboard() -> void:
 	pickup.free()
 
 
-func test_rider_ik_attaches_four_limbs_hand_grips_and_a_head_hider() -> void:
+func test_rider_ik_attaches_posture_limbs_hand_grips_and_a_head_hider() -> void:
 	var bike: Node = (load("res://vehicles/bike/bike.tscn") as PackedScene).instantiate()
 	var sk := Skeleton3D.new()
 	for b: String in ["root", "upper_arm_l", "forearm_l", "hand_l", "upper_arm_r", "forearm_r", "hand_r",
@@ -291,6 +291,9 @@ func test_rider_ik_attaches_four_limbs_hand_grips_and_a_head_hider() -> void:
 	bike.get_node("Body/Seat").add_child(sk)
 	var ik: TwoBoneIK3D = RiderIK.attach(sk, bike)
 	check(ik != null and ik.setting_count == 4, "a chain for each arm and leg")
+	check(ik != null and not ik.mutable_bone_axes, "IK keeps the rest bone lengths (arms never stretch)")
+	var posture := sk.get_node_or_null(NodePath(String(RiderIK.POSTURE_NAME))) as RiderPostureModifier
+	check(posture != null and ik != null and posture.get_index() < ik.get_index(), "the body leans to the bars before the arm IK")
 	var grip := sk.get_node_or_null(NodePath(String(RiderIK.GRIP_NAME))) as HandGripModifier
 	check(grip != null and grip.hand_count() == 2, "both hands turn to hold the grips")
 	check(grip != null and grip.get_index() > ik.get_index(), "hands turn after the arm IK")
@@ -306,6 +309,7 @@ func test_rider_ik_attaches_four_limbs_hand_grips_and_a_head_hider() -> void:
 	RiderIK.detach(sk)
 	check(sk.get_node_or_null(NodePath(String(RiderIK.NODE_NAME))) == null
 			and sk.get_node_or_null(NodePath(String(RiderIK.GRIP_NAME))) == null
+			and sk.get_node_or_null(NodePath(String(RiderIK.POSTURE_NAME))) == null
 			and sk.get_node_or_null(NodePath(String(RiderIK.HEAD_HIDE_NAME))) == null, "getting off removes them all")
 	bike.free()
 
@@ -325,3 +329,20 @@ func test_camera_views_cycle_in_order_and_have_keys() -> void:
 		if e is InputEventKey:
 			keys.append((e as InputEventKey).physical_keycode)
 	check(KEY_V in keys, "V cycles the camera")
+
+
+func test_rider_posture_leans_towards_low_bars() -> void:
+	# Shoulders 0.45 m above the waist pivot, arms 0.52 m: a far, low target needs more lean.
+	var axis: Vector3 = Vector3.UP.cross(Vector3.FORWARD)
+	var chest := Vector3(0, 0.2, 0)
+	var s0 := Vector3(-0.18, 0.25, 0)
+	var s1 := Vector3(0.18, 0.25, 0)
+	var near0 := Vector3(-0.3, 0.1, -0.5)
+	var near1 := Vector3(0.3, 0.1, -0.5)
+	var upright: float = RiderPostureModifier._gap(0.0, axis, chest, 0.4, s0, s1, near0, near1)
+	var leaned: float = RiderPostureModifier._gap(deg_to_rad(30.0), axis, chest, 0.4, s0, s1, near0, near1)
+	check(leaned < upright, "leaning forward brings the shoulders nearer the bars")
+	var low0 := near0 + Vector3(0, -0.2, -0.1)
+	var low1 := near1 + Vector3(0, -0.2, -0.1)
+	check(RiderPostureModifier._gap(deg_to_rad(30.0), axis, chest, 0.4, s0, s1, low0, low1) > leaned,
+			"lower, further bars are further away at the same lean (so the rider leans more)")

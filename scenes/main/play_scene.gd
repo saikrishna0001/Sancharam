@@ -261,10 +261,10 @@ func _ride_test_and_quit(shots_dir: String) -> void:
 			# Hands and feet on the controls (RiderIK): wrists and ankles at their targets.
 			await _physics_seconds(0.3)
 			var reach: Dictionary = await _ik_reach(v)
-			for limb: String in reach:
-				if float(reach[limb]) > IK_TOLERANCE:
-					fails.append("%s %.0f cm off its target" % [limb, float(reach[limb]) * 100.0])
+			_check_reach(reach, fails, "")
 			print("RIDETEST %s ik %s" % [v.name, reach])
+			if v is Motorbike:
+				await _low_bars_check(v, fails, shots_dir)
 		if shots_dir != "" and v.rider_visible:
 			await _side_shot(v, shots_dir.path_join("side_%s.png" % String(v.name).to_snake_case()))
 			await _grip_shots(v, shots_dir)
@@ -394,6 +394,33 @@ func _view_shot(v: VehicleBase, offset: Vector3, look: Vector3, path: String) ->
 	cam.queue_free()
 
 
+## Lowers the bike's bars 15 cm and moves them 10 cm forward (bars, grips and hand targets):
+## the rider must lean further and still reach with bent elbows, then sit back up.
+func _low_bars_check(v: VehicleBase, fails: PackedStringArray, shots_dir: String) -> void:
+	var steer := v.get_node_or_null(^"Body/Steer") as Node3D
+	if steer == null:
+		return
+	var before: Dictionary = await _ik_reach(v)
+	var shift: Vector3 = steer.basis.inverse() * Vector3(0.0, -0.15, -0.1)
+	var moved: Array[Node3D] = []
+	for n: String in ["Handlebar", "GripLeft", "GripRight", "IkHandL", "IkHandR"]:
+		var part := steer.find_child(n, true, false) as Node3D
+		if part:
+			part.position += shift
+			moved.append(part)
+	await _physics_seconds(1.0)
+	var low: Dictionary = await _ik_reach(v)
+	_check_reach(low, fails, "low bars: ")
+	if not (float(low["lean"]) > float(before["lean"]) + 3.0):
+		fails.append("low bars: rider did not lean further (%.1f -> %.1f deg)" % [before["lean"], low["lean"]])
+	print("RIDETEST %s low bars ik %s" % [v.name, low])
+	if shots_dir != "":
+		await _side_shot(v, shots_dir.path_join("side_%s_low_bars.png" % String(v.name).to_snake_case()))
+	for part: Node3D in moved:
+		part.position -= shift
+	await _physics_seconds(1.0)
+
+
 ## Close-ups of the hands on the controls: the bike's grips from outside-front and above, the
 ## pickup's wheel from the passenger seat.
 func _grip_shots(v: VehicleBase, shots_dir: String) -> void:
@@ -472,7 +499,32 @@ func _ik_reach(v: VehicleBase) -> Dictionary:
 		var i: int = sk.find_bone(chain[2])
 		var at: Vector3 = sk.global_transform * sk.get_bone_global_pose(i).origin
 		out[chain[3]] = snappedf(at.distance_to(target.global_position), 0.001)
+	# Elbow bend (0 = locked straight) and the arms' length against the rest pose (no stretch).
+	for side: String in ["l", "r"]:
+		var a: Vector3 = sk.get_bone_global_pose(sk.find_bone("upper_arm_" + side)).origin
+		var b: Vector3 = sk.get_bone_global_pose(sk.find_bone("forearm_" + side)).origin
+		var c: Vector3 = sk.get_bone_global_pose(sk.find_bone("hand_" + side)).origin
+		out["elbow_" + side] = snappedf(rad_to_deg((b - a).angle_to(c - b)), 0.1)
+		var rest_len: float = sk.get_bone_global_rest(sk.find_bone("upper_arm_" + side)).origin.distance_to(
+				sk.get_bone_global_rest(sk.find_bone("forearm_" + side)).origin) \
+				+ sk.get_bone_global_rest(sk.find_bone("forearm_" + side)).origin.distance_to(
+				sk.get_bone_global_rest(sk.find_bone("hand_" + side)).origin)
+		out["stretch_" + side] = snappedf(a.distance_to(b) + b.distance_to(c) - rest_len, 0.001)
+	var posture := sk.get_node_or_null(NodePath(String(RiderIK.POSTURE_NAME))) as RiderPostureModifier
+	out["lean"] = snappedf(rad_to_deg(posture.lean), 0.1) if posture else 0.0
 	return out
+
+
+## Fails unless the hands and feet reach their targets with bent elbows at the arms' own length.
+func _check_reach(reach: Dictionary, fails: PackedStringArray, label: String) -> void:
+	for key: String in reach:
+		var value: float = float(reach[key])
+		if key.begins_with("Ik") and value > IK_TOLERANCE:
+			fails.append("%s%s %.0f cm off its target" % [label, key, value * 100.0])
+		elif key.begins_with("elbow_") and value < 15.0:
+			fails.append("%s%s locked straight (%.0f deg)" % [label, key, value])
+		elif key.begins_with("stretch_") and absf(value) > 0.002:
+			fails.append("%sarm %s stretched %.1f cm" % [label, key, value * 100.0])
 
 
 ## Height of a rider bone's head above the ground under it (an ankle sits ~0.07 m up).

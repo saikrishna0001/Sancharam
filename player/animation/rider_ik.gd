@@ -6,13 +6,16 @@ extends RefCounted
 ## knee towards a pole marker (IkElbowL/R, IkKneeL/R). The markers live in the vehicle
 ## scene, so the hands follow the handlebars or the steering wheel as they turn and the feet
 ## sit on the pegs or pedals of whatever vehicle it is. A limb whose markers are missing
-## keeps its animated pose. After the IK a HandGripModifier ("RiderGrip") turns each hand
+## keeps its animated pose. Before the IK a RiderPostureModifier ("RiderPosture") leans the
+## upper body towards or away from the hand targets so the arms reach with a natural elbow
+## bend at their own length (nothing stretches). After the IK a HandGripModifier ("RiderGrip") turns each hand
 ## to its marker's orientation, so it wraps the grip or the rim. A HideBoneModifier ("RiderHeadHide", off until the camera asks)
 ## comes and goes with it, so the head can only be hidden while seated.
 
 const NODE_NAME: StringName = &"RiderIK"
 const HEAD_HIDE_NAME: StringName = &"RiderHeadHide"
 const GRIP_NAME: StringName = &"RiderGrip"
+const POSTURE_NAME: StringName = &"RiderPosture"
 ## bone chain (root, middle, end), target marker, pole marker
 const CHAINS: Array[Array] = [
 	["upper_arm_l", "forearm_l", "hand_l", "IkHandL", "IkElbowL"],
@@ -37,8 +40,20 @@ static func attach(skeleton: Skeleton3D, vehicle: Node) -> TwoBoneIK3D:
 			found.append([chain, target, pole])
 	if found.is_empty():
 		return null
+	# First the upper body leans to the bars, so the arms reach them with bent elbows.
+	var hands: Array[Node3D] = []
+	for name: String in ["IkHandL", "IkHandR"]:
+		var m := vehicle.find_child(name, true, false) as Node3D
+		if m:
+			hands.append(m)
+	if hands.size() == 2:
+		var posture := RiderPostureModifier.new()
+		posture.name = POSTURE_NAME
+		skeleton.add_child(posture)
+		posture.setup(hands)
 	var ik := TwoBoneIK3D.new()
 	ik.name = NODE_NAME
+	ik.mutable_bone_axes = false  # bone lengths from the rest pose: arms never stretch
 	skeleton.add_child(ik)
 	ik.setting_count = found.size()
 	for i: int in found.size():
@@ -60,7 +75,7 @@ static func attach(skeleton: Skeleton3D, vehicle: Node) -> TwoBoneIK3D:
 
 
 static func detach(skeleton: Skeleton3D) -> void:
-	for n: StringName in [NODE_NAME, GRIP_NAME, HEAD_HIDE_NAME]:
+	for n: StringName in [POSTURE_NAME, NODE_NAME, GRIP_NAME, HEAD_HIDE_NAME]:
 		var old: Node = skeleton.get_node_or_null(NodePath(String(n)))
 		if old:
 			skeleton.remove_child(old)
