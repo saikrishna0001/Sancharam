@@ -12,6 +12,7 @@ extends Node3D
 @export var handbrake: bool = false
 @export var axle: int = 0  ## wheels on the same axle share an anti-roll bar
 @export_enum("Left:-1", "Centre:0", "Right:1") var side: int = 0
+@export var width: float = 0.2  ## tyre width, m (tyre marks, water drag)
 
 # State written by VehicleBase every physics tick (read by telemetry, debug draw, effects).
 var in_contact: bool = false
@@ -24,9 +25,18 @@ var contact_normal: Vector3 = Vector3.UP
 var surface: StringName = &"asphalt"
 var slip_angle_deg: float = 0.0
 var sliding: bool = false  ## tyre force hit the friction limit (skid, wheelspin)
+var slide: float = 0.0  ## 0..1 how hard the tyre scrubs (skid marks)
 var force_long: float = 0.0
 var force_lat: float = 0.0
 var spin: float = 0.0  ## visual rotation, radians
+var travel_speed: float = 0.0  ## m/s, + = compressing
+# This wheel's suspension (set by VehicleBase from its axle's config values).
+var spring_k: float = 40000.0  ## N/m
+var damp_bump: float = 2000.0  ## N s/m while compressing
+var damp_rebound: float = 3000.0  ## N s/m while extending
+var mark_open: bool = false  ## a tyre mark is being laid (TyreMarks)
+var mark_from: Vector3 = Vector3.ZERO
+var mark_strength: float = 0.0
 
 var ray: RayCast3D
 var visual: Node3D

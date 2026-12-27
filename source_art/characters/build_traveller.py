@@ -21,6 +21,10 @@ weights at knees, elbows and waist so joints never open. Animations (30 fps):
     ride  1.0 s pose   astride a motorbike: knees on the tank, feet on the pegs, hands on the
                        bars, leaning forward. Hips stay at standing height, so with the model's
                        origin on the ground the seat should be ~0.84 m up (vehicles/bike).
+    drive 1.0 s pose   in a car seat: thighs level, shins down, hands forward to the wheel
+                       (IK in the game puts hands on the wheel and feet on the pedals).
+    ride_stop 1.0 s pose  stopped on the bike: as ride, but the left foot is down on the
+                       ground (the bike leans 8 degrees onto it); the game blends it in.
 Hip height of walk/run/idle is solved so the lowest sole touches the ground (feet stay planted).
 
 Metres, origin at the feet, character faces +Y in Blender (-Z in Godot). Budget: 3k triangles
@@ -620,15 +624,51 @@ def ride_pose(_p):
         pose[f"thigh_{side}"] = (t, z, 0)
     pose["hips_loc"] = (0, 0, 0.0)
     pose["hips"] = (-6, 0, 0)
-    pose["spine"] = (-22, 0, 0)
+    pose["spine"] = (-26, 0, 0)  # leans in enough that the hands reach the grips (IK)
     pose["chest"] = (-8, 0, 0)
-    pose["neck"] = (18, 0, 0)
-    pose["head"] = (14, 0, 0)
+    pose["neck"] = (20, 0, 0)
+    pose["head"] = (16, 0, 0)
     # The torso leans 36 degrees, which swings the shoulders' "down" back by the same: the arms
     # rotate 92 degrees from there to point ~56 degrees forward, hands on the bars
     # (0.32 m out, 0.74 m ahead of the hips, 1.0 m up).
     arms(pose, 92, 92, 10, 10, out=11)
     return pose
+
+
+def ride_stop_pose(_p):
+    """Stopped on the bike: the bike leans onto the left foot (Motorbike.foot_down_lean_deg,
+    8 degrees), so the left leg reaches out and down to the ground beside the bike, knee
+    nearly straight; the right foot stays on its peg."""
+    pose = ride_pose(_p)
+    pose["thigh_l"] = (STOP_THIGH_FWD, STOP_THIGH_OUT, 0)
+    pose["shin_l"] = (STOP_KNEE, 0, 0)
+    pose["foot_l"] = (STOP_FOOT, 0, 0)
+    return pose
+
+
+def drive_pose(_p):
+    """Sitting in a car seat: thighs forward and level, shins down to the pedals, back
+    against a slightly reclined seat, arms forward to the wheel. In the game, IK then puts
+    the hands on the wheel and the feet on the pedals (the hips stay at standing height, so
+    the seat marker sits 0.92 m below the hip point)."""
+    pose = {}
+    for side, out in (("l", 6.0), ("r", -6.0)):
+        leg_pose(pose, side, 82, -78, 0)
+        pose[f"thigh_{side}"] = (82, out, 0)
+    pose["hips_loc"] = (0, 0, 0.0)
+    pose["hips"] = (8, 0, 0)   # reclined against the seat back
+    pose["spine"] = (0, 0, 0)
+    pose["chest"] = (-2, 0, 0)
+    pose["neck"] = (-4, 0, 0)
+    pose["head"] = (-2, 0, 0)  # eyes level on the road
+    arms(pose, 58, 58, 28, 28, out=10)
+    return pose
+
+
+STOP_THIGH_FWD = 14.0
+STOP_THIGH_OUT = 21.0
+STOP_KNEE = -14.0
+STOP_FOOT = 0.0
 
 
 def euler_matrix(deg):
@@ -694,6 +734,8 @@ def main():
     key_action(rig, "run", 30, lambda p: cycle_pose(p, RUN, True))
     key_action(rig, "fall", 30, fall_pose)
     key_action(rig, "ride", 30, ride_pose)
+    key_action(rig, "ride_stop", 30, ride_stop_pose)
+    key_action(rig, "drive", 30, drive_pose)
     for pb in rig.pose.bones:
         pb.matrix_basis = Matrix.Identity(4)
 

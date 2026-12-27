@@ -181,7 +181,7 @@ func test_vehicles_have_a_seat_and_exit_points_for_the_player() -> void:
 	check(bike.rider_visible and bike.rider_pose == &"ride", "the bike shows the rider in the ride pose")
 	bike.free()
 	var pickup: Node = (load("res://vehicles/pickup/pickup.tscn") as PackedScene).instantiate()
-	check(not pickup.rider_visible, "the pickup hides the driver inside the cab")
+	check(pickup.rider_visible and pickup.rider_pose == &"drive", "the pickup shows the driver at the wheel")
 	pickup.free()
 
 
@@ -191,3 +191,294 @@ func test_player_has_a_vehicle_user_and_collides_with_vehicles() -> void:
 	check(text.contains("res://player/vehicle_user.gd"), "player scene has a VehicleUser")
 	check(text.contains("collision_mask = 5"), "player collides with ground and the vehicle layer")
 	check(InputMap.has_action("vehicle_enter_exit"), "F / Y action exists")
+
+
+func test_snow_and_water_surfaces_behave() -> void:
+	SURFACE.preload_all()
+	var snow: Resource = SURFACE.lookup(&"snow")
+	var water: Resource = SURFACE.lookup(&"water")
+	check_eq(snow.id, &"snow", "snow surface loads")
+	check(snow.grip < 0.4 and snow.grip > SURFACE.lookup(&"ice").grip, "snow grips less than dirt, more than ice")
+	check_eq(water.id, &"water", "water surface loads")
+	check(water.wheel_drag > 0.0, "water drags on the tyres")
+	check_near(water.grip_at(1.0), water.grip, 0.01, "full grip in water at walking pace")
+	check(water.grip_at(30.0) < water.grip * 0.4, "aquaplaning at 108 km/h")
+	check_near(SURFACE.lookup(&"asphalt").grip_at(40.0), 1.0, 0.001, "dry ground: grip does not change with speed")
+
+
+func test_tyre_marks_follow_load_width_surface_and_sliding() -> void:
+	SURFACE.preload_all()
+	var w := VehicleWheel.new()
+	w.width = 0.3
+	w.load = 4000.0
+	var grass: Resource = SURFACE.lookup(&"grass")
+	var asphalt: Resource = SURFACE.lookup(&"asphalt")
+	var light: float = TyreMarks.strength(w, grass)
+	check(light > 0.0, "a rolling tyre ruts grass")
+	check_near(TyreMarks.strength(w, asphalt), 0.0, 0.001, "a rolling tyre leaves no mark on asphalt")
+	w.load = 9000.0
+	check(TyreMarks.strength(w, grass) > light, "a heavier vehicle ruts deeper")
+	w.load = 4000.0
+	w.width = 0.13
+	check(TyreMarks.strength(w, grass) > light, "a narrower tyre ruts deeper at the same load")
+	w.slide = 1.0
+	check(TyreMarks.strength(w, asphalt) > 0.5, "a sliding tyre marks asphalt")
+	check(TyreMarks.strength(w, SURFACE.lookup(&"mud")) > TyreMarks.strength(w, asphalt) * 0.9, "mud takes deep marks")
+	check(SURFACE.lookup(&"mud").mark_life > asphalt.mark_life * 0.5 and grass.mark_life < asphalt.mark_life,
+			"marks fade: grass springs back sooner than rubber wears off asphalt")
+	w.free()
+
+
+func test_bike_has_a_kickstand_and_tyre_widths() -> void:
+	var bike: Node = (load("res://vehicles/bike/bike.tscn") as PackedScene).instantiate()
+	check(bike.has_node("Body/Kickstand/Leg") and bike.has_node("Body/Kickstand/Foot"), "kickstand under Body")
+	for child: Node in bike.get_children():
+		if child is VehicleWheel:
+			check_near(child.width, 0.13, 0.001, "%s tyre width" % child.name)
+	bike.free()
+	var pickup: Node = (load("res://vehicles/pickup/pickup.tscn") as PackedScene).instantiate()
+	for child: Node in pickup.get_children():
+		if child is VehicleWheel:
+			check_near(child.width, 0.3, 0.001, "%s tyre width" % child.name)
+	pickup.free()
+
+
+func test_configs_have_driver_aids_and_brake_balance() -> void:
+	for path: String in ["res://vehicles/pickup/pickup_config.tres", "res://vehicles/bike/bike_config.tres"]:
+		var c: Resource = load(path)
+		check(c.rear_brake_share < 1.0 and c.rear_brake_share > 0.3, "%s: rear brakes weaker than the front" % path)
+		check(c.traction_control > 0.8 and c.traction_control < 1.0, "%s: traction control on" % path)
+		check(c.abs_limit >= 0.85, "%s: ABS uses most of the grip" % path)
+		check(c.steer_grip_limit > 0.0, "%s: steering limited by the ground's grip" % path)
+		check(c.yaw_assist > 0.0, "%s: stability control on" % path)
+		check(c.brake_build_time > 0.05 and c.brake_build_time < 0.4, "%s: brakes build pressure quickly" % path)
+
+
+func test_vehicles_have_rider_ik_markers_and_an_eye() -> void:
+	for path: String in ["res://vehicles/bike/bike.tscn", "res://vehicles/pickup/pickup.tscn"]:
+		var v: Node = (load(path) as PackedScene).instantiate()
+		for m: String in ["IkHandL", "IkHandR", "IkElbowL", "IkElbowR", "IkFootL", "IkFootR", "IkKneeL", "IkKneeR"]:
+			check(v.find_child(m, true, false) != null, "%s has marker %s" % [path, m])
+		check(v.has_node("Body/PovCamera"), "%s has a first-person eye under Body" % path)
+		var eye: Node3D = v.get_node("Body/PovCamera")
+		var seat: Node3D = v.get_node("Body/Seat")
+		check(eye.position.y > seat.position.y + 1.2, "%s eye sits at head height" % path)
+		v.free()
+	var bike: Node = (load("res://vehicles/bike/bike.tscn") as PackedScene).instantiate()
+	check(bike.find_child("IkHandL", true, false).get_parent().name == &"Steer", "bike grips turn with the bars")
+	check(bike.find_child("PegL", true, false) != null and bike.find_child("FootDownL", true, false) != null,
+			"bike has a left peg and a foot-down spot")
+	bike.free()
+
+
+func test_pickup_cab_is_hollow_with_a_working_dashboard() -> void:
+	var pickup: Node = (load("res://vehicles/pickup/pickup.tscn") as PackedScene).instantiate()
+	check(pickup.find_child("SteeringWheel", true, false) != null, "steering wheel")
+	check(pickup.find_child("IkHandL", true, false).get_parent().name == &"SteeringWheel", "hands ride on the wheel")
+	check(pickup.find_child("Gauges", true, false) != null, "gauges on the dashboard")
+	for m: String in ["PedalGas", "PedalBrake", "FootGas", "FootBrake", "SeatBase", "Dashboard"]:
+		check(pickup.find_child(m, true, false) != null, "cab has %s" % m)
+	check(pickup.find_child("Cab", true, false) == null, "the solid placeholder cab is gone")
+	pickup.free()
+
+
+func test_rider_ik_attaches_posture_limbs_hand_grips_and_a_head_hider() -> void:
+	var bike: Node = (load("res://vehicles/bike/bike.tscn") as PackedScene).instantiate()
+	var sk := Skeleton3D.new()
+	for b: String in ["root", "upper_arm_l", "forearm_l", "hand_l", "upper_arm_r", "forearm_r", "hand_r",
+			"thigh_l", "shin_l", "foot_l", "thigh_r", "shin_r", "foot_r", "head_2"]:
+		sk.add_bone(b)
+	bike.get_node("Body/Seat").add_child(sk)
+	var look := HeadLookModifier.new()
+	look.name = HeadLookModifier.NODE_NAME
+	sk.add_child(look)
+	var ik: TwoBoneIK3D = RiderIK.attach(sk, bike)
+	check(ik != null and ik.setting_count == 4, "a chain for each arm and leg")
+	check(ik != null and not ik.mutable_bone_axes, "IK keeps the rest bone lengths (arms never stretch)")
+	var posture := sk.get_node_or_null(NodePath(String(RiderIK.POSTURE_NAME))) as RiderPostureModifier
+	check(posture != null and ik != null and posture.get_index() < ik.get_index(), "the body leans to the bars before the arm IK")
+	var grip := sk.get_node_or_null(NodePath(String(RiderIK.GRIP_NAME))) as HandGripModifier
+	check(grip != null and grip.hand_count() == 2, "both hands turn to hold the grips")
+	check(grip != null and grip.get_index() > ik.get_index(), "hands turn after the arm IK")
+	check(grip != null and grip.foot_count() == 2, "feet can turn flat/toes-down too (walking the bike)")
+	check(look.get_index() == sk.get_child_count() - 1, "the head turn runs last, on the finished pose")
+	var marker: Node3D = bike.find_child("IkHandL", true, false)
+	var fingers: Vector3 = (bike.get_node("Body/Steer") as Node3D).basis * -marker.basis.z
+	var thumb: Vector3 = (bike.get_node("Body/Steer") as Node3D).basis * marker.basis.x
+	check(fingers.z < -0.5 and fingers.y < 0.0, "bike: fingers point forward and down over the bar")
+	check(thumb.x > 0.9, "bike: left thumb points inward along the bar (palm down)")
+	var hide := sk.get_node_or_null(NodePath(String(RiderIK.HEAD_HIDE_NAME))) as SkeletonModifier3D
+	check(hide != null and not hide.active, "the head hider waits, off")
+	RiderIK.set_head_hidden(bike, true)
+	check(hide != null and hide.active, "first person hides the head")
+	RiderIK.detach(sk)
+	check(sk.get_node_or_null(NodePath(String(RiderIK.NODE_NAME))) == null
+			and sk.get_node_or_null(NodePath(String(RiderIK.GRIP_NAME))) == null
+			and sk.get_node_or_null(NodePath(String(RiderIK.POSTURE_NAME))) == null
+			and sk.get_node_or_null(NodePath(String(RiderIK.HEAD_HIDE_NAME))) == null, "getting off removes them all")
+	bike.free()
+
+
+func test_camera_views_cycle_in_order_and_have_keys() -> void:
+	# Read as text: the camera script uses the GameSettings autoload, which -s scripts cannot see.
+	var text: String = FileAccess.get_file_as_string("res://vehicles/core/chase_camera.gd")
+	check(text.contains("enum View { CHASE, INSIDE, RIGHT, LEFT, FRONT, CINEMATIC }"),
+			"V order: chase, first person, right, left, front, cinematic (then back to chase)")
+	check(text.contains('["CHASE VIEW", "FIRST PERSON", "RIGHT SIDE", "LEFT SIDE",'), "view names match the order")
+	check(text.contains("enum Shot { DRONE, PASS_BY, LOW_CHASE, CROSSING, WHEEL, OVERHEAD }"), "a mix of cinematic shots")
+	check(text.contains("% View.size()"), "the cycle wraps back to the chase view")
+	check(InputMap.has_action("vehicle_camera"), "V / View action exists")
+	check(InputMap.has_action("lab_switch_vehicle"), "lab vehicle switch action exists")
+	var keys: Array[int] = []
+	for e: InputEvent in InputMap.action_get_events("vehicle_camera"):
+		if e is InputEventKey:
+			keys.append((e as InputEventKey).physical_keycode)
+	check(KEY_V in keys, "V cycles the camera")
+
+
+func test_rider_posture_leans_towards_low_bars() -> void:
+	# Shoulders 0.45 m above the waist pivot, arms 0.52 m: a far, low target needs more lean.
+	var axis: Vector3 = Vector3.UP.cross(Vector3.FORWARD)
+	var chest := Vector3(0, 0.2, 0)
+	var s0 := Vector3(-0.18, 0.25, 0)
+	var s1 := Vector3(0.18, 0.25, 0)
+	var near0 := Vector3(-0.3, 0.1, -0.5)
+	var near1 := Vector3(0.3, 0.1, -0.5)
+	var upright: float = RiderPostureModifier._gap(0.0, axis, chest, 0.4, 0.0, s0, s1, near0, near1)
+	var leaned: float = RiderPostureModifier._gap(deg_to_rad(30.0), axis, chest, 0.4, 0.0, s0, s1, near0, near1)
+	check(leaned < upright, "leaning forward brings the shoulders nearer the bars")
+	var low0 := near0 + Vector3(0, -0.2, -0.1)
+	var low1 := near1 + Vector3(0, -0.2, -0.1)
+	check(RiderPostureModifier._gap(deg_to_rad(30.0), axis, chest, 0.4, 0.0, s0, s1, low0, low1) > leaned,
+			"lower, further bars are further away at the same lean (so the rider leans more)")
+
+
+func test_rider_posture_goes_by_the_average_reach_when_the_bars_turn() -> void:
+	# Bars turned: one grip 0.15 m further, the other 0.15 m nearer. The average reach barely
+	# changes, so the lean needed by the average is close to the straight-bars one (only a
+	# slight lean); the far arm alone would need much more.
+	var axis: Vector3 = Vector3.UP.cross(Vector3.FORWARD)
+	var chest := Vector3(0, 0.2, 0)
+	var s0 := Vector3(-0.18, 0.25, 0)
+	var s1 := Vector3(0.18, 0.25, 0)
+	var lo: float = deg_to_rad(-15.0)
+	var hi: float = deg_to_rad(55.0)
+	var straight: float = RiderPostureModifier._solve(false, 0.48, lo, hi, axis, chest, 0.4, 0.0, s0, s1,
+			Vector3(-0.3, 0.1, -0.5), Vector3(0.3, 0.1, -0.5))
+	var turned_mean: float = RiderPostureModifier._solve(false, 0.48, lo, hi, axis, chest, 0.4, 0.0, s0, s1,
+			Vector3(-0.3, 0.1, -0.65), Vector3(0.3, 0.1, -0.35))
+	var turned_far: float = RiderPostureModifier._solve(true, 0.48, lo, hi, axis, chest, 0.4, 0.0, s0, s1,
+			Vector3(-0.3, 0.1, -0.65), Vector3(0.3, 0.1, -0.35))
+	check(absf(turned_mean - straight) < deg_to_rad(6.0), "turning the bars only leans a little")
+	check(turned_far > turned_mean + deg_to_rad(5.0), "chasing the far grip would lean much more")
+
+
+func test_bike_has_working_suspension_parts() -> void:
+	var bike: Node = (load("res://vehicles/bike/bike.tscn") as PackedScene).instantiate()
+	for n: String in ["Body/Steer/ForkSliderL", "Body/Steer/ForkSliderR", "Body/Steer/ForkLeft",
+			"Body/Swingarm/ArmL", "Body/Swingarm/ArmR", "Body/ShockL/Rod", "Body/ShockR/Rod",
+			"Body/ShockL/Coil0", "Body/ShockR/Body"]:
+		check(bike.has_node(n), "bike has %s" % n)
+	check(bike.walk_foot_out > 0.2 and bike.step_time > 0.1, "bike walks backwards with both feet")
+	check(bike.config.max_reverse_kmh <= 4.0, "bike reverses at a walking pace")
+	check(bike.rider_sway.x < 0.0 and bike.rider_sway.z > 0.0, "bike rider leans into turns and forward braking")
+	bike.free()
+	var pickup: Node = (load("res://vehicles/pickup/pickup.tscn") as PackedScene).instantiate()
+	check(pickup.config.spring_frequency <= 1.4, "pickup rides soft (a truck's springs)")
+	check(pickup.tyre_force_height < 0.2 and pickup.long_force_height < 0.3, "pickup rolls in turns and dives braking")
+	check(pickup.rider_sway.x > 0.0, "the driver is pushed outwards in turns")
+	pickup.free()
+
+
+func test_surfaces_have_ride_roughness() -> void:
+	SURFACE.preload_all()
+	var asphalt: Resource = SURFACE.lookup(&"asphalt")
+	var gravel: Resource = SURFACE.lookup(&"gravel")
+	var sand: Resource = SURFACE.lookup(&"sand")
+	check(gravel.roughness > asphalt.roughness * 4.0, "gravel is much bumpier than asphalt")
+	check(sand.bump_length > gravel.bump_length, "sand rolls in longer waves than gravel's stones")
+	var lo: float = 0.0
+	var hi: float = 0.0
+	for i: int in 200:
+		var h: float = gravel.bump_at(Vector3(i * 0.137, 0.0, i * 0.291))
+		lo = minf(lo, h)
+		hi = maxf(hi, h)
+	check(hi <= gravel.roughness + 0.0001 and lo >= -gravel.roughness - 0.0001, "bumps stay within the roughness")
+	check(hi - lo > gravel.roughness, "bumps go both up and down")
+	check_near(SURFACE.lookup(&"ice").bump_at(Vector3(3, 0, 7)), 0.0, 0.0001, "ice is smooth")
+
+
+func test_each_axle_has_its_own_spring_compression_and_rebound() -> void:
+	var c: Resource = CONFIG.new()
+	c.spring_frequency = 1.8
+	c.damping_ratio_bump = 0.4
+	c.damping_ratio_rebound = 0.6
+	check_near(c.axle_frequency(1), 1.8, 0.0001, "rear follows the front when unset")
+	c.rear_spring_frequency = 2.1
+	c.rear_damping_ratio_bump = 0.3
+	c.rear_damping_ratio_rebound = 0.8
+	check_near(c.axle_frequency(0), 1.8, 0.0001, "front keeps its spring")
+	check_near(c.axle_frequency(1), 2.1, 0.0001, "rear has its own spring")
+	check(c.spring_rate(100.0, 1) > c.spring_rate(100.0, 0), "stiffer rear spring rate")
+	check_near(c.axle_bump(1), 0.3, 0.0001, "rear compression damping")
+	check_near(c.axle_rebound(1), 0.8, 0.0001, "rear rebound damping")
+	check(c.damping(100.0, c.axle_rebound(1), 1) > c.damping(100.0, c.axle_bump(1), 1), "rebound firmer than compression")
+	for path: String in ["res://vehicles/bike/bike_config.tres", "res://vehicles/pickup/pickup_config.tres"]:
+		var cfg: Resource = load(path)
+		check(cfg.rear_spring_frequency > 0.0, "%s sets its rear suspension" % path)
+		check(cfg.axle_rebound(1) > cfg.axle_bump(1), "%s: rear rebound firmer than compression" % path)
+
+
+func test_head_look_angles_and_limits() -> void:
+	var left: Vector2 = HeadLookModifier.angles_to(Vector3(-1.0, 0.0, -1.0))
+	check_near(rad_to_deg(left.x), 45.0, 0.01, "a point ahead-left is +45 deg yaw")
+	check_near(rad_to_deg(left.y), 0.0, 0.01, "level")
+	var up: Vector2 = HeadLookModifier.angles_to(Vector3(0.0, 1.0, -1.0))
+	check_near(rad_to_deg(up.y), 45.0, 0.01, "a point ahead and up is +45 deg pitch")
+	var behind: Vector2 = HeadLookModifier.clamp_turn(HeadLookModifier.angles_to(Vector3(0.5, 0.0, 1.0)),
+			deg_to_rad(70.0), deg_to_rad(35.0))
+	check_near(rad_to_deg(behind.x), -70.0, 0.01, "behind the right shoulder stops at the limit")
+	var text: String = FileAccess.get_file_as_string("res://player/player.gd")
+	check(text.contains("func look_at_point(") and text.contains("func look_turn(") and text.contains("func look_ahead("),
+			"the player offers look_at_point, look_turn and look_ahead")
+
+
+func test_wheel_spray_kinds_and_rates() -> void:
+	check_eq(WheelSpray.kind_for(&"sand"), WheelSpray.Kind.DUST, "sand: dust")
+	check_eq(WheelSpray.kind_for(&"snow"), WheelSpray.Kind.DUST, "snow: powder")
+	check_eq(WheelSpray.kind_for(&"mud"), WheelSpray.Kind.MUD, "mud: clumps")
+	check_eq(WheelSpray.kind_for(&"grass"), WheelSpray.Kind.GRASS, "grass: bits")
+	check_eq(WheelSpray.kind_for(&"water"), WheelSpray.Kind.SPLASH, "water: splash")
+	check_eq(WheelSpray.kind_for(&"asphalt"), -1, "asphalt: nothing")
+	check_near(WheelSpray.rate_for(0.5, 0.0), 0.0, 0.0001, "nothing at a crawl")
+	check(WheelSpray.rate_for(5.0, 0.0) > 0.3, "some at 18 km/h")
+	check_near(WheelSpray.rate_for(20.0, 0.0), 1.0, 0.0001, "full rate at speed")
+	check_near(WheelSpray.rate_for(0.0, 0.8), 0.8, 0.0001, "a spinning tyre throws it up standing still")
+
+
+func test_vehicles_are_weighted() -> void:
+	for path: String in ["res://vehicles/bike/bike_config.tres", "res://vehicles/pickup/pickup_config.tres"]:
+		var cfg: Resource = load(path)
+		check(cfg.gravity_scale > 1.2 and cfg.gravity_scale < 2.0, "%s is heavier than plain gravity" % path)
+	var text: String = FileAccess.get_file_as_string("res://vehicles/core/vehicle_base.gd")
+	check(text.contains("_corner_mass * config.gravity_scale"), "springs carry the heavier weight (same sag)")
+	check(text.contains("_world_g / v2"), "the steering aid asks for no more lock than at 1 g")
+
+
+func test_test_grounds_layout() -> void:
+	var l := ValleyLayout.new()
+	check_eq(ValleyLayout.test_surface(ValleyLayout.FORD_X, ValleyLayout.FORD_Z), &"water", "the ford is water")
+	check_eq(ValleyLayout.test_surface(ValleyLayout.FORD_X, ValleyLayout.FORD_Z - 12.0), &"gravel", "its lane is gravel")
+	check_eq(ValleyLayout.test_surface(12.0, 100.0), &"dirt", "the pad is dirt")
+	check_eq(ValleyLayout.test_surface(200.0, 0.0), &"", "elsewhere: the terrain decides")
+	check_near(ValleyLayout.ford_depth(ValleyLayout.FORD_X, ValleyLayout.FORD_Z), ValleyLayout.FORD_DEPTH, 0.001, "ford bed depth")
+	check_near(ValleyLayout.ford_depth(12.0, 100.0), 0.0, 0.0001, "no dip outside the ford")
+	check_near(l.height(10.0, 95.0), l.test_height, 0.001, "the pad is flat (west)")
+	check_near(l.height(44.0, 140.0), l.test_height, 0.001, "the pad is flat (east)")
+	check(l.is_kept_clear(20.0, 120.0, 0.0), "no trees or rocks scattered on the pad")
+
+
+func test_camera_ground_passes_through_without_terrain() -> void:
+	var ground := CameraGround.new(null)
+	check_vec_near(ground.lift(Vector3(1.0, -5.0, 2.0), 0.4), Vector3(1.0, -5.0, 2.0), 0.0001, "no terrain: unchanged")
+	check_near(ground.clear_length(Vector3.ZERO, Vector3.BACK, 4.5, 0.4), 4.5, 0.0001, "no terrain: full arm")

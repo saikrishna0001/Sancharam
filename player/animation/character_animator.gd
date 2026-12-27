@@ -22,6 +22,11 @@ func set_seated(_pose: StringName) -> void:
 	pass
 
 
+## While seated: 0 = both feet on the pegs, 1 = left foot down on the ground (stopped).
+func set_rider_foot(_amount: float, _delta: float) -> void:
+	pass
+
+
 ## Called once when the player lands; impact is 0..1 (1 = hard landing).
 func on_landed(_impact: float) -> void:
 	pass

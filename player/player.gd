@@ -50,6 +50,7 @@ var _last_vertical_speed: float = 0.0
 var _collision_layer: int = 2
 var _collision_mask: int = 5
 var _restore_ticks: int = 0  ## physics ticks until collision returns after getting off
+var _head_look: HeadLookModifier
 
 @onready var _model: Node3D = $Model
 @onready var _animator: CharacterAnimator = $Model/Animator
@@ -64,6 +65,33 @@ func _ready() -> void:
 	# already read it in its own _ready). Facing is then set in world terms on the model.
 	_model.rotation.y = rotation.y
 	rotation = Vector3.ZERO
+	var skeleton: Skeleton3D = _skeleton()
+	if skeleton:
+		_head_look = HeadLookModifier.new()
+		_head_look.name = HeadLookModifier.NODE_NAME
+		skeleton.add_child(_head_look)
+
+
+## Head turn for any situation (see HeadLookModifier): look at a world point...
+func look_at_point(world_point: Vector3) -> void:
+	if _head_look:
+		_head_look.look_at_point(world_point)
+
+
+## ...or turn by yaw (+ left) and pitch (+ up), radians, from where the chest faces...
+func look_turn(yaw: float, pitch: float = 0.0) -> void:
+	if _head_look:
+		_head_look.set_turn(yaw, pitch)
+
+
+## ...or face ahead again.
+func look_ahead() -> void:
+	if _head_look:
+		_head_look.clear()
+
+
+func head_look() -> HeadLookModifier:
+	return _head_look
 
 
 ## Saved by SaveSystem: where the player stands, which way they face, the camera view.
@@ -100,9 +128,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		request_interact()
 
 
-## Gets on a vehicle: the model moves onto `seat` (shown in `pose`, or hidden inside a cab),
-## walking and collision stop, and the view goes to the vehicle's camera (VehicleUser).
-func board(seat: Node3D, show_model: bool, pose: StringName) -> void:
+## Seated rider: 0 = feet on the pegs, 1 = left foot on the ground.
+func set_rider_foot(amount: float, delta: float) -> void:
+	_animator.set_rider_foot(amount, delta)
+
+
+## Gets on a vehicle: the model moves onto `seat` (shown in `pose`, or hidden), walking and
+## collision stop, and the view goes to the vehicle's camera (VehicleUser). With `vehicle`
+## given, IK fits the hands and feet to its controls (RiderIK).
+func board(seat: Node3D, show_model: bool, pose: StringName, vehicle: Node = null) -> void:
 	in_vehicle = true
 	velocity = Vector3.ZERO
 	# No collision at all while on board: the body is carried along with the vehicle.
@@ -117,12 +151,23 @@ func board(seat: Node3D, show_model: bool, pose: StringName) -> void:
 	_model.visible = show_model
 	_model.reset_physics_interpolation()
 	_animator.set_seated(pose)
+	var skeleton: Skeleton3D = _skeleton()
+	if skeleton and vehicle and show_model:
+		RiderIK.attach(skeleton, vehicle)
 	_camera.set_active(false)
 	_set_state(State.IDLE)
 
 
+func _skeleton() -> Skeleton3D:
+	var found: Array[Node] = _model.find_children("*", "Skeleton3D", true, false)
+	return found[0] as Skeleton3D if not found.is_empty() else null
+
+
 ## Gets off at `at` (on the ground), facing `yaw`; the view swings round behind.
 func alight(at: Vector3, yaw: float) -> void:
+	var skeleton: Skeleton3D = _skeleton()
+	if skeleton:
+		RiderIK.detach(skeleton)
 	_model.reparent(self, false)
 	_model.transform = Transform3D.IDENTITY
 	_model.rotation.y = yaw

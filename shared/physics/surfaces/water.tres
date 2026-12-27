@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SurfaceType" format=3]
+
+[ext_resource type="Script" path="res://vehicles/core/surface_type.gd" id="1_5012s"]
+
+[resource]
+script = ExtResource("1_5012s")
+id = &"water"
+grip = 0.6
+rolling_resistance = 0.03
+dust_color = Color(0.8, 0.9, 1, 0.6)
+wheel_drag = 15.0
+aquaplane_kmh = 75.0
+aquaplane_grip = 0.25
+mark_color = Color(0, 0, 0, 1)
+mark_life = 1.0

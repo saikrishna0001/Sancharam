@@ -4,10 +4,12 @@ extends CanvasLayer
 ## Lab: `vehicle` is set directly and the controls are listed (`show_help`).
 ## World (`follow_player`): follows the player's VehicleUser - the read-out shows only while
 ## riding, and a prompt at the bottom centre says what F does ("F  RIDE", "F  GET OFF").
+## The camera view's name shows at the top for a moment when V changes it.
 ## Updates ten times a second (text changes allocate).
 
 const THEME: Theme = preload("res://ui/theme/sancharam_theme.tres")
-const LAB_HELP: String = "W/S  THROTTLE / BRAKE (HOLD S TO REVERSE)   A/D  STEER   SPACE  HANDBRAKE\nR  RESET   V  SWITCH VEHICLE   F4  DEBUG   ESC  MENU"
+const LAB_HELP: String = "W/S  THROTTLE / BRAKE (HOLD S TO REVERSE)   A/D  STEER   SPACE  HANDBRAKE\nR  RESET   V  CAMERA VIEW   TAB  SWITCH VEHICLE   F4  DEBUG   ESC  MENU"
+const VIEW_LABEL_SECONDS: float = 1.6
 
 @export var vehicle: VehicleBase
 @export var show_help: bool = true
@@ -20,6 +22,8 @@ var _prompt_panel := PanelContainer.new()
 var _prompt := Label.new()
 var _timer: float = 0.0
 var _user: VehicleUser
+var _view := Label.new()
+var _view_time: float = 0.0
 
 
 func _ready() -> void:
@@ -77,9 +81,38 @@ func _ready() -> void:
 	_prompt_panel.visible = false
 	if follow_player:
 		_set_readout_visible(false)
+	_view.add_theme_font_size_override(&"font_size", 34)
+	_view.add_theme_color_override(&"font_outline_color", Color(0, 0, 0, 0.8))
+	_view.add_theme_constant_override(&"outline_size", 6)
+	_view.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_view.anchor_left = 0.0
+	_view.anchor_right = 1.0
+	_view.offset_top = 70.0
+	_view.offset_bottom = 120.0
+	_view.visible = false
+	root.add_child(_view)
+	_connect_camera.call_deferred()
+
+
+func _connect_camera() -> void:
+	for node: Node in get_tree().get_nodes_in_group(&"chase_camera"):
+		var cam := node as ChaseCamera
+		if cam and not cam.view_changed.is_connected(_on_view_changed):
+			cam.view_changed.connect(_on_view_changed)
+
+
+func _on_view_changed(view_name: String) -> void:
+	_view.text = view_name
+	_view.visible = true
+	_view.modulate.a = 1.0
+	_view_time = VIEW_LABEL_SECONDS
 
 
 func _process(delta: float) -> void:
+	if _view_time > 0.0:
+		_view_time -= delta
+		_view.modulate.a = clampf(_view_time / 0.4, 0.0, 1.0)
+		_view.visible = _view_time > 0.0
 	_timer -= delta
 	if _timer > 0.0:
 		return
@@ -109,7 +142,7 @@ func _follow() -> void:
 	if _user.message_time > 0.0:
 		text = _user.message
 	elif vehicle:
-		text = "F  " + vehicle.exit_verb
+		text = "F  %s     V  VIEW" % vehicle.exit_verb
 	elif _user.nearby:
 		text = "F  " + _user.nearby.enter_verb
 	_prompt.text = text

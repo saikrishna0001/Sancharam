@@ -18,6 +18,9 @@ const MAX_ENTER_SPEED: float = 2.0  ## m/s: the vehicle must be (nearly) parked
 const CAPSULE_RADIUS: float = 0.3
 const CAPSULE_HEIGHT: float = 1.75
 
+## On board the rider's head turns this much of the steering angle into the turn.
+@export var look_into_turn: float = 0.9
+
 var vehicle: VehicleBase  ## the one the player is in, or null
 var nearby: VehicleBase  ## the one F would get into, or null
 var message: String = ""  ## short notice for the HUD (e.g. "SLOW DOWN TO GET OFF")
@@ -73,7 +76,7 @@ func enter(v: VehicleBase) -> bool:
 		return false
 	vehicle = v
 	nearby = null
-	_player.board(seat, v.rider_visible, v.rider_pose)
+	_player.board(seat, v.rider_visible, v.rider_pose, v)
 	v.set_driven(true)
 	_chase.follow(v)
 	_chase.set_active(true)
@@ -119,6 +122,11 @@ func _physics_process(delta: float) -> void:
 	message_time = maxf(message_time - delta, 0.0)
 	if vehicle:
 		_player.follow_vehicle(vehicle.global_position)
+		var bike := vehicle as Motorbike
+		if bike and bike.rider_visible:
+			_player.set_rider_foot(bike.foot_down, delta)
+		# The rider looks a little into the turn.
+		_player.look_turn(clampf(vehicle.steer_angle * look_into_turn, -0.5, 0.5), 0.0)
 		if vehicle.upside_down_time > 3.0:
 			vehicle.reset_upright()
 		return
@@ -137,6 +145,11 @@ func _physics_process(delta: float) -> void:
 		if flat < v.enter_radius and flat < best:
 			best = flat
 			nearby = v
+	# On foot the player glances at the vehicle they could get on.
+	if nearby:
+		_player.look_at_point(nearby.global_position + Vector3.UP * 0.9)
+	else:
+		_player.look_ahead()
 
 
 ## A free, grounded spot beside the vehicle; above it as a last resort.

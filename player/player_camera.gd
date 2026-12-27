@@ -3,8 +3,9 @@ extends Node3D
 ## Third-person orbit camera. Lives under the Player but is top-level and follows the
 ## player's interpolated transform in _process, so it stays smooth at any refresh rate with
 ## physics interpolation on. Mouse (captured) or right stick to orbit, wheel or D-pad to zoom.
-## A SpringArm3D pulls the camera in front of walls. The pause menu releases the mouse;
-## click to capture it again.
+## A SpringArm3D pulls the camera in front of walls, and the arm never reaches below the
+## terrain (CameraGround), so a low angle never shows the ground's underside. The pause
+## menu releases the mouse; click to capture it again.
 
 @export var target_height: float = 1.5
 @export var distance: float = 4.5
@@ -19,13 +20,16 @@ extends Node3D
 @export var horizontal_follow_rate: float = 30.0
 @export var vertical_follow_rate: float = 10.0  ## softer, so steps and jumps do not jolt
 @export var capture_mouse_on_start: bool = true
+## Metres the camera keeps above the terrain.
+@export var ground_clearance: float = 0.45
 
 var yaw: float = 0.0  ## radians; read by Player for camera-relative movement
 var input_enabled: bool = true  ## false during automated runs (bench, walk test, screenshots)
-var pitch: float = deg_to_rad(-12.0)
+var pitch: float = deg_to_rad(-17.0)  ## a little above, looking down at the player
 
 var _target: Node3D
 var _input_disabled: bool = false  ## automated runs: never read input again
+var _ground := CameraGround.new(self)
 
 @onready var _pitch_node: Node3D = $Pitch
 @onready var _spring: SpringArm3D = $Pitch/SpringArm3D
@@ -85,7 +89,10 @@ func _process(delta: float) -> void:
 	var h: float = PlayerMovement.smoothing(horizontal_follow_rate, delta)
 	var v: float = PlayerMovement.smoothing(vertical_follow_rate, delta)
 	global_position = Vector3(lerpf(p.x, goal.x, h), lerpf(p.y, goal.y, v), lerpf(p.z, goal.z, h))
-	_spring.spring_length = lerpf(_spring.spring_length, distance, PlayerMovement.smoothing(8.0, delta))
+	var length: float = lerpf(_spring.spring_length, distance, PlayerMovement.smoothing(8.0, delta))
+	# The arm points along its +Z: shorten it where the end would go under the terrain.
+	_spring.spring_length = _ground.clear_length(_spring.global_position, _spring.global_basis.z.normalized(),
+			length, ground_clearance)
 
 
 ## Stops reading mouse and stick input and releases the mouse (automated runs).

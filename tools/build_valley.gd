@@ -89,6 +89,13 @@ func _control(layout: ValleyLayout, x: float, z: float, slope: float) -> float:
 		base = ValleyLayout.TEX_GRAVEL
 		overlay = ValleyLayout.TEX_GRASS
 		blend = smoothstep(9.0, 14.0, d)
+	# Test grounds: a dirt pad, gravel along the water crossing's lane, grass at the edges.
+	if ValleyLayout.in_test_grounds(x, z, 2.0):
+		var edge: float = 1.0 - ValleyLayout.test_ground_factor(x, z)
+		base = ValleyLayout.TEX_GRAVEL if absf(x - ValleyLayout.FORD_X) < ValleyLayout.FORD_HALF_WIDTH + 0.5 \
+				and ValleyLayout.in_test_grounds(x, z) else ValleyLayout.TEX_DIRT
+		overlay = ValleyLayout.TEX_GRASS
+		blend = smoothstep(0.0, 0.6, edge) if not ValleyLayout.in_test_grounds(x, z) else 0.0
 	var bits: int = Terrain3DUtil.enc_base(base) | Terrain3DUtil.enc_overlay(overlay) | Terrain3DUtil.enc_blend(int(clampf(blend, 0.0, 1.0) * 255.0))
 	return Terrain3DUtil.as_float(bits)
 

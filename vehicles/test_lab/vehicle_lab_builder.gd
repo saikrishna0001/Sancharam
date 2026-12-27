@@ -13,6 +13,7 @@ extends Node3D
 ##   x = -100   slalom cones (markers, no collision)
 ##   x = 150    grip zones: mud, sand, ice
 ##   (-180, 160) open pad with a painted figure-eight; (-170, -260) banked turn
+##   x = 200..320  grip pads, 26 x 240 m, one per surface (brake and turn tests), two rows
 ## Ground bodies carry a "surface" meta (SurfaceType ids).
 
 const MAT_DIR: String = "res://shared/materials/"
@@ -30,6 +31,25 @@ const SPAWNS: Dictionary = {
 	&"reverse": Vector3(-130, 0, 60),
 	&"tip_over": Vector3(-20, 0, 40),
 }
+## Grip pads: surface -> [pad centre x, pad start z, palette material]. Runs go towards -Z.
+const GRIP_PADS: Dictionary = {
+	&"asphalt": [200.0, 0.0, "asphalt"],
+	&"grass": [230.0, 0.0, "grass_mid"],
+	&"dirt": [260.0, 0.0, "dirt"],
+	&"gravel": [290.0, 0.0, "gravel"],
+	&"mud": [320.0, 0.0, "rock_dark"],
+	&"sand": [200.0, -260.0, "sand"],
+	&"snow": [230.0, -260.0, "snow"],
+	&"water": [260.0, -260.0, "water_shallow"],
+	&"ice": [290.0, -260.0, "glass"],
+}
+const PAD_SIZE := Vector2(26.0, 240.0)
+
+
+## Where a run on a grip pad starts.
+static func pad_spawn(surface: StringName) -> Vector3:
+	var pad: Array = GRIP_PADS[surface]
+	return Vector3(pad[0], 0.0, pad[1] - 6.0)
 
 
 func _ready() -> void:
@@ -46,6 +66,7 @@ func _ready() -> void:
 	_jump()
 	_slalom()
 	_grip_zones()
+	_grip_pads()
 	_figure_eight()
 	_banked_turn()
 
@@ -126,6 +147,13 @@ func _grip_zones() -> void:
 	for zone: Array in [["mud", "dirt"], ["sand", "sand"], ["ice", "glass"]]:
 		_block(Vector3(24, 0.02, 30), Vector3(150, 0.01, z - 15.0), 0.0, 0.0, zone[1], StringName(zone[0]))
 		z -= 40.0
+
+
+func _grip_pads() -> void:
+	for surface: StringName in GRIP_PADS:
+		var pad: Array = GRIP_PADS[surface]
+		_block(Vector3(PAD_SIZE.x, 0.02, PAD_SIZE.y), Vector3(pad[0], 0.01, pad[1] - PAD_SIZE.y * 0.5),
+				0.0, 0.0, pad[2], surface)
 
 
 func _figure_eight() -> void:
