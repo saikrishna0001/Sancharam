@@ -97,11 +97,12 @@ func _init() -> void:
 func _pickup_config() -> VehicleConfig:
 	var c := VehicleConfig.new()
 	c.mass = 1650.0
+	c.gravity_scale = 1.5  # weight: sits down on its tyres, stops harder (D-45)
 	c.center_of_mass = Vector3(0.0, 0.55, 0.1)
 	c.max_speed_kmh = 155.0
 	c.drag_coefficient = 0.45
 	c.downforce_coefficient = 0.5
-	c.anti_roll = 2500.0
+	c.anti_roll = 1000.0  # light bar: the springs already carry the extra weight (gravity_scale)
 	c.rest_length = 0.35
 	c.max_compression = 0.26
 	c.spring_frequency = 1.3  # a pickup's soft ride
@@ -133,6 +134,7 @@ func _pickup_config() -> VehicleConfig:
 func _bike_config() -> VehicleConfig:
 	var c := VehicleConfig.new()
 	c.mass = 285.0
+	c.gravity_scale = 1.5
 	c.center_of_mass = Vector3(0.0, 0.62, 0.02)
 	c.inertia = Vector3(110.0, 95.0, 40.0)
 	c.max_speed_kmh = 160.0
@@ -161,11 +163,11 @@ func _bike_config() -> VehicleConfig:
 	c.gear_ratios = PackedFloat32Array([2.8, 2.0, 1.6, 1.33, 1.14, 1.0])
 	c.final_drive = 7.5
 	c.reverse_ratio = 2.8
-	c.max_reverse_kmh = 3.5  # walked backwards with both feet (Motorbike)
+	c.max_reverse_kmh = 3.0  # walked backwards with both feet (Motorbike), a step at a time
 	c.shift_up_rpm = 9800.0
 	c.shift_down_rpm = 5000.0
 	c.drivetrain_efficiency = 0.9
-	c.brake_force = 2600.0
+	c.brake_force = 3400.0  # with the extra weight (gravity_scale) the tyres take more
 	c.handbrake_force = 1400.0
 	c.max_steer_deg = 32.0
 	c.steer_speed_deg = 160.0
@@ -195,11 +197,11 @@ func _build_bike(cfg: VehicleConfig) -> void:
 	root.exit_verb = "GET OFF"
 	root.enter_radius = 2.4
 	root.rider_visible = true
-	root.rider_sway = Vector3(-0.015, 0.003, 0.012)  # leans into turns, braces harder under braking
+	root.rider_sway = Vector3(-0.02, 0.003, 0.012)  # leans into turns, braces harder under braking
 	root.rider_pose = &"ride"
-	root.camera_distance = 4.6
-	root.camera_height = 1.8
-	root.camera_look_height = 1.0
+	root.camera_distance = 4.9  # chase view: up a little and looking down at the bike (~18 deg)
+	root.camera_height = 2.4
+	root.camera_look_height = 0.8
 	var body := Node3D.new()
 	body.name = "Body"
 	root.add_child(body)
@@ -286,9 +288,10 @@ func _build_pickup(cfg: VehicleConfig) -> void:
 	root.long_force_height = 0.15
 	root.drive_force_height = 0.2
 	root.rider_pose = &"drive"
-	root.camera_distance = 7.0
-	root.camera_height = 2.2
-	root.camera_look_height = 1.1
+	root.rider_sway = Vector3(0.012, 0.003, 0.008)  # the driver sways a little in the cab
+	root.camera_distance = 7.4  # chase view: up a little and looking down at the truck (~16 deg)
+	root.camera_height = 3.0
+	root.camera_look_height = 0.9
 	var body := Node3D.new()
 	body.name = "Body"
 	root.add_child(body)

@@ -40,6 +40,9 @@ func height_at(x: float, z: float) -> float:
 
 ## Ground surface for footsteps at a world position.
 func surface_at(pos: Vector3) -> StringName:
+	var test: StringName = ValleyLayout.test_surface(pos.x, pos.z)
+	if test != &"":
+		return test
 	var tex: Vector3 = _terrain.data.get_texture_id(pos)
 	if not tex.is_finite():
 		return &"grass"
@@ -53,6 +56,8 @@ func _grass_density(x: float, z: float) -> float:
 	if Vector2(x, z).distance_to(_layout.clearing_center) < 13.0:
 		return 0.0
 	if _farm.blocks_grass(x, z):
+		return 0.0
+	if ValleyLayout.in_test_grounds(x, z, 1.0):
 		return 0.0
 	var nrm: Vector3 = _terrain.data.get_normal(Vector3(x, 0.0, z))
 	var flat: float = smoothstep(0.75, 0.92, nrm.y) if nrm.is_finite() else 0.0

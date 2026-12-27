@@ -33,13 +33,17 @@ const STAND_UP := Vector3(-0.04, 0.06, 1.0)  ## folded back along the frame
 ## Below this speed (m/s) with no throttle the rider puts a foot down.
 @export var foot_down_speed: float = 1.2
 ## Walking backwards: feet this far out from the centre line, planted this far behind the
-## hips (bike +Z) and lifted again once this far ahead; a step takes `step_time` seconds.
-@export var walk_foot_out: float = 0.3
+## bike's centre (+Z, behind the hips) and lifted again once the bike has rolled back until
+## the foot is at `walk_lift_z` (ahead of the hips); a step takes `step_time` seconds. The
+## stride sits around the hips so the legs reach the ground at their own length.
+@export var walk_foot_out: float = 0.26
 ## Ankle height while walking it: on tiptoe, as a rider on a tall seat is with the bike upright.
 @export var walk_ankle_height: float = 0.13
-@export var walk_plant_z: float = 0.14
-@export var walk_lift_z: float = -0.3
-@export var step_time: float = 0.3
+## Toes down this much (degrees) while walking it, so the ball of the foot is on the ground.
+@export var walk_toe_pitch_deg: float = 20.0
+@export var walk_plant_z: float = 0.44
+@export var walk_lift_z: float = 0.04
+@export var step_time: float = 0.24
 @export var step_height: float = 0.08
 
 var lean: float = 0.0  ## physical roll, radians, + = right
@@ -244,9 +248,26 @@ func _after_forces(delta: float) -> void:
 	if _ik_foot_r and _peg_r:
 		_ik_foot_r.global_position = _peg_r.global_position.lerp(_foot_world(1), w_ease) \
 				if reverse_walk > 0.0 else _peg_r.global_position
+	_plant_feet(w_ease)
 	if _stand:
 		_stand.visible = stand_out > 0.02
 		_stand.transform.basis = _stand_up.slerp(_stand_down, stand_out)
+
+
+## Walking it, the feet turn toes-forward and a little down (the rider's grip modifier reads
+## the markers' "plant" meta and orientation); riding, they keep their pose on the pegs.
+func _plant_feet(weight: float) -> void:
+	var toes: Basis = global_basis.orthonormalized() * Basis(Vector3.RIGHT, -deg_to_rad(walk_toe_pitch_deg))
+	_plant_foot(_ik_foot_l, weight, toes)
+	_plant_foot(_ik_foot_r, weight, toes)
+
+
+func _plant_foot(foot: Node3D, weight: float, toes: Basis) -> void:
+	if foot == null:
+		return
+	foot.set_meta(HandGripModifier.PLANT_META, weight)
+	if weight > 0.0:
+		foot.global_basis = toes
 
 
 ## Both feet down for walking backwards: left behind the hips, right a little ahead, so they

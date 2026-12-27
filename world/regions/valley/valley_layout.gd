@@ -23,6 +23,21 @@ const PATH_END: float = 335.0
 const PATH_TAPER: float = 35.0
 ## The power line stops at the last pole inside this range.
 const POLE_END: float = 320.0
+## Vehicle test grounds (WP2.5d) west of the path, north of the spawn: a flat dirt pad with
+## lanes running north-south (ValleyTestGrounds builds what sits on them). Centre, half size,
+## and how far the ground blends back to the meadow around it.
+const TEST_CENTER := Vector2(26.0, 116.0)
+const TEST_HALF := Vector2(21.0, 30.0)
+const TEST_BLEND: float = 14.0
+## The water crossing: lane x, half width, centre z, flat bottom half length, bank length,
+## depth (m below the pad). The water stands WATER_LEVEL below the pad.
+const FORD_X: float = 26.0
+const FORD_HALF_WIDTH: float = 3.2
+const FORD_Z: float = 116.0
+const FORD_FLAT: float = 3.5
+const FORD_BANK: float = 4.5
+const FORD_DEPTH: float = 0.55
+const FORD_WATER_LEVEL: float = 0.18
 
 var _rolling: FastNoiseLite
 var _ridges: FastNoiseLite
@@ -30,6 +45,7 @@ var _patches: FastNoiseLite
 var _forest: FastNoiseLite
 var clearing_center: Vector2
 var clearing_height: float
+var test_height: float  ## the test pad's level
 
 
 func _init(world_seed: int = 3) -> void:
@@ -40,6 +56,7 @@ func _init(world_seed: int = 3) -> void:
 	_forest = _noise(world_seed + 3, 0.006, 3)
 	clearing_center = Vector2(valley_center_x(40.0) + 42.0, 40.0)
 	clearing_height = _raw_height(clearing_center.x, clearing_center.y)
+	test_height = _raw_height(TEST_CENTER.x, TEST_CENTER.y)
 
 
 static func _noise(s: int, f: float, octaves: int) -> FastNoiseLite:
@@ -108,7 +125,42 @@ func height(x: float, z: float) -> float:
 	var p: float = 1.0 - smoothstep(PATH_HALF_WIDTH, PATH_HALF_WIDTH + 6.0, path_offset(x, z))
 	if p > 0.0:
 		h = lerpf(h, _raw_height(path_x(z), z), p * 0.8 * (1.0 - flat))
+	# Flat pad for the vehicle test grounds, with the water crossing dug into it.
+	var pad: float = test_ground_factor(x, z)
+	if pad > 0.0:
+		h = lerpf(h, test_height, pad) - ford_depth(x, z)
 	return h
+
+
+## 1 on the test pad, falling to 0 over TEST_BLEND around it.
+static func test_ground_factor(x: float, z: float) -> float:
+	var d := Vector2(maxf(absf(x - TEST_CENTER.x) - TEST_HALF.x, 0.0), maxf(absf(z - TEST_CENTER.y) - TEST_HALF.y, 0.0))
+	return 1.0 - smoothstep(0.0, TEST_BLEND, d.length())
+
+
+## True inside the test pad itself (not its blend).
+static func in_test_grounds(x: float, z: float, margin: float = 0.0) -> bool:
+	return absf(x - TEST_CENTER.x) < TEST_HALF.x + margin and absf(z - TEST_CENTER.y) < TEST_HALF.y + margin
+
+
+## How deep the water crossing's bed lies below the pad here (0 outside it): a flat bottom
+## with sloped banks in and out, and steep sides.
+static func ford_depth(x: float, z: float) -> float:
+	var across: float = 1.0 - smoothstep(FORD_HALF_WIDTH - 0.8, FORD_HALF_WIDTH + 0.4, absf(x - FORD_X))
+	var along: float = 1.0 - smoothstep(FORD_FLAT, FORD_FLAT + FORD_BANK, absf(z - FORD_Z))
+	return FORD_DEPTH * across * along
+
+
+## Surface the test grounds give the terrain here (&"" = not on them): water where the bed
+## is under the water line, gravel along the crossing's lane, dirt on the rest of the pad.
+static func test_surface(x: float, z: float) -> StringName:
+	if not in_test_grounds(x, z):
+		return &""
+	if ford_depth(x, z) > FORD_WATER_LEVEL:
+		return &"water"
+	if absf(x - FORD_X) < FORD_HALF_WIDTH + 0.5:
+		return &"gravel"
+	return &"dirt"
 
 
 ## 0..1 patchiness for dry grass on the valley floor.
@@ -124,11 +176,13 @@ func forest_density(x: float, z: float) -> float:
 	return base * (1.0 - smoothstep(0.55, 0.9, rim_factor(x, z)))
 
 
-## True where props and trees must not grow (path, clearing).
+## True where props and trees must not grow (path, clearing, test grounds).
 func is_kept_clear(x: float, z: float, margin: float) -> bool:
 	if path_offset(x, z) < PATH_HALF_WIDTH + 1.5 + margin:
 		return true
 	if absf(z) < POLE_END + 2.0 and absf(x - pole_x(z)) < 1.2 + margin:
+		return true
+	if in_test_grounds(x, z, 4.0 + margin):
 		return true
 	return Vector2(x, z).distance_to(clearing_center) < CLEARING_RADIUS + margin
 

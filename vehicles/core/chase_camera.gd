@@ -26,9 +26,9 @@ const INSIDE_NEAR: float = 0.03
 const OUTSIDE_NEAR: float = 0.1
 
 @export var target: Node3D
-@export var distance: float = 7.0
-@export var height: float = 2.2
-@export var look_height: float = 1.1
+@export var distance: float = 7.4
+@export var height: float = 3.0
+@export var look_height: float = 0.9
 @export var follow_rate: float = 6.0  ## heading lag (higher = stiffer)
 @export var position_rate: float = 14.0
 @export var speed_pullback: float = 0.025  ## extra metres of distance per km/h
@@ -38,6 +38,8 @@ const OUTSIDE_NEAR: float = 0.1
 @export var mouse_sensitivity: float = 0.15
 @export var recenter_delay: float = 1.5
 @export var capture_mouse_on_start: bool = true
+## Metres the camera keeps above the terrain, whatever the view (CameraGround).
+@export var ground_clearance: float = 0.3
 
 var input_enabled: bool = true
 var view: View = View.CHASE
@@ -53,6 +55,7 @@ var _shot_angle: float = 0.0
 var _shot_side: float = 1.0
 var _anchor: Vector3 = Vector3.ZERO
 var _ray: PhysicsRayQueryParameters3D
+var _ground := CameraGround.new(self)
 
 @onready var _camera: Camera3D = $Camera3D
 
@@ -107,6 +110,14 @@ func set_view(new_view: View) -> void:
 
 
 ## Forces a cinematic shot (tests and screenshots).
+## Looks round as the mouse would: yaw offset and pitch (radians, - = from below), until
+## the camera recentres. For scripts and tests.
+func set_orbit(yaw_offset: float, pitch: float) -> void:
+	_orbit_yaw = yaw_offset
+	_orbit_pitch = clampf(pitch, -0.5, 0.6)
+	_since_orbit = 0.0
+
+
 func set_shot(new_shot: Shot) -> void:
 	_begin_shot(new_shot)
 	snap_to_target()
@@ -213,6 +224,7 @@ func _update(rate: float, delta: float) -> void:
 				rate = 1.0  # a fixed roadside camera
 	goal = _unblocked(focus, goal)  # from above the vehicle's origin, never from under the ground
 	global_position = global_position.lerp(goal, rate) if rate < 1.0 else goal
+	global_position = _ground.lift(global_position, ground_clearance)  # never under the terrain
 	if global_position.distance_squared_to(look) > 0.01:
 		var up: Vector3 = Vector3.UP if absf((look - global_position).normalized().y) < 0.98 else -heading.z
 		look_at(look, up)

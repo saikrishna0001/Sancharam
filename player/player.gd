@@ -50,6 +50,7 @@ var _last_vertical_speed: float = 0.0
 var _collision_layer: int = 2
 var _collision_mask: int = 5
 var _restore_ticks: int = 0  ## physics ticks until collision returns after getting off
+var _head_look: HeadLookModifier
 
 @onready var _model: Node3D = $Model
 @onready var _animator: CharacterAnimator = $Model/Animator
@@ -64,6 +65,33 @@ func _ready() -> void:
 	# already read it in its own _ready). Facing is then set in world terms on the model.
 	_model.rotation.y = rotation.y
 	rotation = Vector3.ZERO
+	var skeleton: Skeleton3D = _skeleton()
+	if skeleton:
+		_head_look = HeadLookModifier.new()
+		_head_look.name = HeadLookModifier.NODE_NAME
+		skeleton.add_child(_head_look)
+
+
+## Head turn for any situation (see HeadLookModifier): look at a world point...
+func look_at_point(world_point: Vector3) -> void:
+	if _head_look:
+		_head_look.look_at_point(world_point)
+
+
+## ...or turn by yaw (+ left) and pitch (+ up), radians, from where the chest faces...
+func look_turn(yaw: float, pitch: float = 0.0) -> void:
+	if _head_look:
+		_head_look.set_turn(yaw, pitch)
+
+
+## ...or face ahead again.
+func look_ahead() -> void:
+	if _head_look:
+		_head_look.clear()
+
+
+func head_look() -> HeadLookModifier:
+	return _head_look
 
 
 ## Saved by SaveSystem: where the player stands, which way they face, the camera view.

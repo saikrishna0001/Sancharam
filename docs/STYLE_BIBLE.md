@@ -32,9 +32,9 @@ Simple, chunky low-poly shapes under believable, soft daylight: like a tidy mini
 | Group | Entries |
 | --- | --- |
 | Plants | grass_light `#8FA25A`, grass_mid `#6E8748`, grass_dark `#4F6A3A`, pine `#33503D`, foliage_round `#5F8240`, foliage_dark `#40602F`, autumn `#E0903A`, trunk `#6E4E36` |
-| Earth and rock | dirt `#A47A55`, sand `#E6C07B`, gravel `#9C9284`, rock_light `#A8A097`, rock_dark `#6F6A64` (warm grey), snow `#F2F6FA` |
+| Earth and rock | dirt `#A47A55`, mud `#5A4230` (wet: roughness 0.45), sand `#E6C07B`, gravel `#9C9284`, rock_light `#A8A097`, rock_dark `#6F6A64` (warm grey), snow `#F2F6FA` |
 | Road and town | asphalt `#58595B` (neutral grey, not blue), road_line_yellow `#E8C547`, road_line_white `#EDEDE8`, concrete `#B9B9B4`, wood_pole `#6B5440`, siding_blue `#9FB1BE`, siding_cream `#E9DFC8`, brick `#A2473A`, roof_dark `#3E4652`, trim_white `#F4F4F0` |
-| Water and sky | water_shallow `#49B7C9`, water_deep `#2B6F9E`, sky_zenith `#6FA8DC`, sky_horizon `#DDEBF2`, sun `#FFE9A8` |
+| Water and sky | water_shallow `#49B7C9` (pal_water_ford: same, 62% opaque, glossy), water_deep `#2B6F9E`, sky_zenith `#6FA8DC`, sky_horizon `#DDEBF2`, sun `#FFE9A8` |
 | Vehicles and props | wall_cream `#F2E4C4`, roof_terracotta `#D2663F`, paint_red `#B8322E`, paint_teal `#2BA39A`, paint_yellow `#F2B632`, paint_cream `#E8DCC0`, rubber `#2A2A2E`, metal `#B8BCC8`, chrome `#D8DCE2`, glass `#2E3A4A`, lamp_glass `#FFF3C4` |
 | Characters | skin_light `#E0A47C`, skin_mid `#B97A57`, skin_dark `#7A4B35`, cloth_dark `#3A3F4B`, ink `#2B2438`; clothes: white `#E4E2DC`, denim `#4C5F7C`, olive `#5F6142`, navy `#2E3850`, khaki `#A8956F`, rust `#9A5034`, leather `#6A4630`; hair: dark `#2E2620`, brown `#5A3E2B`, blond `#C4A064` |
 

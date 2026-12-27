@@ -14,7 +14,6 @@ extends SkeletonModifier3D
 ## The neck takes back part of the lean and the roll so the rider keeps looking ahead.
 ## Works for any vehicle: it reads the shoulders and the IkHandL/R markers each frame.
 
-const GRAVITY: float = 9.8
 
 @export var reach_ratio: float = 0.92  ## average shoulder-to-wrist distance / arm length
 @export var max_reach_ratio: float = 0.997  ## the far arm may reach out nearly straight (bars turned)
@@ -119,7 +118,7 @@ func _process_modification_with_delta(delta: float) -> void:
 func _update_sway(dt: float) -> void:
 	if _vehicle == null or dt <= 0.0:
 		return
-	var f: Vector3 = _vehicle.felt_accel - Vector3(0.0, GRAVITY, 0.0)
+	var f: Vector3 = _vehicle.felt_accel - Vector3(0.0, _vehicle.gravity_strength, 0.0)
 	var gain: Vector3 = _vehicle.rider_sway
 	# Braking (+z) pitches forward; a left turn (+x) pushes right; a bump (+y) drops the hips.
 	var goal := Vector3(clampf(f.x * gain.x, -sway_max.x, sway_max.x),

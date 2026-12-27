@@ -12,6 +12,8 @@ extends Node3D
 ##                          gained and distance travelled (also used as a collision check)
 ##   --ride-test [--shots=<dir>]  walks up to each vehicle, gets on (as F does), rides a short
 ##                          scripted route, gets off; prints RIDETEST lines (and screenshots)
+##   --course-test [--shots=<dir>]  rides each vehicle down every lane of the test grounds
+##                          (rough, rocky, water, snow, sand, mud); prints COURSETEST lines
 ##   --time=<hours>         set the clock (e.g. 18.4); --preset=<dawn|noon|golden_hour|night>
 ##                          jumps to a preset. Automated runs freeze the clock; --time-run keeps it going
 
@@ -25,11 +27,12 @@ const SHOT_WARMUP_FRAMES: int = 20
 func _ready() -> void:
 	var args: Dictionary = DevTools.parse_user_args()
 	var automated: bool = args.has("shot") or args.has("bench") or args.has("walk-test") or args.has("climb-test") \
-			or args.has("ride-test")
+			or args.has("ride-test") or args.has("course-test")
 	if automated:
 		# Watchdog: an automated run must never hang (e.g. after a script error).
-		get_tree().create_timer(60.0, true, false, true).timeout.connect(func() -> void:
-			push_error("Automated run timed out after 60 s")
+		var limit: float = 180.0 if args.has("course-test") else (150.0 if args.has("ride-test") else 60.0)
+		get_tree().create_timer(limit, true, false, true).timeout.connect(func() -> void:
+			push_error("Automated run timed out after %.0f s" % limit)
 			get_tree().quit(1))
 	if args.has("max-fps"):
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
@@ -72,6 +75,8 @@ func _ready() -> void:
 		_climb_test_and_quit()
 	elif args.has("ride-test"):
 		_ride_test_and_quit(str(args.get("shots", "")))
+	elif args.has("course-test"):
+		_course_test_and_quit(str(args.get("shots", "")))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -238,6 +243,8 @@ func _ride_test_and_quit(shots_dir: String) -> void:
 		if user.nearby != v:
 			fails.append("no prompt next to it")
 		await _shot(shots_dir, "near_%s" % String(v.name).to_snake_case())
+		if v == order[0]:
+			await _walk_camera_ground_check(walk_cam, fails, shots_dir)
 		if not user.toggle():
 			fails.append("could not get on")
 		await _physics_seconds(0.3)
@@ -248,6 +255,8 @@ func _ride_test_and_quit(shots_dir: String) -> void:
 			fails.append("model visibility wrong")
 		if get_viewport().get_camera_3d() == walk_cam:
 			fails.append("camera did not switch")
+		else:
+			await _chase_camera_ground_check(v, fails, shots_dir)
 		if v is Motorbike:
 			# Stopped with the rider on: the bike leans onto the left foot; the stand is away.
 			await _physics_seconds(0.8)
@@ -417,19 +426,160 @@ func _standstill_steer_check(v: VehicleBase, fails: PackedStringArray, shots_dir
 		v.input = BotVehicleInput.new([{"time": 1.5, "steer": dir, "brake": 0.0}])
 		await _physics_seconds(1.2)
 		var turned: Dictionary = await _ik_reach(v)
-		var label: String = "bars turned %s: " % ("left" if dir > 0.0 else "right")
+		var label: String = "bars turned %s: " % ("right" if dir > 0.0 else "left")  # steer +1 = right
 		_check_reach(turned, fails, label, 3.0)
 		var bend_gap: float = absf(float(turned["elbow_l"]) - float(turned["elbow_r"]))
 		if bend_gap < 10.0:
 			fails.append("%sboth elbows bend the same (%.0f / %.0f deg)" % [label, turned["elbow_l"], turned["elbow_r"]])
 		if float(turned["lean"]) - float(straight["lean"]) > 8.0:
 			fails.append("%sleaned %.0f deg more (want a slight lean)" % [label, float(turned["lean"]) - float(straight["lean"])])
-		print("RIDETEST %s %sik %s" % [v.name, label, turned])
+		# The head looks into the turn (HeadLookModifier, driven by VehicleUser).
+		var head_yaw: float = await _head_yaw(v)
+		if not (-head_yaw * dir > 8.0):  # head yaw + = left
+			fails.append("%shead turned %.0f deg (want into the turn)" % [label, head_yaw])
+		print("RIDETEST %s %sik %s head_yaw=%.1f" % [v.name, label, turned, head_yaw])
 		if shots_dir != "":
 			await _grip_top_shot(v, shots_dir.path_join("steer_%s_%s.png" % [String(v.name).to_snake_case(),
-					"left" if dir > 0.0 else "right"]))
+					"right" if dir > 0.0 else "left"]))
 	v.input = BotVehicleInput.new([{"time": 0.6}])
 	await _physics_seconds(0.6)
+
+
+## Test grounds lanes: name, x, start z, end z, the surface the lane must report.
+const COURSE_LANES: Array = [
+	["rough", 10.0, 86.0, 144.0, &"dirt"],
+	["rocky", 18.0, 86.0, 144.0, &"rock"],
+	["water", 26.0, 98.0, 134.0, &"water"],
+	["snow", 34.0, 92.0, 140.0, &"snow"],
+	["sand_mud", 42.0, 86.0, 144.0, &"mud"],
+]
+
+
+## Gets on each vehicle (as F does) and drives every test-grounds lane at 18 km/h, steering
+## down the lane: it must get through upright, see the lane's surface and work its springs.
+func _course_test_and_quit(shots_dir: String) -> void:
+	var user: VehicleUser = _player.get_node("VehicleUser") as VehicleUser
+	await get_tree().create_timer(1.0).timeout
+	var all_ok: bool = true
+	for v: VehicleBase in VehicleBase.all.duplicate():
+		_player.global_position = v.exit_points()[0].global_position
+		_place_on_ground(_player)
+		await _physics_seconds(0.5)
+		if not user.toggle():
+			print("COURSETEST %s FAIL could not get on" % v.name)
+			all_ok = false
+			continue
+		await _physics_seconds(0.3)
+		for lane: Array in COURSE_LANES:
+			var ok: bool = await _course_lane(v, lane, shots_dir)
+			all_ok = all_ok and ok
+		v.input = BotVehicleInput.new([{"time": 1.0, "brake": 1.0}])
+		await _physics_seconds(1.0)
+		user.toggle()
+		await _physics_seconds(0.5)
+	print("COURSETEST %s" % ("PASS" if all_ok else "FAIL"))
+	get_tree().quit(0 if all_ok else 1)
+
+
+func _course_lane(v: VehicleBase, lane: Array, shots_dir: String) -> bool:
+	var x: float = lane[1]
+	var start := Vector3(x, 0.0, float(lane[2]))
+	var provider: Node = get_tree().get_first_node_in_group(&"surface_provider")
+	start.y = float(provider.call(&"height_at", start.x, start.z)) + 0.6 if provider else 3.0
+	v.teleport(Transform3D(Basis(Vector3.UP, PI), start))  # facing +Z, down the lane
+	var chase := get_tree().get_first_node_in_group(&"chase_camera") as ChaseCamera
+	if chase:
+		chase.snap_to_target()
+	var end := Vector3(x, start.y, float(lane[3]))
+	v.input = BotVehicleInput.new([{"time": 30.0, "cruise_kmh": 18.0, "aim": end + Vector3(0.0, 0.0, 30.0)}])
+	var seen: Dictionary = {}
+	var max_comp: float = 0.0
+	var min_comp: float = 1.0
+	var t: float = 0.0
+	var shot_done: bool = false
+	var fails: PackedStringArray = PackedStringArray()
+	while v.global_position.z < end.z and t < 25.0:
+		await get_tree().physics_frame
+		t += get_physics_process_delta_time()
+		for w: VehicleWheel in v.wheels:
+			if w.in_contact:
+				seen[w.surface] = true
+				if t > 1.0:  # after it has settled from being put down
+					max_comp = maxf(max_comp, w.compression)
+					min_comp = minf(min_comp, w.compression)
+		if v.upside_down_time > 0.5:
+			fails.append("tipped over")
+			break
+		if shots_dir != "" and not shot_done and seen.has(lane[4]) and t > 1.5:
+			shot_done = true
+			await _shot(shots_dir, "course_%s_%s" % [String(v.name).to_snake_case(), lane[0]])
+	if v.global_position.z < end.z:
+		fails.append("stopped at z=%.1f (lane ends at %.0f)" % [v.global_position.z, end.z])
+	if not seen.has(lane[4]):
+		fails.append("never on %s (saw %s)" % [lane[4], ", ".join(PackedStringArray(seen.keys()))])
+	if absf(v.global_position.x - x) > 1.8:
+		fails.append("left the lane (x=%.1f)" % v.global_position.x)
+	print("COURSETEST %s %s %s t=%.1fs travel=%.2f..%.2f surfaces=%s%s" % [v.name, lane[0],
+			"PASS" if fails.is_empty() else "FAIL", t, min_comp, max_comp, ", ".join(PackedStringArray(seen.keys())),
+			"" if fails.is_empty() else " :: " + "; ".join(fails)])
+	v.input = BotVehicleInput.new([{"time": 2.0, "brake": 1.0, "until_stopped": true}])
+	await _physics_seconds(0.6)
+	return fails.is_empty()
+
+
+## Camera height above the terrain under it (INF without terrain data).
+func _camera_clearance(cam: Camera3D) -> float:
+	var provider: Node = get_tree().get_first_node_in_group(&"surface_provider")
+	if provider == null:
+		return INF
+	var p: Vector3 = cam.global_position
+	var h: float = provider.call(&"height_at", p.x, p.z)
+	return p.y - h if is_finite(h) else INF
+
+
+## Walking camera turned to look up from below (its lowest angle): it stays above the ground.
+func _walk_camera_ground_check(cam: Camera3D, fails: PackedStringArray, shots_dir: String) -> void:
+	var rig := _player.get_node("CameraRig") as PlayerCamera
+	var was: float = rad_to_deg(rig.pitch)
+	rig.set_view(rad_to_deg(rig.yaw), rig.max_pitch_degrees)
+	await _physics_seconds(0.8)
+	var clear: float = _camera_clearance(cam)
+	if clear < 0.3:
+		fails.append("walking camera %.2f m from the terrain looking up (want above it)" % clear)
+	print("RIDETEST walking camera low angle clearance=%.2fm" % clear)
+	await _shot(shots_dir, "camera_walk_low")
+	rig.set_view(rad_to_deg(rig.yaw), was)
+	await _physics_seconds(0.3)
+
+
+## Chase camera orbited fully down (from below): it stays above the ground.
+func _chase_camera_ground_check(v: VehicleBase, fails: PackedStringArray, shots_dir: String) -> void:
+	var chase := get_tree().get_first_node_in_group(&"chase_camera") as ChaseCamera
+	if chase == null:
+		return
+	chase.set_orbit(0.6, -0.5)
+	await _physics_seconds(0.8)
+	var clear: float = _camera_clearance(get_viewport().get_camera_3d())
+	if clear < 0.25:
+		fails.append("chase camera %.2f m from the terrain orbited low (want above it)" % clear)
+	print("RIDETEST %s chase camera low orbit clearance=%.2fm" % [v.name, clear])
+	await _shot(shots_dir, "camera_%s_low" % String(v.name).to_snake_case())
+	chase.set_orbit(0.0, 0.0)
+	await _physics_seconds(0.2)
+
+
+## Where the rider's head faces, degrees left (+) of the vehicle's forward (IK pose).
+func _head_yaw(v: VehicleBase) -> float:
+	var found: Array[Node] = v.seat().find_children("*", "Skeleton3D", true, false)
+	if found.is_empty():
+		return 0.0
+	var sk := found[0] as Skeleton3D
+	await sk.skeleton_updated
+	var head: int = sk.find_bone("head_2")
+	var turn: Basis = sk.get_bone_global_pose(head).basis.orthonormalized() \
+			* sk.get_bone_global_rest(head).basis.orthonormalized().inverse()
+	var fwd: Vector3 = v.global_basis.inverse() * (sk.global_basis.orthonormalized() * (turn * Vector3.FORWARD))
+	return rad_to_deg(atan2(-fwd.x, -fwd.z))
 
 
 ## In front of and above the bars, looking back at both hands and the rider.
@@ -446,6 +596,8 @@ func _reverse_walk_check(bike: Motorbike, fails: PackedStringArray, shots_dir: S
 	bike.input = BotVehicleInput.new([{"time": 4.0, "brake": 1.0}])
 	var both_down: bool = false
 	var shot_done: bool = false
+	var worst_miss: float = 0.0
+	var seq: int = 0
 	var t: float = 0.0
 	while t < 3.8:
 		await get_tree().physics_frame
@@ -454,9 +606,16 @@ func _reverse_walk_check(bike: Motorbike, fails: PackedStringArray, shots_dir: S
 		if bike.reverse_walk > 0.95 and not both_down and int(t * 60.0) % 4 == 0:
 			var gaps: Vector2 = await _feet_ground_gap_ik(bike)
 			both_down = gaps.x < 0.19 and gaps.y < 0.19
+		if bike.reverse_walk > 0.95 and int(t * 60.0) % 6 == 0:
+			var miss: Vector2 = await _feet_target_miss(bike)
+			worst_miss = maxf(worst_miss, maxf(miss.x, miss.y))
 		if shots_dir != "" and not shot_done and t > 2.4:
 			shot_done = true
 			await _side_shot(bike, shots_dir.path_join("reverse_motorbike.png"))
+		if shots_dir != "" and t > 1.2 and seq < 6 and t > 1.2 + seq * 0.2:
+			await _view_shot(bike, -bike.global_basis.x * 2.6 + Vector3.UP * 0.7, Vector3.UP * 0.5,
+					shots_dir.path_join("reverse_seq_%d.png" % seq))
+			seq += 1
 	var back: float = (from - bike.global_position).dot(-bike.global_basis.z)
 	var steps: int = bike.reverse_steps - steps_before
 	if back < 0.8:
@@ -465,10 +624,12 @@ func _reverse_walk_check(bike: Motorbike, fails: PackedStringArray, shots_dir: S
 		fails.append("reverse: both feet never on the ground")
 	if steps < 3:
 		fails.append("reverse: only %d steps" % steps)
+	if worst_miss > 0.06:
+		fails.append("reverse: a foot stops %.2f m short of its spot on the ground" % worst_miss)
 	if absf(rad_to_deg(bike.visual_lean)) > 3.0:
 		fails.append("reverse: bike leans %.0f deg (want upright on both feet)" % rad_to_deg(bike.visual_lean))
-	print("RIDETEST %s reverse back=%.2fm steps=%d both_feet=%s lean=%.1f" % [bike.name, back, steps, both_down,
-			rad_to_deg(bike.visual_lean)])
+	print("RIDETEST %s reverse back=%.2fm steps=%d both_feet=%s lean=%.1f miss=%.3fm" % [bike.name, back, steps,
+			both_down, rad_to_deg(bike.visual_lean), worst_miss])
 	bike.input = BotVehicleInput.new([{"time": 1.0}])
 	await _physics_seconds(0.8)
 
@@ -625,6 +786,23 @@ func _feet_ground_gap_ik(v: VehicleBase) -> Vector2:
 	for i: int in 2:
 		var at: Vector3 = sk.global_transform * sk.get_bone_global_pose(sk.find_bone("foot_l" if i == 0 else "foot_r")).origin
 		out[i] = at.y - _ground_y(at)
+	return out
+
+
+## How far each ankle (IK result) is from its foot target IkFootL/IkFootR (0 = reached).
+func _feet_target_miss(v: VehicleBase) -> Vector2:
+	var found: Array[Node] = v.seat().find_children("*", "Skeleton3D", true, false)
+	if found.is_empty():
+		return Vector2(INF, INF)
+	var sk := found[0] as Skeleton3D
+	await sk.skeleton_updated
+	var out := Vector2.ZERO
+	for i: int in 2:
+		var target := v.find_child("IkFootL" if i == 0 else "IkFootR", true, false) as Node3D
+		if target == null:
+			return Vector2(INF, INF)
+		var at: Vector3 = sk.global_transform * sk.get_bone_global_pose(sk.find_bone("foot_l" if i == 0 else "foot_r")).origin
+		out[i] = at.distance_to(target.global_position)
 	return out
 
 

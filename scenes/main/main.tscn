@@ -67,7 +67,7 @@ freeze_distance = 55.0
 
 [node name="Pickup" parent="." instance=ExtResource("32_pickup")]
 position = Vector3(79, 0, 55)
-rotation = Vector3(0, 0.6, 0)
+rotation = Vector3(0, 2.55, 0)
 freeze_distance = 55.0
 
 [node name="ChaseCamera" type="Node3D" parent="."]

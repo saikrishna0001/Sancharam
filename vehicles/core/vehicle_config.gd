@@ -13,6 +13,10 @@ extends Resource
 @export var downforce_coefficient: float = 0.6  ## N per (m/s)^2
 @export var anti_roll: float = 12000.0  ## N per unit of compression difference on an axle
 @export var inertia: Vector3 = Vector3.ZERO  ## kg m^2 about pitch, yaw, roll; zero = from the colliders
+## Weight: gravity on this vehicle x this (game feel). Above 1 it sits down on its tyres,
+## floats less over crests and bumps, and stops harder (grip comes from the load). Springs
+## are sized for the heavier weight, so the ride height and sag stay the same.
+@export_range(0.5, 3.0) var gravity_scale: float = 1.0
 
 @export_group("Suspension")
 @export var rest_length: float = 0.35  ## m of travel below the wheel mount

@@ -24,7 +24,7 @@ const BRAKE_FROM_KMH: float = 50.0
 const BRAKE_FROM_KMH_SLIPPERY: float = 30.0  ## ice and water (rear drive is slow to get going there)
 const BRAKE_DISTANCE_MAX: float = 1.3  ## x the friction ideal
 ## Bikes cannot use all the front grip: the rear lifts first (about 1.1 g), so more margin.
-const BRAKE_DISTANCE_MAX_BIKE: float = 1.4
+const BRAKE_DISTANCE_MAX_BIKE: float = 1.5  ## front-heavy braking eases off near a stoppie (ideal uses the bike's own gravity)
 const BRAKE_HEADING_MAX: float = 3.0  ## degrees of turn while braking straight
 const BRAKE_DRIFT_MAX: float = 0.6  ## m sideways while braking straight
 ## Rear-axle slip angle limits. A tyre needs a few degrees of slip to corner at all and
@@ -244,7 +244,8 @@ func _grip_verdict(surface: StringName) -> String:
 	var surf: SurfaceType = SurfaceType.lookup(surface)
 	if String(_name).begins_with("brake_"):
 		var mu: float = vehicle.config.grip * surf.grip_at(_phase_speed * 0.5)
-		var ideal: float = _phase_speed * _phase_speed / (2.0 * 9.8 * mu)
+		# The vehicle's own gravity (config.gravity_scale): its tyres are loaded by that.
+		var ideal: float = _phase_speed * _phase_speed / (2.0 * vehicle.gravity_strength * mu)
 		var ratio: float = s["stop_dist"] / maxf(ideal, 0.01)
 		# Soft ground and ice limit how fast a rear-driven vehicle gets going on a 240 m pad;
 		# the stop is judged from whatever speed it reached.
@@ -431,7 +432,7 @@ func _end() -> void:
 			if s["min_speed_fwd"] > -minf(1.5, vehicle.config.max_reverse_kmh / 3.6 * 0.6):
 				_fail("did not reverse")
 			if -s["min_speed_fwd"] * 3.6 > vehicle.config.max_reverse_kmh * 1.15:
-				_fail("reversed too fast (%.0f km/h)" % (-s["min_speed_fwd"] * 3.6))
+				_fail("reversed too fast (%.1f km/h)" % (-s["min_speed_fwd"] * 3.6))
 		&"jump":
 			if s["max_y"] < 1.2:
 				_fail("never left the ground on the ramp")

@@ -10,7 +10,8 @@ extends RefCounted
 ## upper body towards or away from the hand targets so the arms reach with a natural elbow
 ## bend at their own length (nothing stretches). After the IK a HandGripModifier ("RiderGrip") turns each hand
 ## to its marker's orientation, so it wraps the grip or the rim. A HideBoneModifier ("RiderHeadHide", off until the camera asks)
-## comes and goes with it, so the head can only be hidden while seated.
+## comes and goes with it, so the head can only be hidden while seated. The player's
+## HeadLookModifier ("HeadLook") is moved after them all, to turn the finished pose.
 
 const NODE_NAME: StringName = &"RiderIK"
 const HEAD_HIDE_NAME: StringName = &"RiderHeadHide"
@@ -71,7 +72,17 @@ static func attach(skeleton: Skeleton3D, vehicle: Node) -> TwoBoneIK3D:
 		var chain: Array = f[0]
 		if String(chain[2]).begins_with("hand_"):
 			grip.add_hand(chain[2], f[1])
+		else:
+			grip.add_foot(chain[2], f[1])  # turns only while its marker's "plant" meta is set
+	_keep_head_look_last(skeleton)
 	return ik
+
+
+## The head turn (HeadLookModifier) goes on top of the seated pose, so it runs last.
+static func _keep_head_look_last(skeleton: Skeleton3D) -> void:
+	var look: Node = skeleton.get_node_or_null(NodePath(String(HeadLookModifier.NODE_NAME)))
+	if look:
+		skeleton.move_child(look, -1)
 
 
 static func detach(skeleton: Skeleton3D) -> void:
