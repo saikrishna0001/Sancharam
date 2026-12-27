@@ -82,6 +82,7 @@ Newest first. One row per test run. "Evidence" points at a screenshot, log or CI
 
 | Date | Build (commit / branch) | Platform | Test | Result | Numbers | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-27 | `cb781d0` | GitHub Actions | Smoke job incl. drive harness for bike and pickup; exports Windows, Linux, macOS | pass | | |
 | 2026-12-27 | wp/2.5-views (feet, neck, weight, spray, cameras, test grounds) | macOS | Bench `--bench=10` 1080p, vsync off | pass (over draw-call budget) | 68.9 FPS, 14.5 ms (worst 18.7), 1,653 draw calls (budget 1,500; was 1,552), 1.14 M prims, VRAM 462 MiB; test grounds add 3 calls; the steeper walking camera (17 deg) adds about 100 (at 12 deg: 1,546) | |
 | 2026-12-27 | wp/2.5-views (feet, neck, weight, spray, cameras, test grounds) | macOS | Walk tests (arena, valley) | pass | arena 29.8 m, camera cv 0.019; valley 27.2 m, camera cv 0.076 | |
 | 2026-12-27 | wp/2.5-views (feet, neck, weight, spray, cameras, test grounds) | macOS | Course test (new): both vehicles down rough, rocky, water, snow, sand+mud lanes | pass | 10/10 lanes; suspension travel used: rocky 0.78 (bike) / 0.82 (pickup), rough 0.56 / 0.63; water, snow, sand, mud surfaces all seen | `docs/images/test_grounds_course.jpg`, `docs/images/test_grounds_overview.jpg` |
