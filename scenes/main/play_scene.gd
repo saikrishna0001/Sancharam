@@ -257,6 +257,14 @@ func _ride_test_and_quit(shots_dir: String) -> void:
 			var stand := v.get_node_or_null(^"Body/Kickstand") as Node3D
 			if stand and stand.visible:
 				fails.append("kickstand still down with the rider on")
+		if v.rider_visible:
+			# Hands and feet on the controls (RiderIK): wrists and ankles at their targets.
+			await _physics_seconds(0.3)
+			var reach: Dictionary = await _ik_reach(v)
+			for limb: String in reach:
+				if float(reach[limb]) > IK_TOLERANCE:
+					fails.append("%s %.0f cm off its target" % [limb, float(reach[limb]) * 100.0])
+			print("RIDETEST %s ik %s" % [v.name, reach])
 		if shots_dir != "" and v.rider_visible:
 			await _side_shot(v, shots_dir.path_join("side_%s.png" % String(v.name).to_snake_case()))
 		# Ride: a gentle weave at 25 km/h, then stop.
@@ -274,9 +282,12 @@ func _ride_test_and_quit(shots_dir: String) -> void:
 			if v.upside_down_time > 0.5:
 				fails.append("tipped over")
 				break
-			if not shot_taken and t > 4.0:
+			if not shot_taken and t > 2.5:
 				shot_taken = true
 				await _shot(shots_dir, "ride_%s" % String(v.name).to_snake_case())
+				var view_fail: String = await _view_tour(v, shots_dir)
+				if view_fail != "":
+					fails.append(view_fail)
 		var travelled: float = start.distance_to(v.global_position)
 		if travelled < 15.0:
 			fails.append("only moved %.1f m" % travelled)
@@ -350,9 +361,12 @@ func _side_shot(v: VehicleBase, path: String) -> void:
 	var cam := Camera3D.new()
 	add_child(cam)
 	cam.fov = 40.0
-	for view: Array in [[-v.global_basis.x * 2.8, path], [-v.global_basis.z * 3.2 - v.global_basis.x * 0.6, path.replace("side_", "front_")]]:
-		cam.global_position = v.global_position + (view[0] as Vector3) + Vector3.UP * 1.0
-		cam.look_at(v.global_position + Vector3.UP * 0.7)
+	# Scaled to the vehicle: eye level by the seat, further out for bigger vehicles.
+	var size: float = v.camera_distance * 0.55
+	var eye: Vector3 = v.seat().global_position + Vector3.UP * 1.25
+	for view: Array in [[-v.global_basis.x * size, path], [-v.global_basis.z * size * 1.15 - v.global_basis.x * size * 0.25, path.replace("side_", "front_")]]:
+		cam.global_position = Vector3(v.global_position.x, eye.y, v.global_position.z) + (view[0] as Vector3)
+		cam.look_at(v.seat().global_position + Vector3.UP * 0.95)
 		cam.make_current()
 		for i: int in 4:
 			await RenderingServer.frame_post_draw
@@ -377,6 +391,66 @@ func _view_shot(v: VehicleBase, offset: Vector3, look: Vector3, path: String) ->
 	if was:
 		was.make_current()
 	cam.queue_free()
+
+
+const IK_TOLERANCE: float = 0.05  ## m between a wrist or ankle and its target
+
+
+## V cycles every view and comes back to the chase view; each view (and each cinematic
+## shot) is photographed when `shots_dir` is set. Returns "" or what went wrong.
+func _view_tour(v: VehicleBase, shots_dir: String) -> String:
+	var chase := get_tree().get_first_node_in_group(&"chase_camera") as ChaseCamera
+	if chase == null or chase.view != ChaseCamera.View.CHASE:
+		return "chase camera missing or not in the chase view"
+	var vname: String = String(v.name).to_snake_case()
+	var seen: PackedStringArray = []
+	for i: int in ChaseCamera.View.size():
+		chase.cycle_view()
+		if i == ChaseCamera.View.size() - 1:
+			break  # back at the start
+		seen.append(ChaseCamera.VIEW_NAMES[chase.view])
+		if shots_dir == "":
+			continue
+		if chase.view == ChaseCamera.View.CINEMATIC:
+			for s: int in ChaseCamera.Shot.size():
+				chase.set_shot(s as ChaseCamera.Shot)
+				await _physics_seconds(0.25)
+				await _shot(shots_dir, "view_%s_cinematic_%s" % [vname, String(ChaseCamera.Shot.keys()[s]).to_lower()])
+		else:
+			await _physics_seconds(0.2)
+			await _shot(shots_dir, "view_%s_%s" % [vname, ChaseCamera.VIEW_NAMES[chase.view].to_lower().replace(" ", "_")])
+	if chase.view != ChaseCamera.View.CHASE:
+		return "V did not come back to the chase view"
+	if seen.size() != ChaseCamera.View.size() - 1 or seen[0] != "FIRST PERSON":
+		return "view order wrong: %s" % ", ".join(seen)
+	# Where the rider's eyes are (for the inside camera marker).
+	var found: Array[Node] = v.seat().find_children("*", "Skeleton3D", true, false)
+	if v.rider_visible and not found.is_empty():
+		var sk := found[0] as Skeleton3D
+		var hb: int = sk.find_bone("head") if sk.find_bone("head") >= 0 else sk.find_bone("head_2")
+		var hx: Transform3D = sk.global_transform * sk.get_bone_global_pose(hb)
+		print("RIDETEST %s head bone at %s up %s (vehicle space)" % [v.name, v.to_local(hx.origin).snapped(Vector3.ONE * 0.01),
+				(v.global_basis.inverse() * hx.basis.y.normalized()).snapped(Vector3.ONE * 0.01)])
+	return ""
+
+
+## Distance from each IK limb's end bone to its marker (m), keyed by marker name.
+func _ik_reach(v: VehicleBase) -> Dictionary:
+	var out: Dictionary = {}
+	var found: Array[Node] = v.seat().find_children("*", "Skeleton3D", true, false)
+	if found.is_empty():
+		return {"skeleton": INF}
+	var sk := found[0] as Skeleton3D
+	# Modifiers (the IK) only hold their result while the skeleton is being updated.
+	await sk.skeleton_updated
+	for chain: Array in RiderIK.CHAINS:
+		var target := v.find_child(chain[3], true, false) as Node3D
+		if target == null:
+			continue
+		var i: int = sk.find_bone(chain[2])
+		var at: Vector3 = sk.global_transform * sk.get_bone_global_pose(i).origin
+		out[chain[3]] = snappedf(at.distance_to(target.global_position), 0.001)
+	return out
 
 
 ## Height of a rider bone's head above the ground under it (an ankle sits ~0.07 m up).

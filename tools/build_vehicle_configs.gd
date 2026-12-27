@@ -38,6 +38,18 @@ const WHEEL_REST_Y: float = 0.42  ## wheel centre height at rest (body origin on
 const BIKE_WHEEL_Y: float = 0.32
 ## Rider model origin on the bike (the ride pose keeps standing hip height; seat top 0.84 m).
 const RIDER_SEAT := Vector3(0.0, -0.02, 0.24)
+## Pickup driver: model origin (hips 0.92 m above it, on the seat), wheel centre, inside camera.
+const PICKUP_SEAT := Vector3(-0.45, 0.11, -0.14)
+const PICKUP_WHEEL_CENTRE := Vector3(-0.45, 1.34, -0.64)
+const PICKUP_EYE := Vector3(-0.45, 1.74, -0.24)
+const PICKUP_EYE_PITCH: float = -9.0
+## Bike footpeg (centre height and z) and the rider's eye for the inside camera.
+const BIKE_PEG := Vector3(0.2, 0.33, 0.1)
+## (The rider's head bone sits at y 1.45, z 0 on the bike and y 1.65, z -0.07 in the pickup:
+## the truck camera goes at eye height just in front of the face; the bike's sits in the head,
+## which the first-person view hides, so it can look over the arms to the bars.)
+const BIKE_EYE := Vector3(0.0, 1.52, -0.06)  # in the (hidden) head
+const BIKE_EYE_PITCH: float = -20.0
 const BIKE_STEER_PARTS: Array[String] = ["ForkLeft", "ForkRight", "Handlebar", "GripLeft", "GripRight", "Headlight"]
 
 
@@ -194,6 +206,7 @@ func _build_bike(cfg: VehicleConfig) -> void:
 			body.add_child(copy)
 		copy.owner = root
 	_kickstand(body, root)
+	_bike_rider_points(body, steer, root)
 	var shape := CollisionShape3D.new()
 	shape.name = "Collision"
 	var box := BoxShape3D.new()
@@ -240,7 +253,8 @@ func _build_pickup(cfg: VehicleConfig) -> void:
 	root.enter_verb = "DRIVE"
 	root.exit_verb = "GET OUT"
 	root.enter_radius = 3.6
-	root.rider_visible = false  # the cab is solid: the driver sits out of sight
+	root.rider_visible = true  # seen through the glass, hands on the wheel (IK)
+	root.rider_pose = &"drive"
 	root.camera_distance = 7.0
 	root.camera_height = 2.2
 	root.camera_look_height = 1.1
@@ -248,18 +262,23 @@ func _build_pickup(cfg: VehicleConfig) -> void:
 	body.name = "Body"
 	root.add_child(body)
 	body.owner = root
-	_marker(body, root, "Seat", Vector3(-0.45, 0.45, -0.35))
+	_marker(body, root, "Seat", PICKUP_SEAT)
 	_marker(root, root, "ExitLeft", Vector3(-1.75, 0.0, -0.4))
 	_marker(root, root, "ExitRight", Vector3(1.75, 0.0, -0.4))
 	var wheel_mesh: MeshInstance3D
 	var hub_mesh: MeshInstance3D
+	var clear_glass: Material = load("res://shared/materials/pal_glass_clear.tres")
 	for child: Node in src.get_children():
 		if child.name.begins_with("Wheel"):
 			wheel_mesh = child
 		elif child.name.begins_with("Hub"):
 			hub_mesh = child
+		elif child.name in ["Lower", "Cab"]:
+			continue  # rebuilt hollow below
 		elif child is MeshInstance3D:
 			var copy: MeshInstance3D = child.duplicate()
+			if child.name in ["Windshield", "GlassL", "GlassR", "RearGlass"]:
+				copy.set_surface_override_material(0, clear_glass)
 			body.add_child(copy)
 			copy.owner = root
 		elif child is StaticBody3D:
@@ -267,6 +286,7 @@ func _build_pickup(cfg: VehicleConfig) -> void:
 				var cs: CollisionShape3D = shape.duplicate()
 				root.add_child(cs)
 				cs.owner = root
+	_pickup_cab(body, root)
 	var mount_y: float = _mount_y(cfg)
 	# name, x, z, front
 	for spec: Array in [["WheelFL", -0.86, -1.62, true], ["WheelFR", 0.86, -1.62, true],
@@ -299,6 +319,104 @@ func _build_pickup(cfg: VehicleConfig) -> void:
 	root.free()
 
 
+## The pickup's cab, hollow so the driver shows through the glass and the inside view
+## has something to look at: body panels round the windows, floor, bench seat, dashboard
+## with live gauges, steering wheel (turns with the steering), pedals, and the driver's
+## markers (Seat, IK targets for hands and feet with elbow and knee poles, inside camera).
+## Cab box: x +-0.96, y 1.17..2.07, z -1.295..0.455; the lower body runs y 0.55..1.17.
+func _pickup_cab(body: Node3D, root: Node) -> void:
+	var red: Material = load("res://shared/materials/pal_paint_red.tres")
+	var dark: Material = load("res://shared/materials/pal_cloth_dark.tres")
+	var rubber: Material = load("res://shared/materials/pal_rubber.tres")
+	var metal: Material = load("res://shared/materials/pal_metal.tres")
+	var cream: Material = load("res://shared/materials/pal_paint_cream.tres")
+	# Lower body ahead of and behind the cab, the cab tub between.
+	_box(body, root, "LowerFront", Vector3(2.0, 0.62, 1.25), Vector3(0, 0.86, -1.925), red)
+	_box(body, root, "LowerRear", Vector3(2.0, 0.62, 2.09), Vector3(0, 0.86, 1.505), red)
+	for sx: float in [-1.0, 1.0]:
+		var side: String = "L" if sx < 0.0 else "R"
+		_box(body, root, "Door" + side, Vector3(0.06, 0.91, 1.75), Vector3(sx * 0.97, 1.005, -0.42), red)
+		_box(body, root, "PillarA" + side, Vector3(0.06, 0.6, 0.225), Vector3(sx * 0.97, 1.76, -1.18), red)
+		_box(body, root, "PillarB" + side, Vector3(0.06, 0.6, 0.225), Vector3(sx * 0.97, 1.76, 0.343), red)
+		_box(body, root, "RearPillar" + side, Vector3(0.16, 0.45, 0.05), Vector3(sx * 0.88, 1.78, 0.43), red)
+	_box(body, root, "Floor", Vector3(1.88, 0.06, 1.75), Vector3(0, 0.62, -0.42), dark)
+	_box(body, root, "Roof", Vector3(1.96, 0.07, 1.79), Vector3(0, 2.035, -0.42), red)
+	_box(body, root, "RearWall", Vector3(1.92, 0.98, 0.05), Vector3(0, 1.065, 0.43), red)
+	_box(body, root, "Cowl", Vector3(1.92, 0.3, 0.05), Vector3(0, 1.3, -1.29), red)
+	_box(body, root, "Firewall", Vector3(1.88, 0.6, 0.05), Vector3(0, 0.9, -1.27), dark)
+	# Interior.
+	_box(body, root, "SeatBase", Vector3(1.7, 0.16, 0.52), Vector3(0, 0.87, -0.16), dark)
+	_box(body, root, "SeatBack", Vector3(1.7, 0.62, 0.12), Vector3(0, 1.26, 0.18), dark, Vector3(-12, 0, 0))
+	_box(body, root, "Dashboard", Vector3(1.88, 0.2, 0.38), Vector3(0, 1.2, -1.08), dark)
+	_box(body, root, "Mirror", Vector3(0.22, 0.06, 0.02), Vector3(0, 1.9, -1.12), metal)
+	var cluster := _box(body, root, "Gauges", Vector3(0.38, 0.16, 0.04), Vector3(-0.45, 1.36, -0.92), rubber, Vector3(-20, 0, 0))
+	for g: Array in [["Speedo", -0.085], ["Tacho", 0.085]]:
+		var face := _cylinder(cluster, root, String(g[0]), 0.062, 0.01, Vector3(g[1], 0, 0.022), cream, Vector3(90, 0, 0))
+		var needle := Node3D.new()
+		needle.name = "Needle"
+		needle.position = Vector3(0, 0.007, 0)
+		face.add_child(needle)
+		needle.owner = root
+		_box(needle, root, "Hand", Vector3(0.008, 0.004, 0.05), Vector3(0, 0, -0.02), red)
+	_cylinder(body, root, "Column", 0.035, 0.42, Vector3(-0.45, 1.25, -0.8), rubber, Vector3(65, 0, 0))
+	var wheel := Node3D.new()
+	wheel.name = "SteeringWheel"
+	wheel.position = PICKUP_WHEEL_CENTRE
+	wheel.rotation_degrees = Vector3(65, 0, 0)  # its axis (local Y) tips back towards the driver
+	body.add_child(wheel)
+	wheel.owner = root
+	var rim := MeshInstance3D.new()
+	rim.name = "Rim"
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.15
+	torus.outer_radius = 0.185
+	torus.rings = 16
+	torus.ring_segments = 6
+	rim.mesh = torus
+	rim.material_override = rubber
+	wheel.add_child(rim)
+	rim.owner = root
+	_box(wheel, root, "Spoke", Vector3(0.32, 0.02, 0.04), Vector3.ZERO, rubber)
+	_cylinder(wheel, root, "Hub", 0.05, 0.04, Vector3.ZERO, rubber)
+	for pedal: Array in [["PedalGas", Vector3(-0.33, 0.76, -0.98)], ["PedalBrake", Vector3(-0.5, 0.78, -0.98)]]:
+		_box(body, root, pedal[0], Vector3(0.07 if pedal[0] == "PedalGas" else 0.1, 0.02, 0.12), pedal[1], metal, Vector3(55, 0, 0))
+	# Driver: wrists just behind the rim at 9 and 3 o'clock (they turn with the wheel),
+	# right foot on the gas or the brake, left on the floor; elbows down and out, knees up.
+	_marker(wheel, root, "IkHandL", Vector3(-0.17, 0.05, 0.02))
+	_marker(wheel, root, "IkHandR", Vector3(0.17, 0.05, 0.02))
+	_marker(body, root, "IkElbowL", Vector3(-0.95, 1.0, -0.3))
+	_marker(body, root, "IkElbowR", Vector3(0.05, 1.0, -0.3))
+	_marker(body, root, "FootGas", Vector3(-0.35, 0.84, -0.9))
+	_marker(body, root, "FootBrake", Vector3(-0.5, 0.86, -0.9))
+	_marker(body, root, "IkFootR", Vector3(-0.35, 0.84, -0.9))
+	_marker(body, root, "IkFootL", Vector3(-0.62, 0.74, -0.86))
+	_marker(body, root, "IkKneeL", Vector3(-0.65, 1.5, -1.2))
+	_marker(body, root, "IkKneeR", Vector3(-0.3, 1.5, -1.2))
+	_marker(body, root, "PovCamera", PICKUP_EYE, PICKUP_EYE_PITCH)
+
+
+## Footpegs and the rider's IK targets on the bike: wrists just behind the grips (on the
+## steering node, so the hands turn with the bars), elbows out, ankles over the pegs with
+## the knees forward against the tank, the left foot's spot on the ground for stops
+## (Motorbike moves IkFootL between PegL and FootDownL), and the inside (rider's eye) camera.
+func _bike_rider_points(body: Node3D, steer: Node3D, root: Node) -> void:
+	var metal: Material = load("res://shared/materials/pal_metal.tres")
+	var rubber: Material = load("res://shared/materials/pal_rubber.tres")
+	for sx: float in [-1.0, 1.0]:
+		var side: String = "L" if sx < 0.0 else "R"
+		_cylinder(body, root, "Peg" + side + "Mesh", 0.018, 0.12, Vector3(sx * 0.2, BIKE_PEG.y, BIKE_PEG.z), rubber, Vector3(0, 0, 90))
+		_box(body, root, "PegMount" + side, Vector3(0.06, 0.04, 0.05), Vector3(sx * 0.13, BIKE_PEG.y, BIKE_PEG.z), metal)
+		var grip := Vector3(sx * 0.3, 1.0, -0.44)  # wrist, 6 cm behind the grip at (+-0.32, 0.98, -0.5)
+		_marker(steer, root, "IkHand" + side, steer.transform.affine_inverse() * grip)
+		_marker(body, root, "IkElbow" + side, Vector3(sx * 0.62, 1.0, 0.05))
+		_marker(body, root, "Peg" + side, Vector3(sx * 0.2, BIKE_PEG.y + 0.07, BIKE_PEG.z + 0.07))
+		_marker(body, root, "IkKnee" + side, Vector3(sx * 0.3, 0.85, -0.7))
+	_marker(body, root, "IkFootR", Vector3(0.2, BIKE_PEG.y + 0.07, BIKE_PEG.z + 0.07))
+	_marker(root, root, "IkFootL", Vector3(-0.2, BIKE_PEG.y + 0.07, BIKE_PEG.z + 0.07))
+	_marker(root, root, "FootDownL", Vector3(-0.42, 0.085, 0.1))
+	_marker(body, root, "PovCamera", BIKE_EYE, BIKE_EYE_PITCH)
+
+
 ## Side stand on the left behind the engine: a hinge node ("Body/Kickstand") with the leg
 ## hanging along its -Y; Motorbike swings it down when parked and folds it when ridden.
 func _kickstand(body: Node3D, root: Node) -> void:
@@ -321,10 +439,45 @@ func _kickstand(body: Node3D, root: Node) -> void:
 		mi.owner = root
 
 
-func _marker(parent: Node, root: Node, marker_name: String, at: Vector3) -> void:
+func _box(parent: Node, root: Node, node_name: String, size: Vector3, at: Vector3, mat: Material,
+		rot_deg: Vector3 = Vector3.ZERO) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = node_name
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	mi.position = at
+	mi.rotation_degrees = rot_deg
+	mi.material_override = mat
+	parent.add_child(mi)
+	mi.owner = root
+	return mi
+
+
+func _cylinder(parent: Node, root: Node, node_name: String, radius: float, height: float, at: Vector3,
+		mat: Material, rot_deg: Vector3 = Vector3.ZERO) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = node_name
+	var cm := CylinderMesh.new()
+	cm.top_radius = radius
+	cm.bottom_radius = radius
+	cm.height = height
+	cm.radial_segments = 10
+	cm.rings = 1
+	mi.mesh = cm
+	mi.position = at
+	mi.rotation_degrees = rot_deg
+	mi.material_override = mat
+	parent.add_child(mi)
+	mi.owner = root
+	return mi
+
+
+func _marker(parent: Node, root: Node, marker_name: String, at: Vector3, pitch_deg: float = 0.0) -> void:
 	var m := Marker3D.new()
 	m.name = marker_name
 	m.position = at
+	m.rotation_degrees.x = pitch_deg
 	parent.add_child(m)
 	m.owner = root
 

@@ -40,6 +40,8 @@ signal gear_changed(gear: int)
 @export var camera_distance: float = 7.0  ## chase camera
 @export var camera_height: float = 2.2
 @export var camera_look_height: float = 1.1
+## Steering wheel turns this many times the road wheels' angle ("Body/SteeringWheel").
+@export var steering_wheel_ratio: float = 3.0
 
 ## Every vehicle in the scene (for "which one is near me?" without a per-tick group lookup).
 static var all: Array[VehicleBase] = []
@@ -72,6 +74,13 @@ var _inv_inertia: Basis = Basis.IDENTITY  ## world space, refreshed every tick
 var _hold_time: float = 0.0  ## frozen for this long (waiting for the ground to exist)
 var _far: bool = false
 var _marks: TyreMarks
+var _steering_wheel: Node3D
+var _steering_rest: Basis
+var _speedo: Node3D
+var _tacho: Node3D
+var _foot_r: Node3D
+var _foot_gas: Node3D
+var _foot_brake: Node3D
 
 
 func _ready() -> void:
@@ -118,6 +127,14 @@ func _ready() -> void:
 	else:
 		input = _parked_input()
 	_surface_provider = get_tree().get_first_node_in_group(&"surface_provider")
+	_steering_wheel = get_node_or_null(^"Body/SteeringWheel") as Node3D
+	if _steering_wheel:
+		_steering_rest = _steering_wheel.transform.basis
+	_speedo = get_node_or_null(^"Body/Gauges/Speedo/Needle") as Node3D
+	_tacho = get_node_or_null(^"Body/Gauges/Tacho/Needle") as Node3D
+	_foot_r = get_node_or_null(^"Body/IkFootR") as Node3D
+	_foot_gas = get_node_or_null(^"Body/FootGas") as Node3D
+	_foot_brake = get_node_or_null(^"Body/FootBrake") as Node3D
 	add_to_group(&"vehicles")
 	add_to_group(&"persist")
 
@@ -277,6 +294,7 @@ func _physics_process(delta: float) -> void:
 			_marks.track(w, SurfaceType.lookup(w.surface))
 		var locked: bool = input.handbrake and w.handbrake and w.in_contact
 		w.update_visual(steer_angle, 0.0 if locked else -speed_forward / config.wheel_radius * delta)
+	_update_cockpit()
 	_anti_roll(up)
 	_yaw_assist(up)
 	_after_forces(delta)
@@ -457,6 +475,20 @@ func _wheel_forces(w: VehicleWheel, up: Vector3, com: Vector3, drive: float, del
 	else:
 		apply_force(side * f_lat, at + rise * tyre_force_height)
 		apply_force(fwd * f_long, at + rise * long_force_height)
+
+
+## Cab details that follow the controls: the steering wheel turns, the gauge needles sweep
+## (0..160 km/h, idle..redline over 240 degrees) and the driver's right foot moves from the
+## gas to the brake pedal.
+func _update_cockpit() -> void:
+	if _steering_wheel:
+		_steering_wheel.transform.basis = _steering_rest * Basis(Vector3.UP, steer_angle * steering_wheel_ratio)
+	if _speedo:
+		_speedo.rotation.y = deg_to_rad(120.0) - deg_to_rad(240.0) * clampf(absf(speed_forward) * 3.6 / 160.0, 0.0, 1.0)
+	if _tacho:
+		_tacho.rotation.y = deg_to_rad(120.0) - deg_to_rad(240.0) * clampf(rpm / config.redline_rpm, 0.0, 1.0)
+	if _foot_r and _foot_gas and _foot_brake:
+		_foot_r.position = _foot_gas.position.lerp(_foot_brake.position, clampf(brake_pressure * 1.5, 0.0, 1.0))
 
 
 ## Stability control: when the vehicle turns faster than the steering asks for

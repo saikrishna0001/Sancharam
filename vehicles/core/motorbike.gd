@@ -43,6 +43,9 @@ var _stand_down: Basis
 var _stand_up: Basis
 var stand_out: float = 1.0  ## 0 folded .. 1 on the ground
 var foot_down: float = 0.0  ## 0 feet on the pegs .. 1 left foot on the ground (rider pose)
+var _ik_foot_l: Node3D  ## the rider's left ankle target, moved between the peg and the ground
+var _peg_l: Node3D
+var _foot_down_l: Node3D
 
 
 func _ready() -> void:
@@ -62,6 +65,9 @@ func _ready() -> void:
 	if not occupied:
 		_parked_time = PARK_DELAY  # placed in the world parked, already on its stand
 	_stand = get_node_or_null(^"Body/Kickstand") as Node3D
+	_ik_foot_l = get_node_or_null(^"IkFootL") as Node3D
+	_peg_l = get_node_or_null(^"Body/PegL") as Node3D
+	_foot_down_l = get_node_or_null(^"FootDownL") as Node3D
 	_stand_down = Basis(Quaternion(Vector3.DOWN, STAND_DOWN.normalized()))
 	_stand_up = Basis(Quaternion(Vector3.DOWN, STAND_UP.normalized()))
 
@@ -158,6 +164,9 @@ func _after_forces(delta: float) -> void:
 	# The stand swings down once parked, folds away as soon as someone gets on or it rolls.
 	var stand_target: float = 1.0 if not occupied and absf(v) < 0.3 else 0.0
 	stand_out = move_toward(stand_out, stand_target, delta * 5.0)
+	if _ik_foot_l and _peg_l and _foot_down_l:
+		var eased: float = smoothstep(0.0, 1.0, foot_down)
+		_ik_foot_l.global_position = _peg_l.global_position.lerp(_foot_down_l.global_position, eased)
 	if _stand:
 		_stand.visible = stand_out > 0.02
 		_stand.transform.basis = _stand_up.slerp(_stand_down, stand_out)

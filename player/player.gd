@@ -100,14 +100,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		request_interact()
 
 
-## Gets on a vehicle: the model moves onto `seat` (shown in `pose`, or hidden inside a cab),
-## walking and collision stop, and the view goes to the vehicle's camera (VehicleUser).
 ## Seated rider: 0 = feet on the pegs, 1 = left foot on the ground.
 func set_rider_foot(amount: float, delta: float) -> void:
 	_animator.set_rider_foot(amount, delta)
 
 
-func board(seat: Node3D, show_model: bool, pose: StringName) -> void:
+## Gets on a vehicle: the model moves onto `seat` (shown in `pose`, or hidden), walking and
+## collision stop, and the view goes to the vehicle's camera (VehicleUser). With `vehicle`
+## given, IK fits the hands and feet to its controls (RiderIK).
+func board(seat: Node3D, show_model: bool, pose: StringName, vehicle: Node = null) -> void:
 	in_vehicle = true
 	velocity = Vector3.ZERO
 	# No collision at all while on board: the body is carried along with the vehicle.
@@ -122,12 +123,23 @@ func board(seat: Node3D, show_model: bool, pose: StringName) -> void:
 	_model.visible = show_model
 	_model.reset_physics_interpolation()
 	_animator.set_seated(pose)
+	var skeleton: Skeleton3D = _skeleton()
+	if skeleton and vehicle and show_model:
+		RiderIK.attach(skeleton, vehicle)
 	_camera.set_active(false)
 	_set_state(State.IDLE)
 
 
+func _skeleton() -> Skeleton3D:
+	var found: Array[Node] = _model.find_children("*", "Skeleton3D", true, false)
+	return found[0] as Skeleton3D if not found.is_empty() else null
+
+
 ## Gets off at `at` (on the ground), facing `yaw`; the view swings round behind.
 func alight(at: Vector3, yaw: float) -> void:
+	var skeleton: Skeleton3D = _skeleton()
+	if skeleton:
+		RiderIK.detach(skeleton)
 	_model.reparent(self, false)
 	_model.transform = Transform3D.IDENTITY
 	_model.rotation.y = yaw

@@ -73,7 +73,7 @@ func enter(v: VehicleBase) -> bool:
 		return false
 	vehicle = v
 	nearby = null
-	_player.board(seat, v.rider_visible, v.rider_pose)
+	_player.board(seat, v.rider_visible, v.rider_pose, v)
 	v.set_driven(true)
 	_chase.follow(v)
 	_chase.set_active(true)

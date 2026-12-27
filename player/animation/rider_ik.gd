@@ -1,0 +1,68 @@
+class_name RiderIK
+extends RefCounted
+## Fits a seated rider to a vehicle's controls: one TwoBoneIK3D on the rider's skeleton
+## with a chain per limb (upper arm > forearm > hand, thigh > shin > foot). Each chain aims
+## its wrist or ankle at the vehicle's marker (IkHandL/R, IkFootL/R) and bends its elbow or
+## knee towards a pole marker (IkElbowL/R, IkKneeL/R). The markers live in the vehicle
+## scene, so the hands follow the handlebars or the steering wheel as they turn and the feet
+## sit on the pegs or pedals of whatever vehicle it is. A limb whose markers are missing
+## keeps its animated pose. A HideBoneModifier ("RiderHeadHide", off until the camera asks)
+## comes and goes with it, so the head can only be hidden while seated.
+
+const NODE_NAME: StringName = &"RiderIK"
+const HEAD_HIDE_NAME: StringName = &"RiderHeadHide"
+## bone chain (root, middle, end), target marker, pole marker
+const CHAINS: Array[Array] = [
+	["upper_arm_l", "forearm_l", "hand_l", "IkHandL", "IkElbowL"],
+	["upper_arm_r", "forearm_r", "hand_r", "IkHandR", "IkElbowR"],
+	["thigh_l", "shin_l", "foot_l", "IkFootL", "IkKneeL"],
+	["thigh_r", "shin_r", "foot_r", "IkFootR", "IkKneeR"],
+]
+
+
+## Adds the IK to `skeleton`, aimed at `vehicle`'s markers. Returns it (null if none fit).
+static func attach(skeleton: Skeleton3D, vehicle: Node) -> TwoBoneIK3D:
+	detach(skeleton)
+	var hide := HideBoneModifier.new()
+	hide.name = HEAD_HIDE_NAME
+	hide.active = false
+	skeleton.add_child(hide)
+	var found: Array[Array] = []
+	for chain: Array in CHAINS:
+		var target := vehicle.find_child(chain[3], true, false) as Node3D
+		var pole := vehicle.find_child(chain[4], true, false) as Node3D
+		if target and pole and skeleton.find_bone(chain[2]) >= 0:
+			found.append([chain, target, pole])
+	if found.is_empty():
+		return null
+	var ik := TwoBoneIK3D.new()
+	ik.name = NODE_NAME
+	skeleton.add_child(ik)
+	ik.setting_count = found.size()
+	for i: int in found.size():
+		var chain: Array = found[i][0]
+		ik.set_root_bone_name(i, chain[0])
+		ik.set_middle_bone_name(i, chain[1])
+		ik.set_end_bone_name(i, chain[2])
+		ik.set_target_node(i, ik.get_path_to(found[i][1]))
+		ik.set_pole_node(i, ik.get_path_to(found[i][2]))
+	return ik
+
+
+static func detach(skeleton: Skeleton3D) -> void:
+	for n: StringName in [NODE_NAME, HEAD_HIDE_NAME]:
+		var old: Node = skeleton.get_node_or_null(NodePath(String(n)))
+		if old:
+			skeleton.remove_child(old)
+			old.queue_free()
+
+
+## Hides or shows the head of whoever rides `vehicle` (for the first-person camera).
+static func set_head_hidden(vehicle: VehicleBase, hidden: bool) -> void:
+	var seat: Node3D = vehicle.seat() if vehicle else null
+	if seat == null:
+		return
+	for sk: Node in seat.find_children("*", "Skeleton3D", true, false):
+		var hide := sk.get_node_or_null(NodePath(String(HEAD_HIDE_NAME))) as SkeletonModifier3D
+		if hide:
+			hide.active = hidden

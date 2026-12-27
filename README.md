@@ -31,7 +31,7 @@ Main scene (`scenes/main/main.tscn`, the 1 km valley, runs with F5), the earlier
 | Hold Shift | Click left stick or LB | Run |
 | Space | A | Jump |
 | E | X | Interact (placeholder pose for now) |
-| F | Y | Get on the motorbike (next to the start) or into the pickup (by the barn) when the prompt shows; F again to get off (below 12 km/h). While riding, the Vehicle Lab keys below apply |
+| F | Y | Get on the motorbike (next to the start) or into the pickup (by the barn) when the prompt shows; F again to get off (below 12 km/h). While riding, the Vehicle Lab keys below apply, including V for the camera views |
 | Mouse | Right stick | Orbit camera |
 | Mouse wheel | D-pad up / down | Zoom camera |
 | Esc | Start | Pause menu over the blurred game: resume, save (closes the menu, shows GAME SAVED), load, settings (master volume, music, screen, render scale, vsync), quit (asks first). Up/down picks a row, left/right or the sliders change it; B / Esc goes back |
@@ -41,7 +41,7 @@ Main scene (`scenes/main/main.tscn`, the 1 km valley, runs with F5), the earlier
 
 Look-dev scene (`scenes/look_dev/look_dev.tscn`, F6 when open): left-drag orbits, wheel zooms.
 
-Vehicle Lab (`vehicles/test_lab/vehicle_lab.tscn`, open it and press F6): ride the motorbike (or drive the pickup, V) round the test arena.
+Vehicle Lab (`vehicles/test_lab/vehicle_lab.tscn`, open it and press F6): ride the motorbike (or drive the pickup, Tab) round the test arena.
 
 | Keyboard / mouse | Gamepad | Action |
 | --- | --- | --- |
@@ -49,8 +49,9 @@ Vehicle Lab (`vehicles/test_lab/vehicle_lab.tscn`, open it and press F6): ride t
 | A / D or left / right | Left stick | Steer |
 | Space | B | Handbrake |
 | R | D-pad left | Reset the vehicle upright (also automatic after 3 s upside down) |
-| Mouse | Right stick | Look around (swings back behind after a moment) |
-| V | Back / View | Switch between the bike and the pickup |
+| Mouse | Right stick | Look around (chase and first-person views; swings back after a moment) |
+| V | Back / View | Next camera view, in a loop: chase (default), first person (over the bars on the bike; behind the steering wheel and dashboard in the pickup), right side, left side, front, cinematic (cuts every 4.5 to 7 s between a drone orbit, a roadside pass-by, a low chase, a crossing three-quarter, a wheel-level and an overhead shot), then chase again. The name shows briefly at the top |
+| Tab | D-pad down | Lab only: switch between the bike and the pickup |
 | F4 | | Wheel rays and tyre forces overlay |
 
 Lab lanes from the start (facing north): the straight at x = 0, the 140 km/h lane at x = 14, slopes at x = 40, the jump at x = 80, mud/sand/ice at x = 150, grip pads for every surface (asphalt, grass, dirt, gravel, mud; then sand, snow, water, ice further north) at x = 200 to 320; bumps (x = -40), kerbs (x = -60) and slalom cones (x = -100) to the west. Start at a lane with `-- --spawn=<straight|high_speed|slope|bumps|kerbs|jump|slalom|surfaces|figure_eight|reverse>`. Drive harness: `$GODOT --headless --path . --fixed-fps 60 res://vehicles/test_lab/vehicle_lab.tscn -- --vehicle=bike --drive-test` (or `--vehicle=pickup`, `--drive-test=slope,jump`, or `--drive-test=grip` for the braking and cornering matrix on every surface); telemetry CSV goes to `user://telemetry/<vehicle>_<scenario>.csv`. Add `--shot=<png> --shot-at=<s>` (not headless) for a picture mid-run. Ride test in the valley (get on, ride, get off, save/load, both vehicles): `$GODOT --path . scenes/main/main.tscn -- --ride-test` (add `--shots=<dir>` for screenshots).

@@ -181,7 +181,7 @@ func test_vehicles_have_a_seat_and_exit_points_for_the_player() -> void:
 	check(bike.rider_visible and bike.rider_pose == &"ride", "the bike shows the rider in the ride pose")
 	bike.free()
 	var pickup: Node = (load("res://vehicles/pickup/pickup.tscn") as PackedScene).instantiate()
-	check(not pickup.rider_visible, "the pickup hides the driver inside the cab")
+	check(pickup.rider_visible and pickup.rider_pose == &"drive", "the pickup shows the driver at the wheel")
 	pickup.free()
 
 
@@ -252,3 +252,67 @@ func test_configs_have_driver_aids_and_brake_balance() -> void:
 		check(c.steer_grip_limit > 0.0, "%s: steering limited by the ground's grip" % path)
 		check(c.yaw_assist > 0.0, "%s: stability control on" % path)
 		check(c.brake_build_time > 0.05 and c.brake_build_time < 0.4, "%s: brakes build pressure quickly" % path)
+
+
+func test_vehicles_have_rider_ik_markers_and_an_eye() -> void:
+	for path: String in ["res://vehicles/bike/bike.tscn", "res://vehicles/pickup/pickup.tscn"]:
+		var v: Node = (load(path) as PackedScene).instantiate()
+		for m: String in ["IkHandL", "IkHandR", "IkElbowL", "IkElbowR", "IkFootL", "IkFootR", "IkKneeL", "IkKneeR"]:
+			check(v.find_child(m, true, false) != null, "%s has marker %s" % [path, m])
+		check(v.has_node("Body/PovCamera"), "%s has a first-person eye under Body" % path)
+		var eye: Node3D = v.get_node("Body/PovCamera")
+		var seat: Node3D = v.get_node("Body/Seat")
+		check(eye.position.y > seat.position.y + 1.2, "%s eye sits at head height" % path)
+		v.free()
+	var bike: Node = (load("res://vehicles/bike/bike.tscn") as PackedScene).instantiate()
+	check(bike.find_child("IkHandL", true, false).get_parent().name == &"Steer", "bike grips turn with the bars")
+	check(bike.find_child("PegL", true, false) != null and bike.find_child("FootDownL", true, false) != null,
+			"bike has a left peg and a foot-down spot")
+	bike.free()
+
+
+func test_pickup_cab_is_hollow_with_a_working_dashboard() -> void:
+	var pickup: Node = (load("res://vehicles/pickup/pickup.tscn") as PackedScene).instantiate()
+	check(pickup.find_child("SteeringWheel", true, false) != null, "steering wheel")
+	check(pickup.find_child("IkHandL", true, false).get_parent().name == &"SteeringWheel", "hands ride on the wheel")
+	check(pickup.find_child("Gauges", true, false) != null, "gauges on the dashboard")
+	for m: String in ["PedalGas", "PedalBrake", "FootGas", "FootBrake", "SeatBase", "Dashboard"]:
+		check(pickup.find_child(m, true, false) != null, "cab has %s" % m)
+	check(pickup.find_child("Cab", true, false) == null, "the solid placeholder cab is gone")
+	pickup.free()
+
+
+func test_rider_ik_attaches_four_limbs_and_a_head_hider() -> void:
+	var bike: Node = (load("res://vehicles/bike/bike.tscn") as PackedScene).instantiate()
+	var sk := Skeleton3D.new()
+	for b: String in ["root", "upper_arm_l", "forearm_l", "hand_l", "upper_arm_r", "forearm_r", "hand_r",
+			"thigh_l", "shin_l", "foot_l", "thigh_r", "shin_r", "foot_r", "head_2"]:
+		sk.add_bone(b)
+	bike.get_node("Body/Seat").add_child(sk)
+	var ik: TwoBoneIK3D = RiderIK.attach(sk, bike)
+	check(ik != null and ik.setting_count == 4, "a chain for each arm and leg")
+	var hide := sk.get_node_or_null(NodePath(String(RiderIK.HEAD_HIDE_NAME))) as SkeletonModifier3D
+	check(hide != null and not hide.active, "the head hider waits, off")
+	RiderIK.set_head_hidden(bike, true)
+	check(hide != null and hide.active, "first person hides the head")
+	RiderIK.detach(sk)
+	check(sk.get_node_or_null(NodePath(String(RiderIK.NODE_NAME))) == null
+			and sk.get_node_or_null(NodePath(String(RiderIK.HEAD_HIDE_NAME))) == null, "getting off removes both")
+	bike.free()
+
+
+func test_camera_views_cycle_in_order_and_have_keys() -> void:
+	# Read as text: the camera script uses the GameSettings autoload, which -s scripts cannot see.
+	var text: String = FileAccess.get_file_as_string("res://vehicles/core/chase_camera.gd")
+	check(text.contains("enum View { CHASE, INSIDE, RIGHT, LEFT, FRONT, CINEMATIC }"),
+			"V order: chase, first person, right, left, front, cinematic (then back to chase)")
+	check(text.contains('["CHASE VIEW", "FIRST PERSON", "RIGHT SIDE", "LEFT SIDE",'), "view names match the order")
+	check(text.contains("enum Shot { DRONE, PASS_BY, LOW_CHASE, CROSSING, WHEEL, OVERHEAD }"), "a mix of cinematic shots")
+	check(text.contains("% View.size()"), "the cycle wraps back to the chase view")
+	check(InputMap.has_action("vehicle_camera"), "V / View action exists")
+	check(InputMap.has_action("lab_switch_vehicle"), "lab vehicle switch action exists")
+	var keys: Array[int] = []
+	for e: InputEvent in InputMap.action_get_events("vehicle_camera"):
+		if e is InputEventKey:
+			keys.append((e as InputEventKey).physical_keycode)
+	check(KEY_V in keys, "V cycles the camera")
