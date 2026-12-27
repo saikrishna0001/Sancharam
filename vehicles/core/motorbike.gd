@@ -20,7 +20,8 @@ extends VehicleBase
 ## Optional child "Body/Steer" turns with the front wheel (forks, bars, headlight).
 ## Suspension parts follow the wheels every tick: fork sliders ("Body/Steer/ForkSliderL/R")
 ## ride up the fork tubes with the front axle, the swingarm ("Body/Swingarm") pivots to the
-## rear axle and the shock ("Body/Shock") stretches between the frame and the swingarm.
+## rear axle and the twin coil-over shocks ("Body/ShockL/R") stretch between the frame and
+## the swingarm: the shaft slides out of the damper and the coil rings close up or open.
 
 const PARK_DELAY: float = 1.5  ## s at rest before leaning onto the kickstand
 ## Kickstand leg directions in the bike's frame (the leg hangs along -Y of "Body/Kickstand").
@@ -74,8 +75,13 @@ var _sliders: Array[Node3D] = []
 var _slider_half: float = 0.15
 var _swingarm: Node3D
 var _swingarm_length: float = 0.5
-var _shock: Node3D
-var _shock_top: Vector3 = Vector3.ZERO
+var _shocks: Array[Node3D] = []
+var _shock_tops: PackedVector3Array = []
+var _shock_rods: Array[Node3D] = []
+var _shock_coils: Array[Node3D] = []  ## all coil rings, shock by shock
+var _coils_per_shock: int = 0
+## Where the shocks' lower mounts sit along the swingarm (share of its length).
+@export var shock_foot: float = 0.85
 
 
 func _ready() -> void:
@@ -114,9 +120,19 @@ func _ready() -> void:
 	var arm := get_node_or_null(^"Body/Swingarm/ArmL") as MeshInstance3D
 	if arm and arm.mesh is BoxMesh:
 		_swingarm_length = (arm.mesh as BoxMesh).size.z
-	_shock = get_node_or_null(^"Body/Shock") as Node3D
-	if _shock:
-		_shock_top = _shock.position
+	for n: String in ["ShockL", "ShockR"]:
+		var shock := get_node_or_null(NodePath("Body/" + n)) as Node3D
+		var rod := get_node_or_null(NodePath("Body/%s/Rod" % n)) as Node3D
+		if shock == null or rod == null:
+			continue
+		_shocks.append(shock)
+		_shock_tops.append(shock.position)
+		_shock_rods.append(rod)
+		var coils: int = 0
+		while shock.has_node(NodePath("Coil%d" % coils)):
+			_shock_coils.append(shock.get_node(NodePath("Coil%d" % coils)) as Node3D)
+			coils += 1
+		_coils_per_shock = coils
 	_stand_down = Basis(Quaternion(Vector3.DOWN, STAND_DOWN.normalized()))
 	_stand_up = Basis(Quaternion(Vector3.DOWN, STAND_UP.normalized()))
 
@@ -314,13 +330,25 @@ func _update_suspension_parts() -> void:
 		var rear_axle: Vector3 = _body_visual.global_transform.affine_inverse() * _rear.visual.global_position
 		var to: Vector3 = rear_axle - _swingarm.position
 		_swingarm.rotation = Vector3(atan2(-to.y, to.z), 0.0, 0.0)
-		if _shock:
-			var bottom: Vector3 = _swingarm.transform * Vector3(0.0, 0.03, _swingarm_length * 0.4)
-			var along: Vector3 = _shock_top - bottom
-			var length: float = along.length()
-			if length > 0.01:
-				_shock.transform = Transform3D(Basis(Quaternion(Vector3.UP, along / length)) \
-						* Basis.from_scale(Vector3(1.0, length, 1.0)), bottom + along * 0.5)
+		for i: int in _shocks.size():
+			_place_shock(i)
+
+
+## Shock `i` from its top mount to its foot on the swingarm: the shaft slides out of the
+## damper body and the coil rings spread evenly between the mounts.
+func _place_shock(i: int) -> void:
+	var top: Vector3 = _shock_tops[i]
+	var foot: Vector3 = _swingarm.transform * Vector3(top.x, 0.02, _swingarm_length * shock_foot)
+	var along: Vector3 = top - foot
+	var length: float = along.length()
+	if length < 0.05:
+		return
+	_shocks[i].transform = Transform3D(Basis(Quaternion(Vector3.UP, along / length)), top)
+	_shock_rods[i].position = Vector3(0.0, -length + 0.11, 0.0)
+	if _coils_per_shock > 1:
+		var step: float = (length - 0.1) / float(_coils_per_shock - 1)
+		for c: int in _coils_per_shock:
+			_shock_coils[i * _coils_per_shock + c].position = Vector3(0.0, -0.05 - c * step, 0.0)
 
 
 func reset_upright(lift: float = 1.0) -> void:

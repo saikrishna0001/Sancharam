@@ -74,9 +74,6 @@ var brake_pressure: float = 0.0  ## 0..1 at the wheels: builds over `brake_build
 var felt_accel: Vector3 = Vector3(0.0, 9.8, 0.0)
 
 var _corner_mass: float = 375.0
-var _spring_k: float = 40000.0
-var _damp_bump: float = 2000.0
-var _damp_rebound: float = 3000.0
 var _surface_provider: Node
 var _last_gear: int = 1
 var _stopped_brake_time: float = 0.0
@@ -123,11 +120,12 @@ func _ready() -> void:
 		z_max = maxf(z_max, w.position.z)
 	if wheels.size() > 1:
 		wheelbase = maxf(z_max - z_min, 0.5)
-	_spring_k = config.spring_rate(_corner_mass)
-	_damp_bump = config.damping(_corner_mass, config.damping_ratio_bump)
-	_damp_rebound = config.damping(_corner_mass, config.damping_ratio_rebound)
 	for w: VehicleWheel in wheels:
 		w.setup(config.rest_length, config.wheel_radius, self)
+		# Each axle has its own spring, compression and rebound damping.
+		w.spring_k = config.spring_rate(_corner_mass, w.axle)
+		w.damp_bump = config.damping(_corner_mass, config.axle_bump(w.axle), w.axle)
+		w.damp_rebound = config.damping(_corner_mass, config.axle_rebound(w.axle), w.axle)
 	_gravity = Vector3.DOWN * float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
 	gearbox = Gearbox.new(config.gear_ratios, config.final_drive)
 	gearbox.shift_up_rpm = config.shift_up_rpm
@@ -404,8 +402,9 @@ func _wheel_forces(w: VehicleWheel, up: Vector3, com: Vector3, drive: float, del
 	var travel: float = config.rest_length - w.spring_length
 	var travel_speed: float = (w.prev_spring_length - w.spring_length) / delta
 	w.prev_spring_length = w.spring_length
-	var damper: float = _damp_bump if travel_speed > 0.0 else _damp_rebound
-	var f_spring: float = _spring_k * travel + damper * travel_speed
+	w.travel_speed = travel_speed
+	var damper: float = w.damp_bump if travel_speed > 0.0 else w.damp_rebound
+	var f_spring: float = w.spring_k * travel + damper * travel_speed
 	if travel > config.max_compression:
 		f_spring += config.bump_stop_stiffness * (travel - config.max_compression)
 	f_spring = maxf(f_spring, 0.0)

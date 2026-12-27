@@ -371,7 +371,8 @@ func test_rider_posture_goes_by_the_average_reach_when_the_bars_turn() -> void:
 func test_bike_has_working_suspension_parts() -> void:
 	var bike: Node = (load("res://vehicles/bike/bike.tscn") as PackedScene).instantiate()
 	for n: String in ["Body/Steer/ForkSliderL", "Body/Steer/ForkSliderR", "Body/Steer/ForkLeft",
-			"Body/Swingarm/ArmL", "Body/Swingarm/ArmR", "Body/Shock"]:
+			"Body/Swingarm/ArmL", "Body/Swingarm/ArmR", "Body/ShockL/Rod", "Body/ShockR/Rod",
+			"Body/ShockL/Coil0", "Body/ShockR/Body"]:
 		check(bike.has_node(n), "bike has %s" % n)
 	check(bike.walk_foot_out > 0.2 and bike.step_time > 0.1, "bike walks backwards with both feet")
 	check(bike.config.max_reverse_kmh <= 4.0, "bike reverses at a walking pace")
@@ -400,3 +401,24 @@ func test_surfaces_have_ride_roughness() -> void:
 	check(hi <= gravel.roughness + 0.0001 and lo >= -gravel.roughness - 0.0001, "bumps stay within the roughness")
 	check(hi - lo > gravel.roughness, "bumps go both up and down")
 	check_near(SURFACE.lookup(&"ice").bump_at(Vector3(3, 0, 7)), 0.0, 0.0001, "ice is smooth")
+
+
+func test_each_axle_has_its_own_spring_compression_and_rebound() -> void:
+	var c: Resource = CONFIG.new()
+	c.spring_frequency = 1.8
+	c.damping_ratio_bump = 0.4
+	c.damping_ratio_rebound = 0.6
+	check_near(c.axle_frequency(1), 1.8, 0.0001, "rear follows the front when unset")
+	c.rear_spring_frequency = 2.1
+	c.rear_damping_ratio_bump = 0.3
+	c.rear_damping_ratio_rebound = 0.8
+	check_near(c.axle_frequency(0), 1.8, 0.0001, "front keeps its spring")
+	check_near(c.axle_frequency(1), 2.1, 0.0001, "rear has its own spring")
+	check(c.spring_rate(100.0, 1) > c.spring_rate(100.0, 0), "stiffer rear spring rate")
+	check_near(c.axle_bump(1), 0.3, 0.0001, "rear compression damping")
+	check_near(c.axle_rebound(1), 0.8, 0.0001, "rear rebound damping")
+	check(c.damping(100.0, c.axle_rebound(1), 1) > c.damping(100.0, c.axle_bump(1), 1), "rebound firmer than compression")
+	for path: String in ["res://vehicles/bike/bike_config.tres", "res://vehicles/pickup/pickup_config.tres"]:
+		var cfg: Resource = load(path)
+		check(cfg.rear_spring_frequency > 0.0, "%s sets its rear suspension" % path)
+		check(cfg.axle_rebound(1) > cfg.axle_bump(1), "%s: rear rebound firmer than compression" % path)

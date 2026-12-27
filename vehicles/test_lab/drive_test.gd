@@ -101,7 +101,7 @@ func _next() -> void:
 		"max_lean": 0.0, "max_visual_lean": 0.0, "max_wheelie": 0.0, "max_stoppie": 0.0, "t_upright": -1.0,
 		"beta_turn": 0.0, "beta_brake": 0.0, "heading": 0.0, "drift": 0.0, "stop_dist": 0.0,
 		"rest_pitch": 0.0, "rest_pitch_n": 0, "squat": 0.0, "dive": 0.0, "settle": 0.0, "roll_sum": 0.0,
-		"roll_n": 0, "fork": 0.0, "rest_front": 0.0, "roll_lat": 0.0}
+		"roll_n": 0, "fork": 0.0, "rest_front": 0.0, "roll_lat": 0.0, "shock": 0.0, "rest_rear": 0.0}
 	_phase_started = false
 	_prev_vel = Vector3.ZERO
 	_lat_sum = 0.0
@@ -353,17 +353,22 @@ func _measure_suspension(v: VehicleBase) -> void:
 	var s: Dictionary = _stats
 	var pitch: float = v.pitch_deg()
 	var front: float = 0.0
+	var rear: float = 0.0
 	for w: VehicleWheel in v.wheels:
 		if w.steer:
 			front = maxf(front, w.compression)
+		else:
+			rear = maxf(rear, w.compression)
 	match _bot.index:
 		0:
 			if _bot.elapsed > 1.0:
 				s["rest_pitch"] += pitch
 				s["rest_pitch_n"] += 1
 				s["rest_front"] = front
+				s["rest_rear"] = rear
 		1:
 			s["squat"] = maxf(s["squat"], pitch - _rest_pitch())
+			s["shock"] = maxf(s["shock"], (rear - float(s["rest_rear"])) * v.config.rest_length)
 		3:
 			s["dive"] = maxf(s["dive"], _rest_pitch() - pitch)
 			s["fork"] = maxf(s["fork"], (front - float(s["rest_front"])) * v.config.rest_length)
@@ -397,8 +402,8 @@ func _suspension_verdict() -> String:
 		_fail("still pitching %.1f deg after stopping" % s["settle"])
 	if kind == "car" and (per_g < ROLL_PER_G.x or per_g > ROLL_PER_G.y):
 		_fail("body roll %.1f deg/g in the circle (want %.0f-%.0f)" % [per_g, ROLL_PER_G.x, ROLL_PER_G.y])
-	return " squat=%.1f dive=%.1f settle=%.2f roll=%.1fdeg at %.2fg (%.1f/g) fork=%.0fmm" % [s["squat"],
-		s["dive"], s["settle"], roll, lat_g, per_g, float(s["fork"]) * 1000.0]
+	return " squat=%.1f dive=%.1f settle=%.2f roll=%.1fdeg at %.2fg (%.1f/g) front=%.0fmm rear=%.0fmm" % [s["squat"],
+		s["dive"], s["settle"], roll, lat_g, per_g, float(s["fork"]) * 1000.0, float(s["shock"]) * 1000.0]
 
 
 func _end() -> void:

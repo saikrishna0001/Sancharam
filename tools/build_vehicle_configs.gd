@@ -32,7 +32,7 @@ const SURFACES: Dictionary = {
 const ROUGHNESS: Dictionary = {
 	&"asphalt": [0.002, 3.0], &"concrete": [0.003, 2.0], &"grass": [0.012, 1.4], &"dirt": [0.01, 1.1],
 	&"gravel": [0.016, 0.5], &"rock": [0.022, 0.6], &"wood": [0.004, 0.3], &"mud": [0.012, 1.0],
-	&"sand": [0.02, 2.2], &"snow": [0.01, 1.6],
+	&"sand": [0.014, 2.2], &"snow": [0.01, 1.6],
 }
 ## Water: drag per metre of tyre width in N per (m/s)^2, and aquaplaning (km/h, grip kept).
 const WATER_DRAG: float = 15.0
@@ -59,7 +59,9 @@ const BIKE_EYE := Vector3(0.0, 1.52, -0.06)  # in the (hidden) head
 const BIKE_EYE_PITCH: float = -20.0
 ## Rear suspension: swingarm pivot behind the engine and the shock's upper mount.
 const BIKE_SWINGARM_PIVOT := Vector3(0.0, 0.38, 0.14)
-const BIKE_SHOCK_TOP := Vector3(0.0, 0.8, 0.3)
+const BIKE_SHOCK_TOP := Vector3(0.11, 0.8, 0.42)  ## right shock's top mount (left mirrored)
+const BIKE_SHOCK_FOOT: float = 0.85  ## shock's lower mount, share of the swingarm's length
+const BIKE_SHOCK_COILS: int = 7
 const BIKE_SLIDER_LENGTH: float = 0.3  ## fork lower legs, bottom end at the front axle
 const BIKE_STEER_PARTS: Array[String] = ["ForkLeft", "ForkRight", "Handlebar", "GripLeft", "GripRight", "Headlight"]
 
@@ -105,6 +107,10 @@ func _pickup_config() -> VehicleConfig:
 	c.spring_frequency = 1.3  # a pickup's soft ride
 	c.damping_ratio_bump = 0.38
 	c.damping_ratio_rebound = 0.55
+	# Leaf springs at the back: a little stiffer for a load in the bed, more rebound damping.
+	c.rear_spring_frequency = 1.45
+	c.rear_damping_ratio_bump = 0.35
+	c.rear_damping_ratio_rebound = 0.6
 	c.wheel_radius = 0.42
 	c.grip = 1.05
 	c.max_torque = 430.0
@@ -135,9 +141,14 @@ func _bike_config() -> VehicleConfig:
 	c.anti_roll = 0.0
 	c.rest_length = 0.22
 	c.max_compression = 0.16
-	c.spring_frequency = 1.9
+	c.spring_frequency = 1.9  # forks
 	c.damping_ratio_bump = 0.4
 	c.damping_ratio_rebound = 0.6
+	# Twin rear shocks: the forks' spring rate, softer compression to soak up bumps and keep
+	# the tyre on the ground, firmer rebound so the rear does not pogo.
+	c.rear_spring_frequency = 1.9
+	c.rear_damping_ratio_bump = 0.35
+	c.rear_damping_ratio_rebound = 0.62
 	c.bump_stop_stiffness = 40000.0
 	c.wheel_radius = 0.32
 	c.grip = 1.05
@@ -169,8 +180,8 @@ func _bike_config() -> VehicleConfig:
 
 
 ## Wheel mount height: the wheel hangs at its rest height once the static sag is taken up.
-func _mount_y(cfg: VehicleConfig, rest_y: float = WHEEL_REST_Y) -> float:
-	var w: float = TAU * cfg.spring_frequency
+func _mount_y(cfg: VehicleConfig, rest_y: float = WHEEL_REST_Y, axle: int = 0) -> float:
+	var w: float = TAU * cfg.axle_frequency(axle)
 	var sag: float = 9.81 / (w * w)
 	return rest_y + cfg.rest_length - sag
 
@@ -231,11 +242,10 @@ func _build_bike(cfg: VehicleConfig) -> void:
 	shape.position = Vector3(0.0, 0.78, 0.0)
 	root.add_child(shape)
 	shape.owner = root
-	var mount_y: float = _mount_y(cfg, BIKE_WHEEL_Y)
 	for spec: Array in [["WheelFront", -0.7, true], ["WheelRear", 0.7, false]]:
 		var w := VehicleWheel.new()
 		w.name = spec[0]
-		w.position = Vector3(0.0, mount_y, spec[1])
+		w.position = Vector3(0.0, _mount_y(cfg, BIKE_WHEEL_Y, 0 if spec[2] else 1), spec[1])
 		w.steer = spec[2]
 		w.drive = not spec[2]
 		w.brake = true
@@ -308,13 +318,12 @@ func _build_pickup(cfg: VehicleConfig) -> void:
 				root.add_child(cs)
 				cs.owner = root
 	_pickup_cab(body, root)
-	var mount_y: float = _mount_y(cfg)
 	# name, x, z, front
 	for spec: Array in [["WheelFL", -0.86, -1.62, true], ["WheelFR", 0.86, -1.62, true],
 			["WheelRL", -0.86, 1.55, false], ["WheelRR", 0.86, 1.55, false]]:
 		var w := VehicleWheel.new()
 		w.name = spec[0]
-		w.position = Vector3(spec[1], mount_y, spec[2])
+		w.position = Vector3(spec[1], _mount_y(cfg, WHEEL_REST_Y, 0 if spec[3] else 1), spec[2])
 		w.steer = spec[3]
 		w.drive = not spec[3]  # rear-wheel drive
 		w.brake = true
@@ -453,8 +462,10 @@ func _bike_rider_points(body: Node3D, steer: Node3D, root: Node) -> void:
 ## Working suspension parts (Motorbike moves them every tick to follow the wheels):
 ## telescopic forks (the placeholder's fork boxes become the fixed upper tubes; new
 ## "ForkSliderL/R" ride up and down them with the front axle) and a rear swingarm pivoting
-## behind the engine ("Body/Swingarm", arms along its +Z to the rear axle) with a shock
-## absorber ("Body/Shock", a unit-height cylinder stretched between its two mounts).
+## behind the engine ("Body/Swingarm", arms along its +Z to the rear axle) held up by twin
+## coil-over shocks ("Body/ShockL/R": a node at the top mount whose -Y runs to the lower
+## mount near the axle, with a damper body ("Body") at the top, a shaft ("Rod") at the
+## bottom and coil rings ("Coil0".."Coil6") that close up as it compresses).
 func _bike_suspension(body: Node3D, steer: Node3D, root: Node) -> void:
 	var metal: Material = load("res://shared/materials/pal_metal.tres")
 	var dark: Material = load("res://shared/materials/pal_rubber.tres")
@@ -479,7 +490,29 @@ func _bike_suspension(body: Node3D, steer: Node3D, root: Node) -> void:
 	for sx: float in [-1.0, 1.0]:
 		_box(arm, root, "Arm" + ("L" if sx < 0.0 else "R"), Vector3(0.03, 0.05, to_axle.length()),
 				Vector3(sx * 0.09, 0.0, to_axle.length() * 0.5), metal)
-	_cylinder(body, root, "Shock", 0.025, 1.0, BIKE_SHOCK_TOP, metal)
+	var red: Material = load("res://shared/materials/pal_paint_red.tres")
+	var chrome: Material = load("res://shared/materials/pal_chrome.tres")
+	for sx: float in [-1.0, 1.0]:
+		var shock := Node3D.new()
+		shock.name = "Shock" + ("L" if sx < 0.0 else "R")
+		shock.position = Vector3(sx * BIKE_SHOCK_TOP.x, BIKE_SHOCK_TOP.y, BIKE_SHOCK_TOP.z)
+		body.add_child(shock)
+		shock.owner = root
+		_cylinder(shock, root, "Body", 0.024, 0.2, Vector3(0.0, -0.1, 0.0), dark)
+		_cylinder(shock, root, "Rod", 0.012, 0.22, Vector3(0.0, -0.35, 0.0), chrome)
+		for i: int in BIKE_SHOCK_COILS:
+			var ring := MeshInstance3D.new()
+			ring.name = "Coil%d" % i
+			var torus := TorusMesh.new()
+			torus.inner_radius = 0.03
+			torus.outer_radius = 0.042
+			torus.rings = 8
+			torus.ring_segments = 4
+			ring.mesh = torus
+			ring.material_override = red
+			ring.position = Vector3(0.0, -0.05 - i * 0.055, 0.0)
+			shock.add_child(ring)
+			ring.owner = root
 
 
 ## Side stand on the left behind the engine: a hinge node ("Body/Kickstand") with the leg

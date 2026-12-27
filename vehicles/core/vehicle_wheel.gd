@@ -29,6 +29,11 @@ var slide: float = 0.0  ## 0..1 how hard the tyre scrubs (skid marks)
 var force_long: float = 0.0
 var force_lat: float = 0.0
 var spin: float = 0.0  ## visual rotation, radians
+var travel_speed: float = 0.0  ## m/s, + = compressing
+# This wheel's suspension (set by VehicleBase from its axle's config values).
+var spring_k: float = 40000.0  ## N/m
+var damp_bump: float = 2000.0  ## N s/m while compressing
+var damp_rebound: float = 3000.0  ## N s/m while extending
 var mark_open: bool = false  ## a tyre mark is being laid (TyreMarks)
 var mark_from: Vector3 = Vector3.ZERO
 var mark_strength: float = 0.0

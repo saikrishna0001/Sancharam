@@ -17,10 +17,15 @@ extends Resource
 @export_group("Suspension")
 @export var rest_length: float = 0.35  ## m of travel below the wheel mount
 @export var max_compression: float = 0.25  ## m before the bump stop
+## Front axle (axle 0), and the rear too unless the rear values below are set.
 @export var spring_frequency: float = 1.6  ## Hz
-@export_range(0.05, 1.5) var damping_ratio_bump: float = 0.35
-@export_range(0.05, 1.5) var damping_ratio_rebound: float = 0.5
+@export_range(0.05, 1.5) var damping_ratio_bump: float = 0.35  ## compression damping
+@export_range(0.05, 1.5) var damping_ratio_rebound: float = 0.5  ## rebound damping
 @export var bump_stop_stiffness: float = 120000.0  ## N/m past max_compression
+@export_subgroup("Rear axle (0 = as the front)")
+@export var rear_spring_frequency: float = 0.0  ## Hz
+@export_range(0.0, 1.5) var rear_damping_ratio_bump: float = 0.0  ## compression damping
+@export_range(0.0, 1.5) var rear_damping_ratio_rebound: float = 0.0  ## rebound damping
 
 @export_group("Tyres")
 @export var wheel_radius: float = 0.42
@@ -98,12 +103,27 @@ static func make_curve(points: Array[Vector2]) -> Curve:
 	return c
 
 
-## Spring rate (N/m) for one wheel carrying `corner_mass` kg.
-func spring_rate(corner_mass: float) -> float:
-	var w: float = TAU * spring_frequency
+## Spring frequency (Hz) of an axle: 0 = front, anything else = rear.
+func axle_frequency(axle: int) -> float:
+	return rear_spring_frequency if axle != 0 and rear_spring_frequency > 0.0 else spring_frequency
+
+
+## Compression (bump) damping ratio of an axle.
+func axle_bump(axle: int) -> float:
+	return rear_damping_ratio_bump if axle != 0 and rear_damping_ratio_bump > 0.0 else damping_ratio_bump
+
+
+## Rebound damping ratio of an axle.
+func axle_rebound(axle: int) -> float:
+	return rear_damping_ratio_rebound if axle != 0 and rear_damping_ratio_rebound > 0.0 else damping_ratio_rebound
+
+
+## Spring rate (N/m) for one wheel carrying `corner_mass` kg on `axle`.
+func spring_rate(corner_mass: float, axle: int = 0) -> float:
+	var w: float = TAU * axle_frequency(axle)
 	return corner_mass * w * w
 
 
-## Damping (N s/m) for one wheel at damping ratio `zeta`.
-func damping(corner_mass: float, zeta: float) -> float:
-	return 2.0 * zeta * sqrt(spring_rate(corner_mass) * corner_mass)
+## Damping (N s/m) for one wheel on `axle` at damping ratio `zeta`.
+func damping(corner_mass: float, zeta: float, axle: int = 0) -> float:
+	return 2.0 * zeta * sqrt(spring_rate(corner_mass, axle) * corner_mass)
