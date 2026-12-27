@@ -81,6 +81,7 @@ Newest first. One row per test run. "Evidence" points at a screenshot, log or CI
 
 | Date | Build (commit / branch) | Platform | Test | Result | Numbers | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-27 | `64c9a99` | GitHub Actions | Smoke job incl. drive harness for bike and pickup | pass | | |
 | 2026-12-27 | wp/2.5-views (rear suspension) | macOS | Drive harness (all scenarios, both vehicles), unit tests, ride test, bench | pass | both PASS; bike squat 4.6, dive 4.9, front 60 mm, rear 61 mm; pickup squat 0.9, dive 1.6, roll 4.0 deg/g, rear 26 mm; 59/59 tests; ride test PASS (reverse 3.0 m in 7 steps); bench 71.1 FPS, 1,552 draw calls (+63: shock parts, also drawn in the shadow passes) | `docs/images/bike_rear_shocks.jpg` |
 | 2026-12-27 | wp/2.5-views (during work) | macOS | Bike turn on sand | **fail, fixed** | a stiffer rear spring (2.0 Hz) and firm rebound (0.7) kept the rear tyre from following sand's bumps: slip 8.1 deg against the 8.0 limit; rear spring back to the forks' 1.9 Hz, rebound 0.62, sand bumps 14 mm: 7.5 deg | |
 | 2026-12-27 | `2553b14` | GitHub Actions | Smoke job incl. drive harness (with the new suspension scenario) for bike and pickup | pass | | |
