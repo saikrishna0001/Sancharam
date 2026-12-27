@@ -380,10 +380,15 @@ func _pickup_cab(body: Node3D, root: Node) -> void:
 	_cylinder(wheel, root, "Hub", 0.05, 0.04, Vector3.ZERO, rubber)
 	for pedal: Array in [["PedalGas", Vector3(-0.33, 0.76, -0.98)], ["PedalBrake", Vector3(-0.5, 0.78, -0.98)]]:
 		_box(body, root, pedal[0], Vector3(0.07 if pedal[0] == "PedalGas" else 0.1, 0.02, 0.12), pedal[1], metal, Vector3(55, 0, 0))
-	# Driver: wrists just behind the rim at 9 and 3 o'clock (they turn with the wheel),
-	# right foot on the gas or the brake, left on the floor; elbows down and out, knees up.
-	_marker(wheel, root, "IkHandL", Vector3(-0.17, 0.05, 0.02))
-	_marker(wheel, root, "IkHandR", Vector3(0.17, 0.05, 0.02))
+	# Driver: hands round the rim at 9 and 3 o'clock (they turn with the wheel): palm in,
+	# fingers forward and a little inward round the rim, thumb up along it (the wheel's
+	# local -Y faces the dashboard, -Z runs up the rim). Right foot on the gas or the brake,
+	# left on the floor; elbows down and out, knees up.
+	for sx: float in [-1.0, 1.0]:
+		var fingers := Vector3(-sx * 0.35, -1.0, 0.0).normalized()
+		var rim_at := Vector3(sx * 0.1675, 0.0, 0.0)
+		_grip_marker(wheel, root, "IkHandL" if sx < 0.0 else "IkHandR",
+				rim_at - fingers * 0.06 + Vector3(sx * 0.03, 0.0, 0.0), fingers, Vector3(0, 0, -1))
 	_marker(body, root, "IkElbowL", Vector3(-0.95, 1.0, -0.3))
 	_marker(body, root, "IkElbowR", Vector3(0.05, 1.0, -0.3))
 	_marker(body, root, "FootGas", Vector3(-0.35, 0.84, -0.9))
@@ -406,8 +411,15 @@ func _bike_rider_points(body: Node3D, steer: Node3D, root: Node) -> void:
 		var side: String = "L" if sx < 0.0 else "R"
 		_cylinder(body, root, "Peg" + side + "Mesh", 0.018, 0.12, Vector3(sx * 0.2, BIKE_PEG.y, BIKE_PEG.z), rubber, Vector3(0, 0, 90))
 		_box(body, root, "PegMount" + side, Vector3(0.06, 0.04, 0.05), Vector3(sx * 0.13, BIKE_PEG.y, BIKE_PEG.z), metal)
-		var grip := Vector3(sx * 0.3, 1.0, -0.44)  # wrist, 6 cm behind the grip at (+-0.32, 0.98, -0.5)
-		_marker(steer, root, "IkHand" + side, steer.transform.affine_inverse() * grip)
+		# Palm down over the grip at (+-0.32, 0.98, -0.5): fingers forward and 30 deg down
+		# (a little outward, along the forearm), thumb inward along the bar under it; the
+		# wrist sits behind and above so the mitten wraps the grip.
+		var grip := Vector3(sx * 0.32, 0.98, -0.5)
+		var fingers := Vector3(sx * 0.15, -0.5, -0.85).normalized()
+		var back_of_hand: Vector3 = (Vector3.UP - fingers * fingers.dot(Vector3.UP)).normalized()
+		var wrist: Vector3 = grip + back_of_hand * 0.045 - fingers * 0.065
+		var inv: Transform3D = steer.transform.affine_inverse()
+		_grip_marker(steer, root, "IkHand" + side, inv * wrist, inv.basis * fingers, inv.basis * Vector3(-sx, 0, 0))
 		_marker(body, root, "IkElbow" + side, Vector3(sx * 0.62, 1.0, 0.05))
 		_marker(body, root, "Peg" + side, Vector3(sx * 0.2, BIKE_PEG.y + 0.07, BIKE_PEG.z + 0.07))
 		_marker(body, root, "IkKnee" + side, Vector3(sx * 0.3, 0.85, -0.7))
@@ -471,6 +483,18 @@ func _cylinder(parent: Node, root: Node, node_name: String, radius: float, heigh
 	parent.add_child(mi)
 	mi.owner = root
 	return mi
+
+
+## A hand target: at the wrist, its -Z along the fingers and +X along the thumb
+## (HandGripModifier turns the hand to match).
+func _grip_marker(parent: Node, root: Node, marker_name: String, wrist: Vector3, fingers: Vector3, thumb: Vector3) -> void:
+	var z: Vector3 = -fingers.normalized()
+	var x: Vector3 = (thumb - z * z.dot(thumb)).normalized()
+	var m := Marker3D.new()
+	m.name = marker_name
+	m.transform = Transform3D(Basis(x, z.cross(x), z), wrist)
+	parent.add_child(m)
+	m.owner = root
 
 
 func _marker(parent: Node, root: Node, marker_name: String, at: Vector3, pitch_deg: float = 0.0) -> void:

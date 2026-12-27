@@ -6,11 +6,13 @@ extends RefCounted
 ## knee towards a pole marker (IkElbowL/R, IkKneeL/R). The markers live in the vehicle
 ## scene, so the hands follow the handlebars or the steering wheel as they turn and the feet
 ## sit on the pegs or pedals of whatever vehicle it is. A limb whose markers are missing
-## keeps its animated pose. A HideBoneModifier ("RiderHeadHide", off until the camera asks)
+## keeps its animated pose. After the IK a HandGripModifier ("RiderGrip") turns each hand
+## to its marker's orientation, so it wraps the grip or the rim. A HideBoneModifier ("RiderHeadHide", off until the camera asks)
 ## comes and goes with it, so the head can only be hidden while seated.
 
 const NODE_NAME: StringName = &"RiderIK"
 const HEAD_HIDE_NAME: StringName = &"RiderHeadHide"
+const GRIP_NAME: StringName = &"RiderGrip"
 ## bone chain (root, middle, end), target marker, pole marker
 const CHAINS: Array[Array] = [
 	["upper_arm_l", "forearm_l", "hand_l", "IkHandL", "IkElbowL"],
@@ -46,11 +48,19 @@ static func attach(skeleton: Skeleton3D, vehicle: Node) -> TwoBoneIK3D:
 		ik.set_end_bone_name(i, chain[2])
 		ik.set_target_node(i, ik.get_path_to(found[i][1]))
 		ik.set_pole_node(i, ik.get_path_to(found[i][2]))
+	# Then turn the hands to hold the bars or the wheel the way their markers say.
+	var grip := HandGripModifier.new()
+	grip.name = GRIP_NAME
+	skeleton.add_child(grip)
+	for f: Array in found:
+		var chain: Array = f[0]
+		if String(chain[2]).begins_with("hand_"):
+			grip.add_hand(chain[2], f[1])
 	return ik
 
 
 static func detach(skeleton: Skeleton3D) -> void:
-	for n: StringName in [NODE_NAME, HEAD_HIDE_NAME]:
+	for n: StringName in [NODE_NAME, GRIP_NAME, HEAD_HIDE_NAME]:
 		var old: Node = skeleton.get_node_or_null(NodePath(String(n)))
 		if old:
 			skeleton.remove_child(old)

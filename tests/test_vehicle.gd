@@ -282,7 +282,7 @@ func test_pickup_cab_is_hollow_with_a_working_dashboard() -> void:
 	pickup.free()
 
 
-func test_rider_ik_attaches_four_limbs_and_a_head_hider() -> void:
+func test_rider_ik_attaches_four_limbs_hand_grips_and_a_head_hider() -> void:
 	var bike: Node = (load("res://vehicles/bike/bike.tscn") as PackedScene).instantiate()
 	var sk := Skeleton3D.new()
 	for b: String in ["root", "upper_arm_l", "forearm_l", "hand_l", "upper_arm_r", "forearm_r", "hand_r",
@@ -291,13 +291,22 @@ func test_rider_ik_attaches_four_limbs_and_a_head_hider() -> void:
 	bike.get_node("Body/Seat").add_child(sk)
 	var ik: TwoBoneIK3D = RiderIK.attach(sk, bike)
 	check(ik != null and ik.setting_count == 4, "a chain for each arm and leg")
+	var grip := sk.get_node_or_null(NodePath(String(RiderIK.GRIP_NAME))) as HandGripModifier
+	check(grip != null and grip.hand_count() == 2, "both hands turn to hold the grips")
+	check(grip != null and grip.get_index() > ik.get_index(), "hands turn after the arm IK")
+	var marker: Node3D = bike.find_child("IkHandL", true, false)
+	var fingers: Vector3 = (bike.get_node("Body/Steer") as Node3D).basis * -marker.basis.z
+	var thumb: Vector3 = (bike.get_node("Body/Steer") as Node3D).basis * marker.basis.x
+	check(fingers.z < -0.5 and fingers.y < 0.0, "bike: fingers point forward and down over the bar")
+	check(thumb.x > 0.9, "bike: left thumb points inward along the bar (palm down)")
 	var hide := sk.get_node_or_null(NodePath(String(RiderIK.HEAD_HIDE_NAME))) as SkeletonModifier3D
 	check(hide != null and not hide.active, "the head hider waits, off")
 	RiderIK.set_head_hidden(bike, true)
 	check(hide != null and hide.active, "first person hides the head")
 	RiderIK.detach(sk)
 	check(sk.get_node_or_null(NodePath(String(RiderIK.NODE_NAME))) == null
-			and sk.get_node_or_null(NodePath(String(RiderIK.HEAD_HIDE_NAME))) == null, "getting off removes both")
+			and sk.get_node_or_null(NodePath(String(RiderIK.GRIP_NAME))) == null
+			and sk.get_node_or_null(NodePath(String(RiderIK.HEAD_HIDE_NAME))) == null, "getting off removes them all")
 	bike.free()
 
 

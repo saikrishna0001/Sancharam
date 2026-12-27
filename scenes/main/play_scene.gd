@@ -267,6 +267,7 @@ func _ride_test_and_quit(shots_dir: String) -> void:
 			print("RIDETEST %s ik %s" % [v.name, reach])
 		if shots_dir != "" and v.rider_visible:
 			await _side_shot(v, shots_dir.path_join("side_%s.png" % String(v.name).to_snake_case()))
+			await _grip_shots(v, shots_dir)
 		# Ride: a gentle weave at 25 km/h, then stop.
 		var bot := BotVehicleInput.new([{"time": 0.5}, {"time": 6.0, "cruise_kmh": 25.0, "slalom": 0.25, "period": 4.0},
 				{"time": 5.0, "brake": 1.0, "until_stopped": true}])
@@ -391,6 +392,27 @@ func _view_shot(v: VehicleBase, offset: Vector3, look: Vector3, path: String) ->
 	if was:
 		was.make_current()
 	cam.queue_free()
+
+
+## Close-ups of the hands on the controls: the bike's grips from outside-front and above, the
+## pickup's wheel from the passenger seat.
+func _grip_shots(v: VehicleBase, shots_dir: String) -> void:
+	var vname: String = String(v.name).to_snake_case()
+	var b: Basis = v.global_basis
+	var views: Array = []
+	if v is Motorbike:
+		views = [["IkHandL", Vector3(-0.45, 0.2, -0.45), "grip_%s_left.png"],
+				["IkHandR", Vector3(0.45, 0.2, -0.45), "grip_%s_right.png"],
+				["IkHandL", Vector3(0.32, 0.55, 0.05), "grip_%s_top.png"]]
+	else:
+		views = [["IkHandR", Vector3(0.75, 0.1, 0.1), "grip_%s_wheel.png"],
+				["IkHandL", Vector3(0.3, 0.25, -0.35), "grip_%s_left.png"]]
+	for view: Array in views:
+		var m := v.find_child(view[0], true, false) as Node3D
+		if m == null:
+			continue
+		var at: Vector3 = m.global_position - v.global_position
+		await _view_shot(v, at + b * (view[1] as Vector3), at, shots_dir.path_join(view[2] % vname))
 
 
 const IK_TOLERANCE: float = 0.05  ## m between a wrist or ankle and its target
