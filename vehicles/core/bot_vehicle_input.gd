@@ -4,7 +4,8 @@ extends VehicleInput
 ## A step is a Dictionary: {"time": s, "throttle": 0..1, "brake": 0..1, "steer": -1..1,
 ## "handbrake": bool, "slalom": amplitude (steer = amplitude * sin), "period": s,
 ## "cruise_kmh": target speed (throttle and brake hold it), "until_stopped": the step also
-## ends once the vehicle is below 1 km/h (so a held brake never turns into reverse)}.
+## ends once the vehicle is below 1 km/h (so a held brake never turns into reverse),
+## "until_kmh": the step also ends once the vehicle reaches this speed}.
 
 var steps: Array[Dictionary] = []
 var elapsed: float = 0.0  ## time in the current step
@@ -40,6 +41,8 @@ func update(delta: float, vehicle: Node3D) -> void:
 	total += delta
 	var stopped: bool = bool(s.get("until_stopped", false)) and elapsed > 0.3 \
 			and vehicle.has_method(&"speed_kmh") and float(vehicle.call(&"speed_kmh")) < 1.0
-	if stopped or elapsed >= float(s.get("time", 1.0)):
+	var reached: bool = s.has("until_kmh") and vehicle.has_method(&"speed_kmh") \
+			and float(vehicle.call(&"speed_kmh")) >= float(s["until_kmh"])
+	if stopped or reached or elapsed >= float(s.get("time", 1.0)):
 		elapsed = 0.0
 		index += 1

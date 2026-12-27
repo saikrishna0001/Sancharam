@@ -248,6 +248,15 @@ func _ride_test_and_quit(shots_dir: String) -> void:
 			fails.append("model visibility wrong")
 		if get_viewport().get_camera_3d() == walk_cam:
 			fails.append("camera did not switch")
+		if v is Motorbike:
+			# Stopped with the rider on: the bike leans onto the left foot; the stand is away.
+			await _physics_seconds(0.8)
+			var foot_gap: float = _bone_ground_gap(v, "foot_l")
+			if not (foot_gap < 0.15):
+				fails.append("left foot not on the ground at a stop (%.2f m up)" % foot_gap)
+			var stand := v.get_node_or_null(^"Body/Kickstand") as Node3D
+			if stand and stand.visible:
+				fails.append("kickstand still down with the rider on")
 		if shots_dir != "" and v.rider_visible:
 			await _side_shot(v, shots_dir.path_join("side_%s.png" % String(v.name).to_snake_case()))
 		# Ride: a gentle weave at 25 km/h, then stop.
@@ -287,6 +296,13 @@ func _ride_test_and_quit(shots_dir: String) -> void:
 			fails.append("got off %.1f m away" % gap)
 		if get_viewport().get_camera_3d() != walk_cam:
 			fails.append("walking camera not back")
+		if v is Motorbike:
+			if shots_dir != "":
+				await _view_shot(v, -v.global_basis.x * 1.5 - v.global_basis.z * 1.4 + Vector3.UP * 0.25,
+						Vector3.UP * 0.25, shots_dir.path_join("stand_motorbike.png"))
+			var stand_gap: float = _stand_ground_gap(v)
+			if not (stand_gap < 0.06):
+				fails.append("parked bike not resting on its stand (%.2f m gap)" % stand_gap)
 		await _shot(shots_dir, "off_%s" % String(v.name).to_snake_case())
 		all_ok = all_ok and fails.is_empty()
 		print("RIDETEST %s %s travelled=%.1fm max=%.0fkmh gap=%.2fm%s" % [v.name, "PASS" if fails.is_empty() else "FAIL",
@@ -327,14 +343,33 @@ func _ride_save_round_trip(user: VehicleUser) -> bool:
 	return fails.is_empty()
 
 
-## A side view of a vehicle and its rider (checks the seated pose), then back to the chase view.
+## A side view and a front view of a vehicle and its rider (checks the seated pose: on a
+## stopped bike the left foot is down), then back to the chase view.
 func _side_shot(v: VehicleBase, path: String) -> void:
 	var was: Camera3D = get_viewport().get_camera_3d()
 	var cam := Camera3D.new()
 	add_child(cam)
 	cam.fov = 40.0
-	cam.global_position = v.global_position - v.global_basis.x * 2.8 + Vector3.UP * 1.0
-	cam.look_at(v.global_position + Vector3.UP * 0.85)
+	for view: Array in [[-v.global_basis.x * 2.8, path], [-v.global_basis.z * 3.2 - v.global_basis.x * 0.6, path.replace("side_", "front_")]]:
+		cam.global_position = v.global_position + (view[0] as Vector3) + Vector3.UP * 1.0
+		cam.look_at(v.global_position + Vector3.UP * 0.7)
+		cam.make_current()
+		for i: int in 4:
+			await RenderingServer.frame_post_draw
+		DevTools.save_viewport(get_viewport(), view[1])
+	if was:
+		was.make_current()
+	cam.queue_free()
+
+
+## A still from `offset` (from the vehicle) looking at `look` (from the vehicle), then back.
+func _view_shot(v: VehicleBase, offset: Vector3, look: Vector3, path: String) -> void:
+	var was: Camera3D = get_viewport().get_camera_3d()
+	var cam := Camera3D.new()
+	add_child(cam)
+	cam.fov = 45.0
+	cam.global_position = v.global_position + offset
+	cam.look_at(v.global_position + look)
 	cam.make_current()
 	for i: int in 4:
 		await RenderingServer.frame_post_draw
@@ -342,6 +377,34 @@ func _side_shot(v: VehicleBase, path: String) -> void:
 	if was:
 		was.make_current()
 	cam.queue_free()
+
+
+## Height of a rider bone's head above the ground under it (an ankle sits ~0.07 m up).
+func _bone_ground_gap(v: VehicleBase, bone: String) -> float:
+	var found: Array[Node] = v.seat().find_children("*", "Skeleton3D", true, false)
+	if found.is_empty():
+		return INF
+	var sk := found[0] as Skeleton3D
+	var i: int = sk.find_bone(bone)
+	if i < 0:
+		return INF
+	var at: Vector3 = sk.global_transform * sk.get_bone_global_pose(i).origin
+	return at.y - _ground_y(at)
+
+
+## Gap between the parked bike's stand foot and the ground.
+func _stand_ground_gap(v: VehicleBase) -> float:
+	var foot := v.get_node_or_null(^"Body/Kickstand/Foot") as Node3D
+	if foot == null or not foot.is_visible_in_tree():
+		return INF
+	var at: Vector3 = foot.global_position
+	return at.y - 0.008 - _ground_y(at)  # bottom of the 16 mm pad
+
+
+func _ground_y(at: Vector3) -> float:
+	var q := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 2.0, at + Vector3.DOWN * 3.0, 1)
+	var hit: Dictionary = get_viewport().world_3d.direct_space_state.intersect_ray(q)
+	return float(hit["position"].y) if hit else NAN
 
 
 func _physics_seconds(seconds: float) -> void:

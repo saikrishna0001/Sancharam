@@ -119,6 +119,9 @@ func _physics_process(delta: float) -> void:
 	message_time = maxf(message_time - delta, 0.0)
 	if vehicle:
 		_player.follow_vehicle(vehicle.global_position)
+		var bike := vehicle as Motorbike
+		if bike and bike.rider_visible:
+			_player.set_rider_foot(bike.foot_down, delta)
 		if vehicle.upside_down_time > 3.0:
 			vehicle.reset_upright()
 		return

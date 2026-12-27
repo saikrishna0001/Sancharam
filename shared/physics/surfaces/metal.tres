@@ -7,3 +7,6 @@ script = ExtResource("1_3fq7d")
 id = &"metal"
 grip = 0.7
 rolling_resistance = 0.0
+mark_skid = 0.3
+mark_color = Color(0.1, 0.1, 0.1, 1)
+mark_life = 20.0

@@ -5,6 +5,10 @@
 [resource]
 script = ExtResource("1_42c8t")
 id = &"gravel"
-grip = 0.66
-rolling_resistance = 0.035
+grip = 0.62
+rolling_resistance = 0.04
 dust_color = Color(0.7, 0.66, 0.6, 0.7)
+mark_soft = 0.4
+mark_skid = 0.6
+mark_color = Color(0.36, 0.33, 0.29, 1)
+mark_life = 45.0

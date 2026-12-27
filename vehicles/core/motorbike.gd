@@ -11,10 +11,20 @@ extends VehicleBase
 ##   and brake forces act at the ground, so throttle and brakes pitch the bike. Wheelie and
 ##   stoppie limits fade the drive or front brake near the limit and a soft spring holds it.
 ## - In the air the pitch eases towards the flight path, so jumps land on both wheels.
-## - Parked: the visual leans onto the kickstand.
+## - Parked with nobody on it: the visual leans onto the kickstand ("Body/Kickstand" swings
+##   down). Stopped with the rider on: it leans a little onto the rider's left foot
+##   (`foot_down` tells the rider pose) and the stand folds away.
 ## Optional child "Body/Steer" turns with the front wheel (forks, bars, headlight).
 
 const PARK_DELAY: float = 1.5  ## s at rest before leaning onto the kickstand
+## Kickstand leg directions in the bike's frame (the leg hangs along -Y of "Body/Kickstand").
+const STAND_DOWN := Vector3(-0.177, -0.254, 0.08)  ## reaches the ground at the kickstand lean
+const STAND_UP := Vector3(-0.04, 0.06, 1.0)  ## folded back along the frame
+
+## Lean onto the rider's foot when stopped with the rider on (left, degrees).
+@export var foot_down_lean_deg: float = 8.0
+## Below this speed (m/s) with no throttle the rider puts a foot down.
+@export var foot_down_speed: float = 1.2
 
 var lean: float = 0.0  ## physical roll, radians, + = right
 var lean_target: float = 0.0  ## full lean the bike wants (physical + visual)
@@ -28,6 +38,11 @@ var _steer_rest: Basis = Basis.IDENTITY
 var _parked_time: float = 0.0
 var _front: VehicleWheel
 var _rear: VehicleWheel
+var _stand: Node3D
+var _stand_down: Basis
+var _stand_up: Basis
+var stand_out: float = 1.0  ## 0 folded .. 1 on the ground
+var foot_down: float = 0.0  ## 0 feet on the pegs .. 1 left foot on the ground (rider pose)
 
 
 func _ready() -> void:
@@ -44,6 +59,11 @@ func _ready() -> void:
 			_front = w
 		else:
 			_rear = w
+	if not occupied:
+		_parked_time = PARK_DELAY  # placed in the world parked, already on its stand
+	_stand = get_node_or_null(^"Body/Kickstand") as Node3D
+	_stand_down = Basis(Quaternion(Vector3.DOWN, STAND_DOWN.normalized()))
+	_stand_up = Basis(Quaternion(Vector3.DOWN, STAND_UP.normalized()))
 
 
 func _drive_scale() -> float:
@@ -63,8 +83,10 @@ func _brake_scale(wheel: VehicleWheel) -> float:
 	# Ease the front brake as the nose dips towards the limit and as the rear goes light.
 	var limit: float = deg_to_rad(config.stoppie_max_deg)
 	var by_pitch: float = (limit + ground_pitch) / (limit * 0.5)
+	# Ease off as the rear gets light (under a tenth of the weight), so it keeps some grip to
+	# hold its line; the front still does most of the stopping.
 	var rear_load: float = _rear.load if _rear and _rear.in_contact else 0.0
-	var by_load: float = rear_load / (mass * -_gravity.y * 0.12)
+	var by_load: float = rear_load / (mass * -_gravity.y * 0.1)
 	return clampf(minf(by_pitch, by_load), 0.2, 1.0)
 
 
@@ -74,12 +96,18 @@ func _after_forces(delta: float) -> void:
 	var g: float = -_gravity.y
 	lean = atan2(-b.x.y, b.y.y)
 
-	# Lean target from the real turn rate; none when nearly stopped.
+	# Lean target from the turn: mostly the one the bars ask for (so the bike tips into a
+	# corner as the rider steers, as a rider leans first), partly the one really being made.
+	# None when nearly stopped.
 	var yaw_rate: float = angular_velocity.dot(b.y)
 	var v: float = speed_forward
 	var full: float = 0.0
 	if contacts > 0 and absf(v) > 1.5:
-		full = atan(v * -yaw_rate / g)
+		var asked: float = v * tan(steer_angle) / wheelbase
+		var limit: float = ground_grip * g / absf(v)
+		asked = clampf(asked, -limit, limit)
+		var turn: float = lerpf(yaw_rate, asked, config.lean_lead)
+		full = atan(v * -turn / g)
 	var max_lean: float = deg_to_rad(config.lean_max_deg)
 	full = clampf(full, -max_lean, max_lean)
 	lean_target = lerpf(lean_target, full, 1.0 - exp(-config.lean_rate * delta))
@@ -114,14 +142,25 @@ func _after_forces(delta: float) -> void:
 		var aw: float = TAU * config.air_pitch_frequency
 		apply_torque(b.x * inertia.x * (aw * aw * (path - body_pitch) - 2.0 * aw * pitch_rate))
 
-	# Visual lean: the full target while riding, the kickstand when parked.
+	# Visual lean: the full target while riding; the rider's foot when stopped with the rider
+	# on; the kickstand when parked with nobody on it.
+	var stopped: bool = absf(v) < foot_down_speed and input.throttle < 0.05 and contacts > 0
 	var parked: bool = absf(v) < 0.3 and input.throttle < 0.02 and absf(input.steer) < 0.05
-	_parked_time = _parked_time + delta if parked else 0.0
+	_parked_time = _parked_time + delta if parked and not occupied else 0.0
+	foot_down = move_toward(foot_down, 1.0 if stopped and occupied else 0.0, delta * 4.0)
 	var show: float = lean_target
 	if _parked_time > PARK_DELAY:
 		show = -deg_to_rad(config.kickstand_lean_deg)
+	elif occupied:
+		show = lerpf(lean_target, -deg_to_rad(foot_down_lean_deg), foot_down)
 	visual_lean = lerpf(visual_lean, show, 1.0 - exp(-6.0 * delta))
 	_apply_visual_lean(visual_lean - lean)
+	# The stand swings down once parked, folds away as soon as someone gets on or it rolls.
+	var stand_target: float = 1.0 if not occupied and absf(v) < 0.3 else 0.0
+	stand_out = move_toward(stand_out, stand_target, delta * 5.0)
+	if _stand:
+		_stand.visible = stand_out > 0.02
+		_stand.transform.basis = _stand_up.slerp(_stand_down, stand_out)
 
 
 ## Tilts the body meshes and wheel visuals by `extra` about the ground line under the bike.
@@ -148,3 +187,11 @@ func teleport(xform: Transform3D) -> void:
 	lean_target = 0.0
 	visual_lean = 0.0
 	_parked_time = 0.0
+
+
+## Parked bikes start on the stand; the stand folds the moment the rider gets on.
+func set_driven(by_player: bool) -> void:
+	super(by_player)
+	_parked_time = 0.0
+	if not by_player and absf(speed_forward) < 0.3:
+		_parked_time = PARK_DELAY

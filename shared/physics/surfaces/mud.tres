@@ -5,6 +5,10 @@
 [resource]
 script = ExtResource("1_yulaw")
 id = &"mud"
-grip = 0.42
-rolling_resistance = 0.09
+grip = 0.4
+rolling_resistance = 0.12
 dust_color = Color(0.35, 0.25, 0.15, 0.9)
+mark_soft = 1.0
+mark_skid = 0.9
+mark_color = Color(0.15, 0.1, 0.05, 1)
+mark_life = 120.0

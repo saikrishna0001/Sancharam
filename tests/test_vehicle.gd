@@ -191,3 +191,64 @@ func test_player_has_a_vehicle_user_and_collides_with_vehicles() -> void:
 	check(text.contains("res://player/vehicle_user.gd"), "player scene has a VehicleUser")
 	check(text.contains("collision_mask = 5"), "player collides with ground and the vehicle layer")
 	check(InputMap.has_action("vehicle_enter_exit"), "F / Y action exists")
+
+
+func test_snow_and_water_surfaces_behave() -> void:
+	SURFACE.preload_all()
+	var snow: Resource = SURFACE.lookup(&"snow")
+	var water: Resource = SURFACE.lookup(&"water")
+	check_eq(snow.id, &"snow", "snow surface loads")
+	check(snow.grip < 0.4 and snow.grip > SURFACE.lookup(&"ice").grip, "snow grips less than dirt, more than ice")
+	check_eq(water.id, &"water", "water surface loads")
+	check(water.wheel_drag > 0.0, "water drags on the tyres")
+	check_near(water.grip_at(1.0), water.grip, 0.01, "full grip in water at walking pace")
+	check(water.grip_at(30.0) < water.grip * 0.4, "aquaplaning at 108 km/h")
+	check_near(SURFACE.lookup(&"asphalt").grip_at(40.0), 1.0, 0.001, "dry ground: grip does not change with speed")
+
+
+func test_tyre_marks_follow_load_width_surface_and_sliding() -> void:
+	SURFACE.preload_all()
+	var w := VehicleWheel.new()
+	w.width = 0.3
+	w.load = 4000.0
+	var grass: Resource = SURFACE.lookup(&"grass")
+	var asphalt: Resource = SURFACE.lookup(&"asphalt")
+	var light: float = TyreMarks.strength(w, grass)
+	check(light > 0.0, "a rolling tyre ruts grass")
+	check_near(TyreMarks.strength(w, asphalt), 0.0, 0.001, "a rolling tyre leaves no mark on asphalt")
+	w.load = 9000.0
+	check(TyreMarks.strength(w, grass) > light, "a heavier vehicle ruts deeper")
+	w.load = 4000.0
+	w.width = 0.13
+	check(TyreMarks.strength(w, grass) > light, "a narrower tyre ruts deeper at the same load")
+	w.slide = 1.0
+	check(TyreMarks.strength(w, asphalt) > 0.5, "a sliding tyre marks asphalt")
+	check(TyreMarks.strength(w, SURFACE.lookup(&"mud")) > TyreMarks.strength(w, asphalt) * 0.9, "mud takes deep marks")
+	check(SURFACE.lookup(&"mud").mark_life > asphalt.mark_life * 0.5 and grass.mark_life < asphalt.mark_life,
+			"marks fade: grass springs back sooner than rubber wears off asphalt")
+	w.free()
+
+
+func test_bike_has_a_kickstand_and_tyre_widths() -> void:
+	var bike: Node = (load("res://vehicles/bike/bike.tscn") as PackedScene).instantiate()
+	check(bike.has_node("Body/Kickstand/Leg") and bike.has_node("Body/Kickstand/Foot"), "kickstand under Body")
+	for child: Node in bike.get_children():
+		if child is VehicleWheel:
+			check_near(child.width, 0.13, 0.001, "%s tyre width" % child.name)
+	bike.free()
+	var pickup: Node = (load("res://vehicles/pickup/pickup.tscn") as PackedScene).instantiate()
+	for child: Node in pickup.get_children():
+		if child is VehicleWheel:
+			check_near(child.width, 0.3, 0.001, "%s tyre width" % child.name)
+	pickup.free()
+
+
+func test_configs_have_driver_aids_and_brake_balance() -> void:
+	for path: String in ["res://vehicles/pickup/pickup_config.tres", "res://vehicles/bike/bike_config.tres"]:
+		var c: Resource = load(path)
+		check(c.rear_brake_share < 1.0 and c.rear_brake_share > 0.3, "%s: rear brakes weaker than the front" % path)
+		check(c.traction_control > 0.8 and c.traction_control < 1.0, "%s: traction control on" % path)
+		check(c.abs_limit >= 0.85, "%s: ABS uses most of the grip" % path)
+		check(c.steer_grip_limit > 0.0, "%s: steering limited by the ground's grip" % path)
+		check(c.yaw_assist > 0.0, "%s: stability control on" % path)
+		check(c.brake_build_time > 0.05 and c.brake_build_time < 0.4, "%s: brakes build pressure quickly" % path)

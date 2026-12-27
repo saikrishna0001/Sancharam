@@ -6,5 +6,9 @@
 script = ExtResource("1_5h5lc")
 id = &"sand"
 grip = 0.55
-rolling_resistance = 0.12
+rolling_resistance = 0.15
 dust_color = Color(0.85, 0.75, 0.55, 0.8)
+mark_soft = 0.85
+mark_skid = 0.8
+mark_color = Color(0.6, 0.5, 0.34, 1)
+mark_life = 60.0

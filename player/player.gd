@@ -102,6 +102,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Gets on a vehicle: the model moves onto `seat` (shown in `pose`, or hidden inside a cab),
 ## walking and collision stop, and the view goes to the vehicle's camera (VehicleUser).
+## Seated rider: 0 = feet on the pegs, 1 = left foot on the ground.
+func set_rider_foot(amount: float, delta: float) -> void:
+	_animator.set_rider_foot(amount, delta)
+
+
 func board(seat: Node3D, show_model: bool, pose: StringName) -> void:
 	in_vehicle = true
 	velocity = Vector3.ZERO

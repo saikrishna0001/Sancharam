@@ -9,20 +9,31 @@ extends SceneTree
 ## Re-runnable; tuning edits made later in the editor or the tuning panel live in the .tres.
 ##   godot --headless --path . -s tools/build_vehicle_configs.gd
 
-## id: [grip, rolling resistance, dust colour]
+## Tyre-road friction for road tyres (dry unless noted), rolling resistance as a share of
+## the load (soft ground sinks in), water drag and aquaplaning, and the marks left behind.
+## id: [grip, rolling resistance, dust colour, mark_soft, mark_skid, mark colour, mark life s]
 const SURFACES: Dictionary = {
-	&"asphalt": [1.0, 0.0, Color(0, 0, 0, 0)],
-	&"concrete": [0.98, 0.0, Color(0, 0, 0, 0)],
-	&"grass": [0.72, 0.03, Color(0.45, 0.55, 0.3, 0.5)],
-	&"dirt": [0.7, 0.025, Color(0.6, 0.45, 0.3, 0.7)],
-	&"gravel": [0.66, 0.035, Color(0.7, 0.66, 0.6, 0.7)],
-	&"rock": [0.9, 0.01, Color(0.6, 0.6, 0.6, 0.4)],
-	&"wood": [0.85, 0.005, Color(0, 0, 0, 0)],
-	&"metal": [0.7, 0.0, Color(0, 0, 0, 0)],
-	&"mud": [0.42, 0.09, Color(0.35, 0.25, 0.15, 0.9)],
-	&"sand": [0.55, 0.12, Color(0.85, 0.75, 0.55, 0.8)],
-	&"ice": [0.13, 0.0, Color(0.9, 0.95, 1.0, 0.3)],
+	&"asphalt": [1.0, 0.0, Color(0, 0, 0, 0), 0.0, 0.85, Color(0.035, 0.035, 0.04), 90.0],
+	&"concrete": [0.98, 0.0, Color(0, 0, 0, 0), 0.0, 0.7, Color(0.06, 0.06, 0.065), 90.0],
+	&"grass": [0.72, 0.06, Color(0.45, 0.55, 0.3, 0.5), 0.5, 0.75, Color(0.15, 0.19, 0.07), 35.0],
+	&"dirt": [0.7, 0.03, Color(0.6, 0.45, 0.3, 0.7), 0.55, 0.8, Color(0.28, 0.19, 0.11), 60.0],
+	&"gravel": [0.62, 0.04, Color(0.7, 0.66, 0.6, 0.7), 0.4, 0.6, Color(0.36, 0.33, 0.29), 45.0],
+	&"rock": [0.9, 0.01, Color(0.6, 0.6, 0.6, 0.4), 0.0, 0.3, Color(0.18, 0.18, 0.18), 30.0],
+	&"wood": [0.85, 0.005, Color(0, 0, 0, 0), 0.0, 0.4, Color(0.14, 0.09, 0.05), 30.0],
+	&"metal": [0.7, 0.0, Color(0, 0, 0, 0), 0.0, 0.3, Color(0.1, 0.1, 0.1), 20.0],
+	&"mud": [0.4, 0.12, Color(0.35, 0.25, 0.15, 0.9), 1.0, 0.9, Color(0.15, 0.1, 0.05), 120.0],
+	&"sand": [0.55, 0.15, Color(0.85, 0.75, 0.55, 0.8), 0.85, 0.8, Color(0.6, 0.5, 0.34), 60.0],
+	&"snow": [0.32, 0.07, Color(0.95, 0.97, 1.0, 0.8), 0.95, 0.7, Color(0.6, 0.66, 0.75), 120.0],
+	&"water": [0.6, 0.03, Color(0.8, 0.9, 1.0, 0.6), 0.0, 0.0, Color(0, 0, 0), 1.0],
+	&"ice": [0.12, 0.0, Color(0.9, 0.95, 1.0, 0.3), 0.05, 0.3, Color(0.7, 0.78, 0.86), 60.0],
 }
+## Water: drag per metre of tyre width in N per (m/s)^2, and aquaplaning (km/h, grip kept).
+const WATER_DRAG: float = 15.0
+const AQUAPLANE_KMH: float = 75.0
+const AQUAPLANE_GRIP: float = 0.25
+## Tyre widths, from the placeholder wheel meshes.
+const PICKUP_TYRE_WIDTH: float = 0.3
+const BIKE_TYRE_WIDTH: float = 0.13
 const WHEEL_REST_Y: float = 0.42  ## wheel centre height at rest (body origin on the ground)
 const BIKE_WHEEL_Y: float = 0.32
 ## Rider model origin on the bike (the ride pose keeps standing hip height; seat top 0.84 m).
@@ -38,6 +49,14 @@ func _init() -> void:
 		s.grip = SURFACES[id][0]
 		s.rolling_resistance = SURFACES[id][1]
 		s.dust_color = SURFACES[id][2]
+		s.mark_soft = SURFACES[id][3]
+		s.mark_skid = SURFACES[id][4]
+		s.mark_color = SURFACES[id][5]
+		s.mark_life = SURFACES[id][6]
+		if id == &"water":
+			s.wheel_drag = WATER_DRAG
+			s.aquaplane_kmh = AQUAPLANE_KMH
+			s.aquaplane_grip = AQUAPLANE_GRIP
 		_save(s, SurfaceType.DIR + String(id) + ".tres")
 	var cfg := _pickup_config()
 	_save(cfg, "res://vehicles/pickup/pickup_config.tres")
@@ -69,7 +88,11 @@ func _pickup_config() -> VehicleConfig:
 	c.gear_ratios = PackedFloat32Array([3.6, 2.2, 1.5, 1.12, 0.88])
 	c.final_drive = 3.73
 	c.brake_force = 9500.0
+	c.rear_brake_share = 0.6  # brake balance about 62/38, as most front-engined cars
+	c.traction_control = 0.92
 	c.max_steer_deg = 34.0
+	c.steer_grip_limit = 0.9
+	c.yaw_assist = 1.5  # stability control: the rear holds its line under braking
 	c.ensure_curves()
 	return c
 
@@ -109,9 +132,11 @@ func _bike_config() -> VehicleConfig:
 	c.handbrake_force = 1400.0
 	c.max_steer_deg = 32.0
 	c.steer_speed_deg = 160.0
-	c.steer_grip_limit = 0.95
+	c.steer_grip_limit = 0.9
+	c.rear_brake_share = 0.45
+	c.traction_control = 0.92
 	c.wheelie_max_deg = 8.0
-	c.yaw_assist = 3.0
+	c.yaw_assist = 9.0
 	c.steer_curve = VehicleConfig.make_curve([Vector2(0, 1.0), Vector2(0.15, 0.5), Vector2(0.5, 0.14), Vector2(1.0, 0.06)])
 	c.ensure_curves()
 	return c
@@ -168,6 +193,7 @@ func _build_bike(cfg: VehicleConfig) -> void:
 		else:
 			body.add_child(copy)
 		copy.owner = root
+	_kickstand(body, root)
 	var shape := CollisionShape3D.new()
 	shape.name = "Collision"
 	var box := BoxShape3D.new()
@@ -187,6 +213,7 @@ func _build_bike(cfg: VehicleConfig) -> void:
 		w.handbrake = not spec[2]
 		w.axle = 0 if spec[2] else 1
 		w.side = 0
+		w.width = BIKE_TYRE_WIDTH
 		root.add_child(w)
 		w.owner = root
 		var visual := Node3D.new()
@@ -253,6 +280,7 @@ func _build_pickup(cfg: VehicleConfig) -> void:
 		w.handbrake = not spec[3]
 		w.axle = 0 if spec[3] else 1
 		w.side = -1 if spec[1] < 0.0 else 1
+		w.width = PICKUP_TYRE_WIDTH
 		root.add_child(w)
 		w.owner = root
 		var visual := Node3D.new()
@@ -269,6 +297,28 @@ func _build_pickup(cfg: VehicleConfig) -> void:
 	_save(packed, "res://vehicles/pickup/pickup.tscn")
 	src.free()
 	root.free()
+
+
+## Side stand on the left behind the engine: a hinge node ("Body/Kickstand") with the leg
+## hanging along its -Y; Motorbike swings it down when parked and folds it when ridden.
+func _kickstand(body: Node3D, root: Node) -> void:
+	var stand := Node3D.new()
+	stand.name = "Kickstand"
+	stand.position = Vector3(-0.12, 0.3, 0.12)
+	body.add_child(stand)
+	stand.owner = root
+	var metal: Material = load("res://shared/materials/pal_metal.tres")
+	for part: Array in [["Leg", Vector3(0.035, 0.32, 0.035), Vector3(0, -0.16, 0)],
+			["Foot", Vector3(0.07, 0.016, 0.055), Vector3(0, -0.317, 0)]]:
+		var mi := MeshInstance3D.new()
+		mi.name = part[0]
+		var bm := BoxMesh.new()
+		bm.size = part[1]
+		mi.mesh = bm
+		mi.position = part[2]
+		mi.material_override = metal
+		stand.add_child(mi)
+		mi.owner = root
 
 
 func _marker(parent: Node, root: Node, marker_name: String, at: Vector3) -> void:

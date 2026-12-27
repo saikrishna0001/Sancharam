@@ -2,7 +2,7 @@ class_name RiggedAnimator
 extends CharacterAnimator
 ## Animator for the rigged traveller (player/character/traveller.tscn), built on an AnimationTree:
 ##   idle (free-running) --move--> walk/run blend space (seeked by stride phase) --air--> fall pose
-##   --seat--> a seated pose (ride) while on a vehicle
+##   --seat--> a seated pose (ride) while on a vehicle, --foot--> left foot down when stopped
 ## The walk and run loops are 1 s long with the left foot down at t = 0 and the right at t = 0.5
 ## (source_art/characters/build_traveller.py). The phase advances with distance travelled, so the
 ## feet keep pace with the ground and footsteps fire exactly at contact.
@@ -51,6 +51,7 @@ func set_seated(pose: StringName) -> void:
 	if _tree == null:
 		return
 	_tree.set(&"parameters/seat/blend_amount", 1.0 if _seated else 0.0)
+	_tree.set(&"parameters/foot/blend_amount", 0.0)
 	_air = 0.0
 	_move = 0.0
 	character.position.y = 0.0
@@ -81,6 +82,13 @@ func update_motion(speed: float, _speed_ratio: float, _state: int, on_floor: boo
 	_tree.advance(delta)
 
 
+func set_rider_foot(amount: float, delta: float) -> void:
+	if _tree == null or not _seated:
+		return
+	_tree.set(&"parameters/foot/blend_amount", amount)
+	_tree.advance(delta)
+
+
 func on_landed(impact: float) -> void:
 	_squash = land_squash * clampf(impact, 0.0, 1.0)
 
@@ -98,7 +106,9 @@ static func _build_tree() -> AnimationNodeBlendTree:
 	bt.add_node(&"move", AnimationNodeBlend2.new(), Vector2(400, 100))
 	bt.add_node(&"fall", _clip(&"fall"), Vector2(400, 300))
 	bt.add_node(&"air", AnimationNodeBlend2.new(), Vector2(600, 150))
-	bt.add_node(&"ride", _clip(&"ride"), Vector2(600, 350))
+	bt.add_node(&"ride", _clip(&"ride"), Vector2(400, 450))
+	bt.add_node(&"ride_stop", _clip(&"ride_stop"), Vector2(400, 600))
+	bt.add_node(&"foot", AnimationNodeBlend2.new(), Vector2(600, 500))
 	bt.add_node(&"seat", AnimationNodeBlend2.new(), Vector2(800, 200))
 	bt.connect_node(&"seek", 0, &"loco")
 	bt.connect_node(&"move", 0, &"idle")
@@ -106,7 +116,9 @@ static func _build_tree() -> AnimationNodeBlendTree:
 	bt.connect_node(&"air", 0, &"move")
 	bt.connect_node(&"air", 1, &"fall")
 	bt.connect_node(&"seat", 0, &"air")
-	bt.connect_node(&"seat", 1, &"ride")
+	bt.connect_node(&"foot", 0, &"ride")
+	bt.connect_node(&"foot", 1, &"ride_stop")
+	bt.connect_node(&"seat", 1, &"foot")
 	bt.connect_node(&"output", 0, &"seat")
 	return bt
 

@@ -21,6 +21,8 @@ weights at knees, elbows and waist so joints never open. Animations (30 fps):
     ride  1.0 s pose   astride a motorbike: knees on the tank, feet on the pegs, hands on the
                        bars, leaning forward. Hips stay at standing height, so with the model's
                        origin on the ground the seat should be ~0.84 m up (vehicles/bike).
+    ride_stop 1.0 s pose  stopped on the bike: as ride, but the left foot is down on the
+                       ground (the bike leans 8 degrees onto it); the game blends it in.
 Hip height of walk/run/idle is solved so the lowest sole touches the ground (feet stay planted).
 
 Metres, origin at the feet, character faces +Y in Blender (-Z in Godot). Budget: 3k triangles
@@ -631,6 +633,23 @@ def ride_pose(_p):
     return pose
 
 
+def ride_stop_pose(_p):
+    """Stopped on the bike: the bike leans onto the left foot (Motorbike.foot_down_lean_deg,
+    8 degrees), so the left leg reaches out and down to the ground beside the bike, knee
+    nearly straight; the right foot stays on its peg."""
+    pose = ride_pose(_p)
+    pose["thigh_l"] = (STOP_THIGH_FWD, STOP_THIGH_OUT, 0)
+    pose["shin_l"] = (STOP_KNEE, 0, 0)
+    pose["foot_l"] = (STOP_FOOT, 0, 0)
+    return pose
+
+
+STOP_THIGH_FWD = 14.0
+STOP_THIGH_OUT = 21.0
+STOP_KNEE = -14.0
+STOP_FOOT = 0.0
+
+
 def euler_matrix(deg):
     rx, ry, rz = (math.radians(a) for a in deg)
     return Matrix.Rotation(rz, 4, "Z") @ Matrix.Rotation(ry, 4, "Y") @ Matrix.Rotation(rx, 4, "X")
@@ -694,6 +713,7 @@ def main():
     key_action(rig, "run", 30, lambda p: cycle_pose(p, RUN, True))
     key_action(rig, "fall", 30, fall_pose)
     key_action(rig, "ride", 30, ride_pose)
+    key_action(rig, "ride_stop", 30, ride_stop_pose)
     for pb in rig.pose.bones:
         pb.matrix_basis = Matrix.Identity(4)
 

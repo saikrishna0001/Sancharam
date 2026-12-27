@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SurfaceType" format=3]
+
+[ext_resource type="Script" path="res://vehicles/core/surface_type.gd" id="1_iil3h"]
+
+[resource]
+script = ExtResource("1_iil3h")
+id = &"snow"
+grip = 0.32
+rolling_resistance = 0.07
+dust_color = Color(0.95, 0.97, 1, 0.8)
+mark_soft = 0.95
+mark_skid = 0.7
+mark_color = Color(0.6, 0.66, 0.75, 1)
+mark_life = 120.0
