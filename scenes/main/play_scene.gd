@@ -268,6 +268,9 @@ func _ride_test_and_quit(shots_dir: String) -> void:
 		if shots_dir != "" and v.rider_visible:
 			await _side_shot(v, shots_dir.path_join("side_%s.png" % String(v.name).to_snake_case()))
 			await _grip_shots(v, shots_dir)
+		if v is Motorbike:
+			await _standstill_steer_check(v, fails, shots_dir)
+			await _reverse_walk_check(v as Motorbike, fails, shots_dir)
 		# Ride: a gentle weave at 25 km/h, then stop.
 		var bot := BotVehicleInput.new([{"time": 0.5}, {"time": 6.0, "cruise_kmh": 25.0, "slalom": 0.25, "period": 4.0},
 				{"time": 5.0, "brake": 1.0, "until_stopped": true}])
@@ -276,10 +279,15 @@ func _ride_test_and_quit(shots_dir: String) -> void:
 		var max_kmh: float = 0.0
 		var t: float = 0.0
 		var shot_taken: bool = false
+		var posture: RiderPostureModifier = _posture(v)
+		var max_sway := Vector3.ZERO  # forward pitch braking, sideways in the weave, hip bob
 		while not bot.finished() and t < 14.0:
 			await get_tree().physics_frame
 			t += get_physics_process_delta_time()
 			max_kmh = maxf(max_kmh, v.speed_kmh())
+			if posture:
+				max_sway = Vector3(maxf(max_sway.x, absf(posture.sway.x)), maxf(max_sway.y, absf(posture.sway.y)),
+						maxf(max_sway.z, posture.sway.z))
 			if v.upside_down_time > 0.5:
 				fails.append("tipped over")
 				break
@@ -289,6 +297,13 @@ func _ride_test_and_quit(shots_dir: String) -> void:
 				var view_fail: String = await _view_tour(v, shots_dir)
 				if view_fail != "":
 					fails.append(view_fail)
+		if posture:
+			print("RIDETEST %s sway roll=%.1fdeg bob=%.1fcm pitch=%.1fdeg" % [v.name, rad_to_deg(max_sway.x),
+					max_sway.y * 100.0, rad_to_deg(max_sway.z)])
+			if rad_to_deg(max_sway.z) < 1.5:
+				fails.append("rider's body did not lean forward when braking (%.1f deg)" % rad_to_deg(max_sway.z))
+			if rad_to_deg(max_sway.x) < 0.5:
+				fails.append("rider's body did not sway in the turns (%.1f deg)" % rad_to_deg(max_sway.x))
 		var travelled: float = start.distance_to(v.global_position)
 		if travelled < 15.0:
 			fails.append("only moved %.1f m" % travelled)
@@ -392,6 +407,70 @@ func _view_shot(v: VehicleBase, offset: Vector3, look: Vector3, path: String) ->
 	if was:
 		was.make_current()
 	cam.queue_free()
+
+
+## Bars turned full lock at a standstill: the back leans only a little (it goes by the
+## average reach), the inside elbow folds and the outside arm reaches, nothing stretches.
+func _standstill_steer_check(v: VehicleBase, fails: PackedStringArray, shots_dir: String) -> void:
+	var straight: Dictionary = await _ik_reach(v)
+	for dir: float in [1.0, -1.0]:
+		v.input = BotVehicleInput.new([{"time": 1.5, "steer": dir, "brake": 0.0}])
+		await _physics_seconds(1.2)
+		var turned: Dictionary = await _ik_reach(v)
+		var label: String = "bars turned %s: " % ("left" if dir > 0.0 else "right")
+		_check_reach(turned, fails, label, 3.0)
+		var bend_gap: float = absf(float(turned["elbow_l"]) - float(turned["elbow_r"]))
+		if bend_gap < 10.0:
+			fails.append("%sboth elbows bend the same (%.0f / %.0f deg)" % [label, turned["elbow_l"], turned["elbow_r"]])
+		if float(turned["lean"]) - float(straight["lean"]) > 8.0:
+			fails.append("%sleaned %.0f deg more (want a slight lean)" % [label, float(turned["lean"]) - float(straight["lean"])])
+		print("RIDETEST %s %sik %s" % [v.name, label, turned])
+		if shots_dir != "":
+			await _grip_top_shot(v, shots_dir.path_join("steer_%s_%s.png" % [String(v.name).to_snake_case(),
+					"left" if dir > 0.0 else "right"]))
+	v.input = BotVehicleInput.new([{"time": 0.6}])
+	await _physics_seconds(0.6)
+
+
+## In front of and above the bars, looking back at both hands and the rider.
+func _grip_top_shot(v: VehicleBase, path: String) -> void:
+	var at: Vector3 = v.global_basis * Vector3(0.0, 1.15, -0.35)
+	await _view_shot(v, at + v.global_basis * Vector3(0.35, 0.75, -1.1), at, path)
+
+
+## Brake held at a standstill selects reverse: the rider walks the bike back with both feet,
+## taking turns, and the bike stays upright.
+func _reverse_walk_check(bike: Motorbike, fails: PackedStringArray, shots_dir: String) -> void:
+	var from: Vector3 = bike.global_position
+	var steps_before: int = bike.reverse_steps
+	bike.input = BotVehicleInput.new([{"time": 4.0, "brake": 1.0}])
+	var both_down: bool = false
+	var shot_done: bool = false
+	var t: float = 0.0
+	while t < 3.8:
+		await get_tree().physics_frame
+		t += get_physics_process_delta_time()
+		# Both ankles near the ground (on tiptoe, ~0.13 m up) at once.
+		if bike.reverse_walk > 0.95 and not both_down and int(t * 60.0) % 4 == 0:
+			var gaps: Vector2 = await _feet_ground_gap_ik(bike)
+			both_down = gaps.x < 0.19 and gaps.y < 0.19
+		if shots_dir != "" and not shot_done and t > 2.4:
+			shot_done = true
+			await _side_shot(bike, shots_dir.path_join("reverse_motorbike.png"))
+	var back: float = (from - bike.global_position).dot(-bike.global_basis.z)
+	var steps: int = bike.reverse_steps - steps_before
+	if back < 0.8:
+		fails.append("reverse: only moved %.2f m back" % back)
+	if not both_down:
+		fails.append("reverse: both feet never on the ground")
+	if steps < 3:
+		fails.append("reverse: only %d steps" % steps)
+	if absf(rad_to_deg(bike.visual_lean)) > 3.0:
+		fails.append("reverse: bike leans %.0f deg (want upright on both feet)" % rad_to_deg(bike.visual_lean))
+	print("RIDETEST %s reverse back=%.2fm steps=%d both_feet=%s lean=%.1f" % [bike.name, back, steps, both_down,
+			rad_to_deg(bike.visual_lean)])
+	bike.input = BotVehicleInput.new([{"time": 1.0}])
+	await _physics_seconds(0.8)
 
 
 ## Lowers the bike's bars 15 cm and moves them 10 cm forward (bars, grips and hand targets):
@@ -516,15 +595,37 @@ func _ik_reach(v: VehicleBase) -> Dictionary:
 
 
 ## Fails unless the hands and feet reach their targets with bent elbows at the arms' own length.
-func _check_reach(reach: Dictionary, fails: PackedStringArray, label: String) -> void:
+func _check_reach(reach: Dictionary, fails: PackedStringArray, label: String, min_bend: float = 15.0) -> void:
 	for key: String in reach:
 		var value: float = float(reach[key])
 		if key.begins_with("Ik") and value > IK_TOLERANCE:
 			fails.append("%s%s %.0f cm off its target" % [label, key, value * 100.0])
-		elif key.begins_with("elbow_") and value < 15.0:
+		elif key.begins_with("elbow_") and value < min_bend:
 			fails.append("%s%s locked straight (%.0f deg)" % [label, key, value])
 		elif key.begins_with("stretch_") and absf(value) > 0.002:
 			fails.append("%sarm %s stretched %.1f cm" % [label, key, value * 100.0])
+
+
+## The rider's posture modifier (null when the rider is hidden).
+func _posture(v: VehicleBase) -> RiderPostureModifier:
+	var found: Array[Node] = v.seat().find_children("*", "Skeleton3D", true, false)
+	if found.is_empty():
+		return null
+	return (found[0] as Node).get_node_or_null(NodePath(String(RiderIK.POSTURE_NAME))) as RiderPostureModifier
+
+
+## Both ankles' height above the ground with the IK applied (read inside the skeleton update).
+func _feet_ground_gap_ik(v: VehicleBase) -> Vector2:
+	var found: Array[Node] = v.seat().find_children("*", "Skeleton3D", true, false)
+	if found.is_empty():
+		return Vector2(INF, INF)
+	var sk := found[0] as Skeleton3D
+	await sk.skeleton_updated
+	var out := Vector2.ZERO
+	for i: int in 2:
+		var at: Vector3 = sk.global_transform * sk.get_bone_global_pose(sk.find_bone("foot_l" if i == 0 else "foot_r")).origin
+		out[i] = at.y - _ground_y(at)
+	return out
 
 
 ## Height of a rider bone's head above the ground under it (an ankle sits ~0.07 m up).

@@ -50,7 +50,7 @@ static func attach(skeleton: Skeleton3D, vehicle: Node) -> TwoBoneIK3D:
 		var posture := RiderPostureModifier.new()
 		posture.name = POSTURE_NAME
 		skeleton.add_child(posture)
-		posture.setup(hands)
+		posture.setup(hands, vehicle)
 	var ik := TwoBoneIK3D.new()
 	ik.name = NODE_NAME
 	ik.mutable_bone_axes = false  # bone lengths from the rest pose: arms never stretch

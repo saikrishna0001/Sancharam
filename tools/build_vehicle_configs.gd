@@ -27,6 +27,13 @@ const SURFACES: Dictionary = {
 	&"water": [0.6, 0.03, Color(0.8, 0.9, 1.0, 0.6), 0.0, 0.0, Color(0, 0, 0), 1.0],
 	&"ice": [0.12, 0.0, Color(0.9, 0.95, 1.0, 0.3), 0.05, 0.3, Color(0.7, 0.78, 0.86), 60.0],
 }
+## Ride roughness per surface: bump height (m, +-) and spacing (m). Stones on gravel and rock,
+## ruts on dirt and mud, tussocks on grass, soft waves in sand and snow, plank joints on wood.
+const ROUGHNESS: Dictionary = {
+	&"asphalt": [0.002, 3.0], &"concrete": [0.003, 2.0], &"grass": [0.012, 1.4], &"dirt": [0.01, 1.1],
+	&"gravel": [0.016, 0.5], &"rock": [0.022, 0.6], &"wood": [0.004, 0.3], &"mud": [0.012, 1.0],
+	&"sand": [0.02, 2.2], &"snow": [0.01, 1.6],
+}
 ## Water: drag per metre of tyre width in N per (m/s)^2, and aquaplaning (km/h, grip kept).
 const WATER_DRAG: float = 15.0
 const AQUAPLANE_KMH: float = 75.0
@@ -50,6 +57,10 @@ const BIKE_PEG := Vector3(0.2, 0.33, 0.1)
 ## which the first-person view hides, so it can look over the arms to the bars.)
 const BIKE_EYE := Vector3(0.0, 1.52, -0.06)  # in the (hidden) head
 const BIKE_EYE_PITCH: float = -20.0
+## Rear suspension: swingarm pivot behind the engine and the shock's upper mount.
+const BIKE_SWINGARM_PIVOT := Vector3(0.0, 0.38, 0.14)
+const BIKE_SHOCK_TOP := Vector3(0.0, 0.8, 0.3)
+const BIKE_SLIDER_LENGTH: float = 0.3  ## fork lower legs, bottom end at the front axle
 const BIKE_STEER_PARTS: Array[String] = ["ForkLeft", "ForkRight", "Handlebar", "GripLeft", "GripRight", "Headlight"]
 
 
@@ -65,6 +76,9 @@ func _init() -> void:
 		s.mark_skid = SURFACES[id][4]
 		s.mark_color = SURFACES[id][5]
 		s.mark_life = SURFACES[id][6]
+		if ROUGHNESS.has(id):
+			s.roughness = ROUGHNESS[id][0]
+			s.bump_length = ROUGHNESS[id][1]
 		if id == &"water":
 			s.wheel_drag = WATER_DRAG
 			s.aquaplane_kmh = AQUAPLANE_KMH
@@ -85,10 +99,10 @@ func _pickup_config() -> VehicleConfig:
 	c.max_speed_kmh = 155.0
 	c.drag_coefficient = 0.45
 	c.downforce_coefficient = 0.5
-	c.anti_roll = 14000.0
+	c.anti_roll = 2500.0
 	c.rest_length = 0.35
 	c.max_compression = 0.26
-	c.spring_frequency = 1.6
+	c.spring_frequency = 1.3  # a pickup's soft ride
 	c.damping_ratio_bump = 0.38
 	c.damping_ratio_rebound = 0.55
 	c.wheel_radius = 0.42
@@ -136,7 +150,7 @@ func _bike_config() -> VehicleConfig:
 	c.gear_ratios = PackedFloat32Array([2.8, 2.0, 1.6, 1.33, 1.14, 1.0])
 	c.final_drive = 7.5
 	c.reverse_ratio = 2.8
-	c.max_reverse_kmh = 5.0
+	c.max_reverse_kmh = 3.5  # walked backwards with both feet (Motorbike)
 	c.shift_up_rpm = 9800.0
 	c.shift_down_rpm = 5000.0
 	c.drivetrain_efficiency = 0.9
@@ -170,6 +184,7 @@ func _build_bike(cfg: VehicleConfig) -> void:
 	root.exit_verb = "GET OFF"
 	root.enter_radius = 2.4
 	root.rider_visible = true
+	root.rider_sway = Vector3(-0.015, 0.003, 0.012)  # leans into turns, braces harder under braking
 	root.rider_pose = &"ride"
 	root.camera_distance = 4.6
 	root.camera_height = 1.8
@@ -206,6 +221,7 @@ func _build_bike(cfg: VehicleConfig) -> void:
 			body.add_child(copy)
 		copy.owner = root
 	_kickstand(body, root)
+	_bike_suspension(body, steer, root)
 	_bike_rider_points(body, steer, root)
 	var shape := CollisionShape3D.new()
 	shape.name = "Collision"
@@ -254,6 +270,11 @@ func _build_pickup(cfg: VehicleConfig) -> void:
 	root.exit_verb = "GET OUT"
 	root.enter_radius = 3.6
 	root.rider_visible = true  # seen through the glass, hands on the wheel (IK)
+	# Suspension feel (D-41): tyre forces act low, so the body rolls in corners, dives
+	# braking and squats pulling away about as much as a real pickup.
+	root.tyre_force_height = 0.0
+	root.long_force_height = 0.15
+	root.drive_force_height = 0.2
 	root.rider_pose = &"drive"
 	root.camera_distance = 7.0
 	root.camera_height = 2.2
@@ -427,6 +448,38 @@ func _bike_rider_points(body: Node3D, steer: Node3D, root: Node) -> void:
 	_marker(root, root, "IkFootL", Vector3(-0.2, BIKE_PEG.y + 0.07, BIKE_PEG.z + 0.07))
 	_marker(root, root, "FootDownL", Vector3(-0.42, 0.085, 0.1))
 	_marker(body, root, "PovCamera", BIKE_EYE, BIKE_EYE_PITCH)
+
+
+## Working suspension parts (Motorbike moves them every tick to follow the wheels):
+## telescopic forks (the placeholder's fork boxes become the fixed upper tubes; new
+## "ForkSliderL/R" ride up and down them with the front axle) and a rear swingarm pivoting
+## behind the engine ("Body/Swingarm", arms along its +Z to the rear axle) with a shock
+## absorber ("Body/Shock", a unit-height cylinder stretched between its two mounts).
+func _bike_suspension(body: Node3D, steer: Node3D, root: Node) -> void:
+	var metal: Material = load("res://shared/materials/pal_metal.tres")
+	var dark: Material = load("res://shared/materials/pal_rubber.tres")
+	for sx: float in [-1.0, 1.0]:
+		var side: String = "Left" if sx < 0.0 else "Right"
+		var tube := steer.get_node_or_null(NodePath("Fork" + side)) as MeshInstance3D
+		if tube:
+			var bm := BoxMesh.new()
+			bm.size = Vector3(0.04, 0.44, 0.04)
+			tube.mesh = bm
+			tube.position = Vector3(sx * 0.08, 0.11, 0.0)  # top 0.33 m up the steering axis
+		_box(steer, root, "ForkSlider" + ("L" if sx < 0.0 else "R"), Vector3(0.055, BIKE_SLIDER_LENGTH, 0.055),
+				Vector3(sx * 0.08, -0.33 + BIKE_SLIDER_LENGTH * 0.5, 0.0), dark)
+	var arm := Node3D.new()
+	arm.name = "Swingarm"
+	arm.position = BIKE_SWINGARM_PIVOT
+	body.add_child(arm)
+	arm.owner = root
+	var rest_axle := Vector3(0.0, BIKE_WHEEL_Y, 0.7)  # rear axle at rest
+	var to_axle: Vector3 = rest_axle - BIKE_SWINGARM_PIVOT
+	arm.rotation.x = atan2(-to_axle.y, to_axle.z)  # its +Z points at the axle
+	for sx: float in [-1.0, 1.0]:
+		_box(arm, root, "Arm" + ("L" if sx < 0.0 else "R"), Vector3(0.03, 0.05, to_axle.length()),
+				Vector3(sx * 0.09, 0.0, to_axle.length() * 0.5), metal)
+	_cylinder(body, root, "Shock", 0.025, 1.0, BIKE_SHOCK_TOP, metal)
 
 
 ## Side stand on the left behind the engine: a hinge node ("Body/Kickstand") with the leg

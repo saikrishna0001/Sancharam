@@ -339,10 +339,64 @@ func test_rider_posture_leans_towards_low_bars() -> void:
 	var s1 := Vector3(0.18, 0.25, 0)
 	var near0 := Vector3(-0.3, 0.1, -0.5)
 	var near1 := Vector3(0.3, 0.1, -0.5)
-	var upright: float = RiderPostureModifier._gap(0.0, axis, chest, 0.4, s0, s1, near0, near1)
-	var leaned: float = RiderPostureModifier._gap(deg_to_rad(30.0), axis, chest, 0.4, s0, s1, near0, near1)
+	var upright: float = RiderPostureModifier._gap(0.0, axis, chest, 0.4, 0.0, s0, s1, near0, near1)
+	var leaned: float = RiderPostureModifier._gap(deg_to_rad(30.0), axis, chest, 0.4, 0.0, s0, s1, near0, near1)
 	check(leaned < upright, "leaning forward brings the shoulders nearer the bars")
 	var low0 := near0 + Vector3(0, -0.2, -0.1)
 	var low1 := near1 + Vector3(0, -0.2, -0.1)
-	check(RiderPostureModifier._gap(deg_to_rad(30.0), axis, chest, 0.4, s0, s1, low0, low1) > leaned,
+	check(RiderPostureModifier._gap(deg_to_rad(30.0), axis, chest, 0.4, 0.0, s0, s1, low0, low1) > leaned,
 			"lower, further bars are further away at the same lean (so the rider leans more)")
+
+
+func test_rider_posture_goes_by_the_average_reach_when_the_bars_turn() -> void:
+	# Bars turned: one grip 0.15 m further, the other 0.15 m nearer. The average reach barely
+	# changes, so the lean needed by the average is close to the straight-bars one (only a
+	# slight lean); the far arm alone would need much more.
+	var axis: Vector3 = Vector3.UP.cross(Vector3.FORWARD)
+	var chest := Vector3(0, 0.2, 0)
+	var s0 := Vector3(-0.18, 0.25, 0)
+	var s1 := Vector3(0.18, 0.25, 0)
+	var lo: float = deg_to_rad(-15.0)
+	var hi: float = deg_to_rad(55.0)
+	var straight: float = RiderPostureModifier._solve(false, 0.48, lo, hi, axis, chest, 0.4, 0.0, s0, s1,
+			Vector3(-0.3, 0.1, -0.5), Vector3(0.3, 0.1, -0.5))
+	var turned_mean: float = RiderPostureModifier._solve(false, 0.48, lo, hi, axis, chest, 0.4, 0.0, s0, s1,
+			Vector3(-0.3, 0.1, -0.65), Vector3(0.3, 0.1, -0.35))
+	var turned_far: float = RiderPostureModifier._solve(true, 0.48, lo, hi, axis, chest, 0.4, 0.0, s0, s1,
+			Vector3(-0.3, 0.1, -0.65), Vector3(0.3, 0.1, -0.35))
+	check(absf(turned_mean - straight) < deg_to_rad(6.0), "turning the bars only leans a little")
+	check(turned_far > turned_mean + deg_to_rad(5.0), "chasing the far grip would lean much more")
+
+
+func test_bike_has_working_suspension_parts() -> void:
+	var bike: Node = (load("res://vehicles/bike/bike.tscn") as PackedScene).instantiate()
+	for n: String in ["Body/Steer/ForkSliderL", "Body/Steer/ForkSliderR", "Body/Steer/ForkLeft",
+			"Body/Swingarm/ArmL", "Body/Swingarm/ArmR", "Body/Shock"]:
+		check(bike.has_node(n), "bike has %s" % n)
+	check(bike.walk_foot_out > 0.2 and bike.step_time > 0.1, "bike walks backwards with both feet")
+	check(bike.config.max_reverse_kmh <= 4.0, "bike reverses at a walking pace")
+	check(bike.rider_sway.x < 0.0 and bike.rider_sway.z > 0.0, "bike rider leans into turns and forward braking")
+	bike.free()
+	var pickup: Node = (load("res://vehicles/pickup/pickup.tscn") as PackedScene).instantiate()
+	check(pickup.config.spring_frequency <= 1.4, "pickup rides soft (a truck's springs)")
+	check(pickup.tyre_force_height < 0.2 and pickup.long_force_height < 0.3, "pickup rolls in turns and dives braking")
+	check(pickup.rider_sway.x > 0.0, "the driver is pushed outwards in turns")
+	pickup.free()
+
+
+func test_surfaces_have_ride_roughness() -> void:
+	SURFACE.preload_all()
+	var asphalt: Resource = SURFACE.lookup(&"asphalt")
+	var gravel: Resource = SURFACE.lookup(&"gravel")
+	var sand: Resource = SURFACE.lookup(&"sand")
+	check(gravel.roughness > asphalt.roughness * 4.0, "gravel is much bumpier than asphalt")
+	check(sand.bump_length > gravel.bump_length, "sand rolls in longer waves than gravel's stones")
+	var lo: float = 0.0
+	var hi: float = 0.0
+	for i: int in 200:
+		var h: float = gravel.bump_at(Vector3(i * 0.137, 0.0, i * 0.291))
+		lo = minf(lo, h)
+		hi = maxf(hi, h)
+	check(hi <= gravel.roughness + 0.0001 and lo >= -gravel.roughness - 0.0001, "bumps stay within the roughness")
+	check(hi - lo > gravel.roughness, "bumps go both up and down")
+	check_near(SURFACE.lookup(&"ice").bump_at(Vector3(3, 0, 7)), 0.0, 0.0001, "ice is smooth")

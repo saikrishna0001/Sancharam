@@ -19,8 +19,11 @@ signal gear_changed(gear: int)
 ## (0..1): a little height keeps a tall vehicle from rolling over too eagerly; 1 = no roll
 ## from cornering at all (the bike's balance controller owns its roll).
 @export_range(0.0, 1.0) var tyre_force_height: float = 0.35
-## The same for drive and brake forces: lower = more pitch (squat, dive, wheelies).
+## The same for brake forces: lower = more nose dive (1 - this is the share of the pitch
+## that real anti-dive geometry would leave).
 @export_range(0.0, 1.0) var long_force_height: float = 0.35
+## The same for drive forces: lower = more squat and easier wheelies (anti-squat).
+@export_range(0.0, 1.0) var drive_force_height: float = 0.35
 ## Cancel the sideways part of a leaned spring (bikes): with the body rolled, a spring along
 ## its up axis would also push sideways, and more at the loaded end, yawing the vehicle.
 @export var cancel_spring_side_force: bool = false
@@ -40,6 +43,10 @@ signal gear_changed(gear: int)
 @export var camera_distance: float = 7.0  ## chase camera
 @export var camera_height: float = 2.2
 @export var camera_look_height: float = 1.1
+## How the rider's body answers what it feels (felt_accel), per m/s^2: x = sideways lean
+## in radians (+ = outwards, as a driver is pushed; - = into the turn, as a rider leans in),
+## y = metres the hips bob, z = radians the back pitches forward under braking.
+@export var rider_sway: Vector3 = Vector3(0.007, 0.003, 0.008)
 ## Steering wheel turns this many times the road wheels' angle ("Body/SteeringWheel").
 @export var steering_wheel_ratio: float = 3.0
 
@@ -61,6 +68,10 @@ var wheelbase: float = 2.5
 var occupied: bool = false  ## the player is driving it
 var ground_grip: float = 1.0  ## friction under the steered wheels (config grip x surface)
 var brake_pressure: float = 0.0  ## 0..1 at the wheels: builds over `brake_build_time`
+## What a rider feels, m/s^2 in the vehicle's frame (x right, y up, z back): acceleration
+## minus gravity, smoothed a little. Parked on level ground it is (0, 9.8, 0); braking adds +z,
+## a left turn +x, a bump +y. The rider's posture sways with it (RiderPostureModifier).
+var felt_accel: Vector3 = Vector3(0.0, 9.8, 0.0)
 
 var _corner_mass: float = 375.0
 var _spring_k: float = 40000.0
@@ -81,6 +92,7 @@ var _tacho: Node3D
 var _foot_r: Node3D
 var _foot_gas: Node3D
 var _foot_brake: Node3D
+var _prev_velocity: Vector3 = Vector3.ZERO
 
 
 func _ready() -> void:
@@ -231,6 +243,8 @@ func teleport(xform: Transform3D) -> void:
 	linear_velocity = Vector3.ZERO
 	angular_velocity = Vector3.ZERO
 	reset_physics_interpolation()
+	_prev_velocity = Vector3.ZERO
+	felt_accel = Vector3(0.0, 9.8, 0.0)
 	for w: VehicleWheel in wheels:
 		w.prev_spring_length = config.rest_length
 		w.mark_open = false
@@ -259,6 +273,9 @@ func _physics_process(delta: float) -> void:
 	var up: Vector3 = basis.y
 	var forward: Vector3 = -basis.z
 	speed_forward = linear_velocity.dot(forward)
+	var accel: Vector3 = (linear_velocity - _prev_velocity) / delta - _gravity
+	_prev_velocity = linear_velocity
+	felt_accel = felt_accel.lerp(basis.transposed() * accel, 1.0 - exp(-25.0 * delta))
 	upside_down_time = upside_down_time + delta if up.y < 0.2 else 0.0
 	var drive_force: float = _update_engine(delta) * _drive_scale()
 	var com: Vector3 = global_transform * center_of_mass
@@ -375,6 +392,11 @@ func _cast(w: VehicleWheel) -> void:
 		w.surface = _surface_provider.call(&"surface_at", w.contact_point)
 	else:
 		w.surface = &"asphalt"
+	# The surface's small bumps (stones, ruts) push the wheel up or let it drop a little.
+	var bump: float = SurfaceType.lookup(w.surface).bump_at(w.contact_point)
+	if bump != 0.0:
+		w.spring_length = clampf(w.spring_length - bump, 0.0, config.rest_length)
+		w.compression = 1.0 - w.spring_length / config.rest_length
 
 
 func _wheel_forces(w: VehicleWheel, up: Vector3, com: Vector3, drive: float, delta: float) -> void:
@@ -470,11 +492,13 @@ func _wheel_forces(w: VehicleWheel, up: Vector3, com: Vector3, drive: float, del
 		# Pushing through water: drag on the tyre's frontal width, never past a standstill.
 		var drag: float = surf.wheel_drag * w.width * v_long * v_long
 		apply_force(fwd * -signf(v_long) * minf(drag, absf(v_long) * stop_long), at)
-	if is_equal_approx(tyre_force_height, long_force_height):
+	# Pushing the way it rolls = drive (squat); against it = brakes and drag (dive).
+	var long_height: float = drive_force_height if f_long * v_long > 0.0 else long_force_height
+	if is_equal_approx(tyre_force_height, long_height):
 		apply_force(fwd * f_long + side * f_lat, at + rise * tyre_force_height)
 	else:
 		apply_force(side * f_lat, at + rise * tyre_force_height)
-		apply_force(fwd * f_long, at + rise * long_force_height)
+		apply_force(fwd * f_long, at + rise * long_height)
 
 
 ## Cab details that follow the controls: the steering wheel turns, the gauge needles sweep

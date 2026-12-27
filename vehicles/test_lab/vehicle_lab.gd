@@ -1,6 +1,6 @@
 extends Node3D
 ## Vehicle Lab root (WP2.1): ride the bike or drive the pickup round the test arena, or run
-## the harness. V switches vehicle (it appears where the current one is).
+## the harness. Tab switches vehicle (it appears where the current one is); V cycles the camera views.
 ## Command line (after `--`):
 ##   --vehicle=<bike|pickup>             vehicle to start with (default bike)
 ##   --drive-test[=straight,slalom,...]  scripted scenarios (see DriveTest) on that vehicle,
@@ -9,6 +9,7 @@ extends Node3D
 ##   --spawn=<scenario>                  start at that lane's spawn point
 ##   --shot=<png>                        screenshot after warm-up, then quit
 ##                                       (with --drive-test and --shot-at=<s>: at that point of the run)
+##   --view=<chase|inside|right|left|front|cinematic>  camera view to start in (for shots)
 ##   --debug-draw                        start with the wheel ray / force overlay on (F4)
 
 const SHOT_WARMUP_FRAMES: int = 30
@@ -38,6 +39,11 @@ func _ready() -> void:
 		if VehicleLabBuilder.SPAWNS.has(key):
 			_vehicle.teleport(Transform3D(Basis.IDENTITY, VehicleLabBuilder.SPAWNS[key] + Vector3.UP * 0.05))
 			_camera.snap_to_target()
+	if args.has("view"):
+		var names: PackedStringArray = ["chase", "inside", "right", "left", "front", "cinematic"]
+		var i: int = names.find(str(args["view"]))
+		if i >= 0:
+			_camera.set_view(i as ChaseCamera.View)
 	if args.has("debug-draw"):
 		_vehicle.debug_draw = true
 		_debug.visible = true

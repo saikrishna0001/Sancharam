@@ -16,7 +16,7 @@ extends Node
 signal finished(passed: bool)
 
 const SCENARIOS: Array[StringName] = [&"straight", &"high_speed", &"slalom", &"bumps", &"kerbs",
-	&"jump", &"slope", &"surfaces", &"figure_eight", &"reverse", &"tip_over"]
+	&"jump", &"slope", &"surfaces", &"figure_eight", &"reverse", &"suspension", &"tip_over"]
 const BIKE_ONLY: Array[StringName] = [&"tip_over"]
 const GRIP_SURFACES: Array[StringName] = [&"asphalt", &"grass", &"dirt", &"gravel", &"mud", &"sand",
 	&"snow", &"water", &"ice"]
@@ -32,6 +32,14 @@ const BRAKE_DRIFT_MAX: float = 0.6  ## m sideways while braking straight
 const TURN_SLIP_MAX: float = 8.0  ## holding full lock
 const TURN_BRAKE_SLIP_MAX: float = 10.0  ## braking hard in the turn
 const TURN_RADIUS: float = 9.0  ## m: the turn speed is what this radius allows on each surface
+## Suspension (degrees of body pitch / roll against the parked pitch), from real vehicles:
+## a pickup squats about 1 deg pulling away, dives 1.5-3 deg braking hard and rolls 3-6 deg
+## at its cornering limit; a bike's forks dive it 3-7 deg, and a full-throttle launch in
+## first lifts its front 3-6 deg (below the wheelie limit).
+const SQUAT_RANGE := {"car": Vector2(0.3, 2.5), "bike": Vector2(0.3, 6.0)}
+const DIVE_RANGE := {"car": Vector2(1.0, 4.0), "bike": Vector2(2.5, 8.0)}
+const ROLL_PER_G := Vector2(3.0, 9.0)  ## pickup body roll, degrees per g of cornering
+const SETTLE_MAX: float = 0.4  ## deg of pitch left 1.2 s after stopping (it settles, no bounce)
 const REST_LINEAR_MAX: float = 0.05  ## m/s average while parked
 const REST_ANGULAR_MAX: float = 0.05  ## rad/s average while parked
 
@@ -91,7 +99,9 @@ func _next() -> void:
 		"max_slip": 0.0, "rest_lin": 0.0, "rest_ang": 0.0, "rest_n": 0, "hold_drift": 0.0,
 		"t100": -1.0, "min_speed_fwd": 0.0, "max_comp": 0.0, "max_y": -INF,
 		"max_lean": 0.0, "max_visual_lean": 0.0, "max_wheelie": 0.0, "max_stoppie": 0.0, "t_upright": -1.0,
-		"beta_turn": 0.0, "beta_brake": 0.0, "heading": 0.0, "drift": 0.0, "stop_dist": 0.0}
+		"beta_turn": 0.0, "beta_brake": 0.0, "heading": 0.0, "drift": 0.0, "stop_dist": 0.0,
+		"rest_pitch": 0.0, "rest_pitch_n": 0, "squat": 0.0, "dive": 0.0, "settle": 0.0, "roll_sum": 0.0,
+		"roll_n": 0, "fork": 0.0, "rest_front": 0.0, "roll_lat": 0.0}
 	_phase_started = false
 	_prev_vel = Vector3.ZERO
 	_lat_sum = 0.0
@@ -100,7 +110,8 @@ func _next() -> void:
 	if surface != &"":
 		var mu: float = vehicle.config.grip * SurfaceType.lookup(surface).grip_at(5.0)
 		_turn_kmh = minf(30.0, sqrt(TURN_RADIUS * 0.9 * mu * 9.8) * 3.6)
-	var spawn: Vector3 = VehicleLabBuilder.pad_spawn(surface) if surface != &"" else VehicleLabBuilder.SPAWNS[_name]
+	var spawn: Vector3 = VehicleLabBuilder.pad_spawn(surface) if surface != &"" else \
+			(VehicleLabBuilder.pad_spawn(&"asphalt") if _name == &"suspension" else VehicleLabBuilder.SPAWNS[_name])
 	if String(_name).begins_with("turn_"):
 		spawn.x -= 7.0  # the right-hand circle then stays on the 26 m pad
 	if _name == &"tip_over":
@@ -147,6 +158,13 @@ func _steps(name: StringName) -> Array[Dictionary]:
 			return [settle, {"time": 5.0, "brake": 1.0}, {"time": 2.0, "throttle": 0.0}]
 		&"tip_over":
 			return [{"time": 6.0}, {"time": 2.0, "rest": true}]
+		&"suspension":
+			# 0 settle, 1 launch (squat), 2 cruise, 3 brake (dive), 4 parked (settle),
+			# 5 pull away, 6 steady circle (roll), 7 stop.
+			return [settle, {"time": 2.5, "throttle": 1.0}, {"time": 3.0, "cruise_kmh": 40.0},
+				{"time": 8.0, "brake": 1.0, "until_stopped": true}, {"time": 2.5},
+				{"time": 8.0, "throttle": 1.0, "until_kmh": 30.0}, {"time": 5.0, "cruise_kmh": 30.0, "steer": 0.6},
+				{"time": 6.0, "brake": 1.0, "until_stopped": true}]
 	if String(name).begins_with("brake_"):
 		return [settle, {"time": 20.0, "throttle": 1.0, "until_kmh": _brake_kmh()},
 			{"time": 14.0, "brake": 1.0, "until_stopped": true}, {"time": 2.0, "rest": true}]
@@ -298,6 +316,8 @@ func _physics_process(delta: float) -> void:
 	_stats["max_slip"] = maxf(_stats["max_slip"], max_slip)
 	if _pad_surface(_name) != &"" and settled:
 		_measure_grip(v, p)
+	if _name == &"suspension":
+		_measure_suspension(v)
 	# Parked phases (settle after the first half second, and "rest" steps): measure jitter.
 	var step: Dictionary = _bot.steps[mini(_bot.index, _bot.steps.size() - 1)]
 	var resting: bool = (_bot.index == 0 and _t > 0.7 and _name != &"tip_over") or bool(step.get("rest", false)) and _bot.elapsed > 1.0
@@ -326,6 +346,59 @@ func _hold_anchor(p: Vector3) -> Vector3:
 		_anchor = p
 		_anchor_set = true
 	return _anchor
+
+
+## Body pitch against the parked pitch through launch, braking and parking; roll in the circle.
+func _measure_suspension(v: VehicleBase) -> void:
+	var s: Dictionary = _stats
+	var pitch: float = v.pitch_deg()
+	var front: float = 0.0
+	for w: VehicleWheel in v.wheels:
+		if w.steer:
+			front = maxf(front, w.compression)
+	match _bot.index:
+		0:
+			if _bot.elapsed > 1.0:
+				s["rest_pitch"] += pitch
+				s["rest_pitch_n"] += 1
+				s["rest_front"] = front
+		1:
+			s["squat"] = maxf(s["squat"], pitch - _rest_pitch())
+		3:
+			s["dive"] = maxf(s["dive"], _rest_pitch() - pitch)
+			s["fork"] = maxf(s["fork"], (front - float(s["rest_front"])) * v.config.rest_length)
+		4:
+			if _bot.elapsed > 1.2:
+				s["settle"] = maxf(s["settle"], absf(pitch - _rest_pitch()))
+		6:
+			if _bot.elapsed > 2.0:
+				s["roll_sum"] += absf(v.roll_deg())
+				s["roll_lat"] += absf(v.speed_forward * v.angular_velocity.y) / 9.8
+				s["roll_n"] += 1
+
+
+func _rest_pitch() -> float:
+	return float(_stats["rest_pitch"]) / maxi(int(_stats["rest_pitch_n"]), 1)
+
+
+func _suspension_verdict() -> String:
+	var s: Dictionary = _stats
+	var kind: String = "bike" if vehicle is Motorbike else "car"
+	var squat: Vector2 = SQUAT_RANGE[kind]
+	var dive: Vector2 = DIVE_RANGE[kind]
+	var roll: float = float(s["roll_sum"]) / maxi(int(s["roll_n"]), 1)
+	var lat_g: float = float(s["roll_lat"]) / maxi(int(s["roll_n"]), 1)
+	var per_g: float = roll / maxf(lat_g, 0.01)
+	if s["squat"] < squat.x or s["squat"] > squat.y:
+		_fail("squat %.1f deg pulling away (want %.1f-%.1f)" % [s["squat"], squat.x, squat.y])
+	if s["dive"] < dive.x or s["dive"] > dive.y:
+		_fail("dive %.1f deg braking (want %.1f-%.1f)" % [s["dive"], dive.x, dive.y])
+	if s["settle"] > SETTLE_MAX:
+		_fail("still pitching %.1f deg after stopping" % s["settle"])
+	if kind == "car" and (per_g < ROLL_PER_G.x or per_g > ROLL_PER_G.y):
+		_fail("body roll %.1f deg/g in the circle (want %.0f-%.0f)" % [per_g, ROLL_PER_G.x, ROLL_PER_G.y])
+	return " squat=%.1f dive=%.1f settle=%.2f roll=%.1fdeg at %.2fg (%.1f/g) fork=%.0fmm" % [s["squat"],
+		s["dive"], s["settle"], roll, lat_g, per_g, float(s["fork"]) * 1000.0]
 
 
 func _end() -> void:
@@ -372,6 +445,8 @@ func _end() -> void:
 			_fail("did not stand back up within 4 s")
 	var surface: StringName = _pad_surface(_name)
 	var grip_line: String = _grip_verdict(surface) if surface != &"" else ""
+	if _name == &"suspension":
+		grip_line += _suspension_verdict()
 	var line: String = "DRIVETEST %s %s max=%.0fkmh 0-100=%.1fs roll=%.0f pitch=%.0f slip=%.0f comp=%.2f rest=%.3f/%.3f" % [
 		_name, "PASS" if _failures.is_empty() else "FAIL", s["max_kmh"], s["t100"], s["max_roll"],
 		s["max_pitch"], s["max_slip"], s["max_comp"], rest_lin, rest_ang]

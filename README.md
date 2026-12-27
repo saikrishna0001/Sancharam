@@ -45,7 +45,7 @@ Vehicle Lab (`vehicles/test_lab/vehicle_lab.tscn`, open it and press F6): ride t
 
 | Keyboard / mouse | Gamepad | Action |
 | --- | --- | --- |
-| W / S or up / down | RT / LT | Throttle / brake; hold brake when stopped to reverse (the bike only shuffles back) |
+| W / S or up / down | RT / LT | Throttle / brake; hold brake when stopped to reverse (on the bike the rider walks it back with both feet) |
 | A / D or left / right | Left stick | Steer |
 | Space | B | Handbrake |
 | R | D-pad left | Reset the vehicle upright (also automatic after 3 s upside down) |
@@ -54,7 +54,7 @@ Vehicle Lab (`vehicles/test_lab/vehicle_lab.tscn`, open it and press F6): ride t
 | Tab | D-pad down | Lab only: switch between the bike and the pickup |
 | F4 | | Wheel rays and tyre forces overlay |
 
-Lab lanes from the start (facing north): the straight at x = 0, the 140 km/h lane at x = 14, slopes at x = 40, the jump at x = 80, mud/sand/ice at x = 150, grip pads for every surface (asphalt, grass, dirt, gravel, mud; then sand, snow, water, ice further north) at x = 200 to 320; bumps (x = -40), kerbs (x = -60) and slalom cones (x = -100) to the west. Start at a lane with `-- --spawn=<straight|high_speed|slope|bumps|kerbs|jump|slalom|surfaces|figure_eight|reverse>`. Drive harness: `$GODOT --headless --path . --fixed-fps 60 res://vehicles/test_lab/vehicle_lab.tscn -- --vehicle=bike --drive-test` (or `--vehicle=pickup`, `--drive-test=slope,jump`, or `--drive-test=grip` for the braking and cornering matrix on every surface); telemetry CSV goes to `user://telemetry/<vehicle>_<scenario>.csv`. Add `--shot=<png> --shot-at=<s>` (not headless) for a picture mid-run. Ride test in the valley (get on, ride, get off, save/load, both vehicles): `$GODOT --path . scenes/main/main.tscn -- --ride-test` (add `--shots=<dir>` for screenshots).
+Lab lanes from the start (facing north): the straight at x = 0, the 140 km/h lane at x = 14, slopes at x = 40, the jump at x = 80, mud/sand/ice at x = 150, grip pads for every surface (asphalt, grass, dirt, gravel, mud; then sand, snow, water, ice further north) at x = 200 to 320; bumps (x = -40), kerbs (x = -60) and slalom cones (x = -100) to the west. Start at a lane with `-- --spawn=<straight|high_speed|slope|bumps|kerbs|jump|slalom|surfaces|figure_eight|reverse>`. Drive harness: `$GODOT --headless --path . --fixed-fps 60 res://vehicles/test_lab/vehicle_lab.tscn -- --vehicle=bike --drive-test` (or `--vehicle=pickup`, `--drive-test=slope,jump`, `--drive-test=grip` for the braking and cornering matrix on every surface, or `--drive-test=suspension` for squat, dive and body roll); telemetry CSV goes to `user://telemetry/<vehicle>_<scenario>.csv`. Add `--shot=<png> --shot-at=<s>` (not headless) for a picture mid-run, and `--view=right` (or `left`, `front`, `inside`, `cinematic`) to choose the camera. Ride test in the valley (get on, ride, get off, save/load, both vehicles): `$GODOT --path . scenes/main/main.tscn -- --ride-test` (add `--shots=<dir>` for screenshots).
 
 Command-line checks (after `--`): `--walk-test`, `--climb-test --spawn=<x>,<z>`, `--bench=<s>`, `--shot=<png>`, `--max-fps=<n>`; unit tests: `$GODOT --headless --path . -s tests/run_tests.gd`. Input actions are defined in `tools/setup_input.gd`.
 
