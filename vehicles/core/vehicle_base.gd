@@ -57,6 +57,7 @@ static var all: Array[VehicleBase] = []
 static var focus: Node3D
 
 var input: VehicleInput = VehicleInput.new()
+var lights: VehicleLights  ## head, tail and brake lamps, indicators, hazards (added at ready)
 var wheels: Array[VehicleWheel] = []
 var gearbox: Gearbox
 var steer_angle: float = 0.0  ## radians, + = left
@@ -151,6 +152,9 @@ func _ready() -> void:
 		var spray := WheelSpray.new()
 		spray.name = "WheelSpray"
 		add_child(spray)
+	lights = VehicleLights.new()
+	lights.name = "Lights"
+	add_child(lights)
 	_steering_wheel = get_node_or_null(^"Body/SteeringWheel") as Node3D
 	if _steering_wheel:
 		_steering_rest = _steering_wheel.transform.basis

@@ -17,7 +17,7 @@ signal finished(passed: bool)
 
 const SCENARIOS: Array[StringName] = [&"straight", &"high_speed", &"slalom", &"bumps", &"kerbs",
 	&"jump", &"slope", &"surfaces", &"figure_eight", &"reverse", &"suspension", &"tip_over",
-	&"handling_30", &"handling_60", &"handling_90"]
+	&"handling_30", &"handling_60", &"handling_90", &"handbrake", &"handbrake_turn"]
 ## Handling: open asphalt for full-lock turns at speed (runs towards -Z, turns right first).
 const HANDLING_SPAWN := Vector3(-235.0, 0.0, -360.0)
 const BIKE_ONLY: Array[StringName] = [&"tip_over"]
@@ -42,6 +42,14 @@ const HANDLING_FLIP_MAX: float = 0.35  ## s from full right to 63% of full left
 const HANDLING_LAT_MIN: float = 0.85  ## g held at full lock
 const HANDLING_SLIP_MAX: float = 9.0  ## rear slip, degrees
 const HANDLING_KEPT_MIN: float = 85.0  ## % of the entry speed left after the turns
+## Handbrake (Space): locks the rear wheels. Alone it stops the vehicle firmly and stays
+## nearly straight; with steering it swings the rear round (a handbrake turn).
+const HANDBRAKE_FROM_KMH: float = 50.0
+const HANDBRAKE_DECEL_MIN: float = 0.35  ## g, handbrake only
+const HANDBRAKE_STRAIGHT_TURN_MAX: float = 25.0  ## deg of yaw on a straight handbrake stop
+const HANDBRAKE_TURN_KMH: float = 40.0
+const HANDBRAKE_TURN_TIME: float = 1.2  ## s of handbrake and steer
+const HANDBRAKE_TURN_MIN: float = 45.0  ## deg it swings round in that time
 const TURN_RADIUS: float = 9.0  ## m: the turn speed is what this radius allows on each surface
 ## Suspension (degrees of body pitch / roll against the parked pitch), from real vehicles:
 ## a pickup squats about 1 deg pulling away, dives 1.5-3 deg braking hard and rolls 3-6 deg
@@ -81,6 +89,15 @@ var _yaw_flip := PackedFloat32Array()
 var _handling_speed := Vector2.ZERO
 var _handling_slip: float = 0.0
 var _handling_lean: float = 0.0
+var _hb_on: bool = false
+var _hb_from := Vector3.ZERO
+var _hb_kmh: float = 0.0
+var _hb_yaw: float = 0.0
+var _hb_t: float = 0.0
+var _hb_dist: float = 0.0
+var _hb_turn: float = 0.0
+var _hb_time: float = 0.0
+var _hb_locked: bool = false
 
 
 func start() -> void:
@@ -132,12 +149,18 @@ func _next() -> void:
 		_turn_kmh = minf(30.0, sqrt(TURN_RADIUS * 0.9 * mu * 9.8) * 3.6)
 	var spawn: Vector3 = VehicleLabBuilder.pad_spawn(surface) if surface != &"" else \
 			(VehicleLabBuilder.pad_spawn(&"asphalt") if _name == &"suspension" else \
-			(HANDLING_SPAWN if _handling_kmh() > 0.0 else VehicleLabBuilder.SPAWNS[_name]))
+			(HANDLING_SPAWN if _handling_kmh() > 0.0 or String(_name).begins_with("handbrake") \
+			else VehicleLabBuilder.SPAWNS[_name]))
 	_yaw_in.clear()
 	_yaw_flip.clear()
 	_handling_speed = Vector2.ZERO
 	_handling_slip = 0.0
 	_handling_lean = 0.0
+	_hb_on = false
+	_hb_dist = 0.0
+	_hb_turn = 0.0
+	_hb_time = 0.0
+	_hb_locked = false
 	if String(_name).begins_with("turn_"):
 		spawn.x -= 7.0  # the right-hand circle then stays on the 26 m pad
 	if _name == &"tip_over":
@@ -184,6 +207,15 @@ func _steps(name: StringName) -> Array[Dictionary]:
 			return [settle, {"time": 5.0, "brake": 1.0}, {"time": 2.0, "throttle": 0.0}]
 		&"tip_over":
 			return [{"time": 6.0}, {"time": 2.0, "rest": true}]
+		&"handbrake":
+			# 0 settle, 1 speed up, 2 handbrake only to a stop, 3 parked.
+			return [settle, {"time": 14.0, "throttle": 1.0, "until_kmh": HANDBRAKE_FROM_KMH},
+				{"time": 10.0, "handbrake": true, "until_stopped": true}, {"time": 2.0, "rest": true}]
+		&"handbrake_turn":
+			# 0 settle, 1 speed up, 2 handbrake and steer (a handbrake turn), 3 stop.
+			return [settle, {"time": 14.0, "throttle": 1.0, "until_kmh": HANDBRAKE_TURN_KMH},
+				{"time": HANDBRAKE_TURN_TIME, "steer": 0.7, "handbrake": true},
+				{"time": 6.0, "brake": 1.0, "until_stopped": true}]
 		&"suspension":
 			# 0 settle, 1 launch (squat), 2 cruise, 3 brake (dive), 4 parked (settle),
 			# 5 pull away, 6 steady circle (roll), 7 stop.
@@ -207,6 +239,43 @@ func _steps(name: StringName) -> Array[Dictionary]:
 			{"time": 5.0, "cruise_kmh": _turn_kmh, "steer": 1.0},
 			{"time": 8.0, "brake": 1.0, "steer": 1.0, "until_stopped": true}]
 	return [settle]
+
+
+## Handbrake runs: step 2 is the handbrake. Records where it went on, then the stop / turn.
+func _measure_handbrake(v: VehicleBase, p: Vector3) -> void:
+	var yaw: float = v.global_basis.get_euler().y
+	if _bot.index == 2:
+		if not _hb_on:
+			_hb_on = true
+			_hb_from = p
+			_hb_kmh = v.speed_kmh()
+			_hb_yaw = yaw
+			_hb_t = _t
+		_hb_dist = Vector2(p.x - _hb_from.x, p.z - _hb_from.z).length()
+		_hb_turn = maxf(_hb_turn, absf(rad_to_deg(angle_difference(_hb_yaw, yaw))))
+		_hb_time = _t - _hb_t
+		for w: VehicleWheel in v.wheels:
+			if w.handbrake and w.in_contact and absf(v.speed_forward) > 1.0:
+				_hb_locked = _hb_locked or w.sliding
+
+
+func _handbrake_verdict() -> String:
+	var line: String = " from=%.0fkmh dist=%.1fm t=%.1fs turn=%.0fdeg locked=%s" % [_hb_kmh, _hb_dist, _hb_time,
+		_hb_turn, _hb_locked]
+	if _name == &"handbrake":
+		var decel: float = (_hb_kmh / 3.6) / maxf(_hb_time, 0.01) / 9.8
+		line += " decel=%.2fg" % decel
+		if absf(vehicle.speed_forward) > 0.3:
+			_fail("handbrake alone did not stop it")
+		elif decel < HANDBRAKE_DECEL_MIN:
+			_fail("handbrake too weak (%.2f g)" % decel)
+		if _hb_turn > HANDBRAKE_STRAIGHT_TURN_MAX:
+			_fail("spun %.0f deg on a straight handbrake stop" % _hb_turn)
+	elif _hb_turn < HANDBRAKE_TURN_MIN:
+		_fail("handbrake turn only %.0f deg" % _hb_turn)
+	if not _hb_locked:
+		_fail("rear wheels kept turning on the handbrake")
+	return line
 
 
 ## "handling_60" -> 60.0; other scenarios -> 0.
@@ -440,6 +509,8 @@ func _physics_process(delta: float) -> void:
 		_measure_suspension(v)
 	if _handling_kmh() > 0.0:
 		_measure_handling(v)
+	if String(_name).begins_with("handbrake"):
+		_measure_handbrake(v, p)
 	# Parked phases (settle after the first half second, and "rest" steps): measure jitter.
 	var step: Dictionary = _bot.steps[mini(_bot.index, _bot.steps.size() - 1)]
 	var resting: bool = (_bot.index == 0 and _t > 0.7 and _name != &"tip_over") or bool(step.get("rest", false)) and _bot.elapsed > 1.0
@@ -576,6 +647,8 @@ func _end() -> void:
 		grip_line += _suspension_verdict()
 	if _handling_kmh() > 0.0:
 		grip_line += _handling_verdict()
+	if String(_name).begins_with("handbrake"):
+		grip_line += _handbrake_verdict()
 	var line: String = "DRIVETEST %s %s max=%.0fkmh 0-100=%.1fs roll=%.0f pitch=%.0f slip=%.0f comp=%.2f rest=%.3f/%.3f" % [
 		_name, "PASS" if _failures.is_empty() else "FAIL", s["max_kmh"], s["t100"], s["max_roll"],
 		s["max_pitch"], s["max_slip"], s["max_comp"], rest_lin, rest_ang]

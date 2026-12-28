@@ -21,6 +21,10 @@ func update(delta: float, _vehicle: Node3D) -> void:
 	throttle = Input.get_action_strength("vehicle_throttle")
 	brake = Input.get_action_strength("vehicle_brake")
 	handbrake = Input.is_action_pressed("vehicle_handbrake")
+	lights_pressed = Input.is_action_just_pressed("vehicle_lights")
+	indicator_left_pressed = Input.is_action_just_pressed("vehicle_indicator_left")
+	indicator_right_pressed = Input.is_action_just_pressed("vehicle_indicator_right")
+	hazard_pressed = Input.is_action_just_pressed("vehicle_hazard")
 	var target: float = Input.get_axis("vehicle_steer_left", "vehicle_steer_right")
 	if absf(target) > 0.0 and absf(target) < 0.999:
 		_key_steer = target  # analogue stick

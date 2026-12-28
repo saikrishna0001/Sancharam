@@ -323,10 +323,10 @@ func test_camera_views_cycle_in_order_and_have_keys() -> void:
 	# Read as text: the camera script uses the GameSettings autoload, which -s scripts cannot see.
 	var text: String = FileAccess.get_file_as_string("res://vehicles/core/chase_camera.gd")
 	check(text.contains("enum View { CHASE, INSIDE, RIGHT, LEFT, FRONT, CINEMATIC }"),
-			"V order: chase, first person, right, left, front, cinematic (then back to chase)")
+			"view ids unchanged (saves, --view); V steps through ChaseCamera.CYCLE")
 	check(text.contains('["CHASE VIEW", "FIRST PERSON", "RIGHT SIDE", "LEFT SIDE",'), "view names match the order")
 	check(text.contains("enum Shot { DRONE, PASS_BY, LOW_CHASE, CROSSING, WHEEL, OVERHEAD }"), "a mix of cinematic shots")
-	check(text.contains("% View.size()"), "the cycle wraps back to the chase view")
+	check(text.contains("CYCLE[(i + 1) % CYCLE.size()]"), "the cycle wraps back to the chase view")
 	check(InputMap.has_action("vehicle_camera"), "V / View action exists")
 	check(InputMap.has_action("lab_switch_vehicle"), "lab vehicle switch action exists")
 	var keys: Array[int] = []
@@ -496,7 +496,7 @@ func test_motion_blur() -> void:
 		var file: RDShaderFile = load(path)
 		check(file != null and file.get_spirv().compile_error_compute == "", "%s compiles" % path)
 	var cam: String = FileAccess.get_file_as_string("res://vehicles/core/chase_camera.gd")
-	check(cam.contains("_blur.enabled = false") and cam.contains("GameSettings.motion_blur"), "chase camera drives it; off when inactive and with the setting off")
+	check(cam.contains("_blur.enabled = false") and cam.contains('_settings.get(&"motion_blur")'), "chase camera drives it; off when inactive and with the setting off")
 
 
 func test_test_grounds_layout() -> void:
@@ -516,3 +516,70 @@ func test_camera_ground_passes_through_without_terrain() -> void:
 	var ground := CameraGround.new(null)
 	check_vec_near(ground.lift(Vector3(1.0, -5.0, 2.0), 0.4), Vector3(1.0, -5.0, 2.0), 0.0001, "no terrain: unchanged")
 	check_near(ground.clear_length(Vector3.ZERO, Vector3.BACK, 4.5, 0.4), 4.5, 0.0001, "no terrain: full arm")
+
+
+func test_vehicle_lamps_wired() -> void:
+	for path: String in ["res://vehicles/bike/bike.tscn", "res://vehicles/pickup/pickup.tscn"]:
+		var v: VehicleBase = (load(path) as PackedScene).instantiate()
+		var l := VehicleLights.new()
+		v.add_child(l)
+		l._ready()
+		check(l._heads.size() >= 1 and l._tails.size() >= 1, "%s: head and tail lamps found" % path)
+		check(l._ind_left.size() == 2 and l._ind_right.size() == 2, "%s: four indicators" % path)
+		check(l._beams.size() == 1 and not l._beams[0].visible, "%s: one beam, off at start" % path)
+		check(l._tails[0].material_override == VehicleLights.TAIL, "%s: tail lamps always lit" % path)
+		l.cycle_beam()
+		check(l.beam == VehicleLights.Beam.LOW and l._beams[0].visible, "%s: L turns the headlights on" % path)
+		var low_range: float = l._beams[0].spot_range
+		l.cycle_beam()
+		check(l.beam == VehicleLights.Beam.HIGH and l._beams[0].spot_range > low_range * 1.5 and l._beams[0].spot_attenuation < l.low_attenuation,
+				"%s: L again: high beam throws further" % path)
+		l.cycle_beam()
+		check(l.beam == VehicleLights.Beam.OFF and not l._beams[0].visible, "%s: L a third time: off" % path)
+		l.braking = true
+		l._apply(false)
+		check(l._tails[0].material_override == VehicleLights.TAIL_BRAKE, "%s: brake lamps brighten" % path)
+		l.toggle_indicator(VehicleLights.Indicate.LEFT)
+		l.flash_on = true
+		l._apply(false)
+		check(l._ind_left[0].material_override == VehicleLights.IND_ON and l._ind_right[0].material_override == VehicleLights.IND_OFF,
+				"%s: left indicator flashes the left side only" % path)
+		var lock: float = deg_to_rad(v.config.max_steer_deg)
+		v.steer_angle = lock * 0.6  # + = left
+		l._self_cancel()
+		v.steer_angle = 0.0
+		l._self_cancel()
+		check(l.indicate == VehicleLights.Indicate.NONE, "%s: indicator cancels itself after the turn" % path)
+		l.toggle_hazard()
+		check(l.lit_indicators() == Vector2i(1, 1), "%s: hazards flash both sides" % path)
+		l.flash_on = false
+		check(l.lit_indicators() == Vector2i.ZERO, "%s: and go dark between flashes" % path)
+		v.free()
+	var bike: Node = (load("res://vehicles/bike/bike.tscn") as PackedScene).instantiate()
+	var beam := bike.get_node_or_null(^"Body/Steer/HeadBeam") as SpotLight3D
+	check(beam != null and bike.get_node_or_null(^"Body/Steer/IndicatorFL") != null, "bike: beam and front indicators turn with the bars")
+	if beam:
+		var steer := bike.get_node(^"Body/Steer") as Node3D
+		var aim: Vector3 = -(steer.transform * beam.transform).basis.z
+		check(absf(aim.y) < 0.02 and aim.z < -0.99, "bike: beam level ahead despite the fork rake")
+	bike.free()
+
+
+func test_camera_ring_views() -> void:
+	check(ChaseCamera.CYCLE == [ChaseCamera.View.CHASE, ChaseCamera.View.RIGHT, ChaseCamera.View.FRONT,
+			ChaseCamera.View.LEFT, ChaseCamera.View.INSIDE, ChaseCamera.View.CINEMATIC], "V goes chase, right, front, left, first person, cinematic")
+	check_near(ChaseCamera.ring_turn(0.0, ChaseCamera.ring_angle(ChaseCamera.View.RIGHT)), PI * 0.5, 0.001, "chase to right: a quarter turn clockwise")
+	check_near(ChaseCamera.ring_turn(PI, ChaseCamera.ring_angle(ChaseCamera.View.LEFT)), PI * 0.5, 0.001, "front to left: clockwise")
+	check_near(ChaseCamera.ring_turn(0.0, PI), PI, 0.001, "chase to front (reversing): a half turn")
+	check(not ChaseCamera.is_ring_view(ChaseCamera.View.INSIDE) and not ChaseCamera.is_ring_view(ChaseCamera.View.CINEMATIC),
+			"first person and cinematic cut, no swing")
+	var cam: String = FileAccess.get_file_as_string("res://vehicles/core/chase_camera.gd")
+	check(cam.contains("gearbox.gear < 0 and v.speed_forward < -0.3"), "reversing turns the camera to the front view")
+
+
+func test_rocks_collide_with_their_own_shape() -> void:
+	var scatter: String = FileAccess.get_file_as_string("res://world/regions/valley/valley_scatter.gd")
+	check(scatter.contains("create_convex_shape") and not scatter.contains("box.size = aabb.size * s * 0.85"),
+			"rocks use their convex hull, not a box round them")
+	var user: String = FileAccess.get_file_as_string("res://player/vehicle_user.gd")
+	check(not user.contains("look_at_point(nearby"), "on foot the head no longer locks onto nearby vehicles")
