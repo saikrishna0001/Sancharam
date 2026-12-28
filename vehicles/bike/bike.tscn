@@ -237,7 +237,7 @@ height = 0.15
 radial_segments = 8
 rings = 0
 
-[node name="Motorbike" type="RigidBody3D" unique_id=1211082744]
+[node name="Motorbike" type="RigidBody3D" unique_id=95352681]
 script = ExtResource("1_t5pjx")
 config = ExtResource("2_ch31j")
 enter_verb = "RIDE"
@@ -250,320 +250,316 @@ camera_height = 2.4
 camera_look_height = 0.8
 rider_sway = Vector3(-0.02, 0.003, 0.012)
 
-[node name="Body" type="Node3D" parent="." unique_id=123838039]
+[node name="Body" type="Node3D" parent="." unique_id=2116571558]
 
-[node name="Seat" type="Marker3D" parent="Body" unique_id=444621018]
+[node name="Seat" type="Marker3D" parent="Body" unique_id=1848176235]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.02, 0.24)
 
-[node name="Steer" type="Node3D" parent="Body" unique_id=681154288]
+[node name="Steer" type="Node3D" parent="Body" unique_id=119923410]
 transform = Transform3D(1, 0, 0, 0, 0.9396926, -0.34202012, 0, 0.34202012, 0.9396926, 0, 0.62, -0.6)
 
-[node name="ForkLeft" type="MeshInstance3D" parent="Body/Steer" unique_id=109889251]
+[node name="ForkLeft" type="MeshInstance3D" parent="Body/Steer" unique_id=2136006496]
 transform = Transform3D(1, 0, 0, 0, 1.0000001, 0, 0, 0, 1.0000001, -0.08, 0.11, 0)
 mesh = SubResource("BoxMesh_xu7ip")
 surface_material_override/0 = ExtResource("3_tt7p7")
 
-[node name="ForkRight" type="MeshInstance3D" parent="Body/Steer" unique_id=397942840]
+[node name="ForkRight" type="MeshInstance3D" parent="Body/Steer" unique_id=743146325]
 transform = Transform3D(1, 0, 0, 0, 1.0000001, 0, 0, 0, 1.0000001, 0.08, 0.11, 0)
 mesh = SubResource("BoxMesh_ey2ol")
 surface_material_override/0 = ExtResource("3_tt7p7")
 
-[node name="Handlebar" type="MeshInstance3D" parent="Body/Steer" unique_id=5058540]
+[node name="Handlebar" type="MeshInstance3D" parent="Body/Steer" unique_id=650710359]
 transform = Transform3D(1, 0, 0, 0, 0.93969274, 0.34202015, 0, -0.34202015, 0.93969274, 0, 0.37249148, -0.029157937)
 mesh = SubResource("bar")
 surface_material_override/0 = ExtResource("3_tt7p7")
 
-[node name="GripLeft" type="MeshInstance3D" parent="Body/Steer" unique_id=696625388]
+[node name="GripLeft" type="MeshInstance3D" parent="Body/Steer" unique_id=1945283341]
 transform = Transform3D(-4.371139e-08, -1, 0, 0.93969274, -4.1075275e-08, 0.34202015, -0.34202015, 1.4950176e-08, 0.93969274, -0.32, 0.37249148, -0.029157937)
 mesh = SubResource("grip")
 surface_material_override/0 = ExtResource("4_8itt0")
 
-[node name="GripRight" type="MeshInstance3D" parent="Body/Steer" unique_id=1429422433]
+[node name="GripRight" type="MeshInstance3D" parent="Body/Steer" unique_id=1524466498]
 transform = Transform3D(-4.371139e-08, -1, 0, 0.93969274, -4.1075275e-08, 0.34202015, -0.34202015, 1.4950176e-08, 0.93969274, 0.32, 0.37249148, -0.029157937)
 mesh = SubResource("grip")
 surface_material_override/0 = ExtResource("4_8itt0")
 
-[node name="Headlight" type="MeshInstance3D" parent="Body/Steer" unique_id=651375173]
+[node name="Headlight" type="MeshInstance3D" parent="Body/Steer" unique_id=991309281]
 transform = Transform3D(1, 0, 0, 0, 0.93969274, 0.34202015, 0, -0.34202015, 0.93969274, 0, 0.1913243, -0.176054)
 mesh = SubResource("lamp")
 surface_material_override/0 = ExtResource("5_dt7gy")
 
-[node name="ForkSliderL" type="MeshInstance3D" parent="Body/Steer" unique_id=16699157]
+[node name="ForkSliderL" type="MeshInstance3D" parent="Body/Steer" unique_id=1956477824]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.08, -0.18, 0)
 material_override = ExtResource("4_8itt0")
 mesh = SubResource("BoxMesh_da128")
 
-[node name="ForkSliderR" type="MeshInstance3D" parent="Body/Steer" unique_id=1658542213]
+[node name="ForkSliderR" type="MeshInstance3D" parent="Body/Steer" unique_id=1312868787]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.08, -0.18, 0)
 material_override = ExtResource("4_8itt0")
 mesh = SubResource("BoxMesh_lx5ts")
 
-[node name="IkHandL" type="Marker3D" parent="Body/Steer" unique_id=1967540794]
+[node name="IkHandL" type="Marker3D" parent="Body/Steer" unique_id=1160231873]
 transform = Transform3D(0.98862886, -7.450581e-09, 0.15037641, -0.115976594, 0.6365422, 0.76247203, -0.09572093, -0.771242, 0.62930393, -0.3141455, 0.45104504, -0.022444606)
 
-[node name="IkHandR" type="Marker3D" parent="Body/Steer" unique_id=1393295347]
+[node name="IkHandR" type="Marker3D" parent="Body/Steer" unique_id=1600525763]
 transform = Transform3D(-0.98862886, -7.450581e-09, -0.15037641, -0.115976594, -0.6365422, 0.76247203, -0.09572093, 0.771242, 0.62930393, 0.3141455, 0.45104504, -0.022444606)
 
-[node name="IndicatorFL" type="MeshInstance3D" parent="Body/Steer" unique_id=597337722]
+[node name="IndicatorFL" type="MeshInstance3D" parent="Body/Steer" unique_id=1957746962]
 transform = Transform3D(1, 0, 0, 0, 0.93969274, 0.34202015, 0, -0.34202015, 0.93969274, -0.16, 0.17937082, -0.15041983)
 material_override = ExtResource("6_xchpx")
 mesh = SubResource("BoxMesh_6c5vt")
 
-[node name="IndicatorFR" type="MeshInstance3D" parent="Body/Steer" unique_id=1611768650]
+[node name="IndicatorFR" type="MeshInstance3D" parent="Body/Steer" unique_id=560100597]
 transform = Transform3D(1, 0, 0, 0, 0.93969274, 0.34202015, 0, -0.34202015, 0.93969274, 0.16, 0.17937082, -0.15041983)
 material_override = ExtResource("6_xchpx")
 mesh = SubResource("BoxMesh_hmto8")
 
-[node name="HeadBeam" type="SpotLight3D" parent="Body/Steer" unique_id=717088560]
-transform = Transform3D(1, 0, 0, 0, 0.93969274, 0.34202015, 0, -0.34202015, 0.93969274, 0, 0.13660103, -0.32640493)
-visible = false
-
-[node name="Frame" type="MeshInstance3D" parent="Body" unique_id=222765887]
+[node name="Frame" type="MeshInstance3D" parent="Body" unique_id=46790679]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0.05)
 mesh = SubResource("frame")
 surface_material_override/0 = ExtResource("7_myhnb")
 
-[node name="Engine" type="MeshInstance3D" parent="Body" unique_id=1455693651]
+[node name="Engine" type="MeshInstance3D" parent="Body" unique_id=185784504]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
 mesh = SubResource("engine")
 surface_material_override/0 = ExtResource("3_tt7p7")
 
-[node name="Tank" type="MeshInstance3D" parent="Body" unique_id=1092940671]
+[node name="Tank" type="MeshInstance3D" parent="Body" unique_id=1872330789]
 transform = Transform3D(1, 0, 0, 0, 0.9945219, 0.104528464, 0, -0.104528464, 0.9945219, 0, 0.83, -0.2)
 mesh = SubResource("tank")
 surface_material_override/0 = ExtResource("7_myhnb")
 
-[node name="@MeshInstance3D@2" type="MeshInstance3D" parent="Body" unique_id=933744816]
+[node name="@MeshInstance3D@2" type="MeshInstance3D" parent="Body" unique_id=965669727]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0.3)
 mesh = SubResource("seat")
 surface_material_override/0 = ExtResource("4_8itt0")
 
-[node name="FenderRear" type="MeshInstance3D" parent="Body" unique_id=2076663623]
+[node name="FenderRear" type="MeshInstance3D" parent="Body" unique_id=1623257957]
 transform = Transform3D(1, 0, 0, 0, 0.9781476, 0.2079117, 0, -0.2079117, 0.9781476, 0, 0.7, 0.68)
 mesh = SubResource("fender")
 surface_material_override/0 = ExtResource("7_myhnb")
 
-[node name="Exhaust" type="MeshInstance3D" parent="Body" unique_id=1801726415]
+[node name="Exhaust" type="MeshInstance3D" parent="Body" unique_id=93575205]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0.17, 0.34, 0.42)
 mesh = SubResource("exhaust")
 surface_material_override/0 = ExtResource("3_tt7p7")
 
-[node name="Kickstand" type="Node3D" parent="Body" unique_id=1991194026]
+[node name="Kickstand" type="Node3D" parent="Body" unique_id=411335148]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.12, 0.3, 0.12)
 
-[node name="Leg" type="MeshInstance3D" parent="Body/Kickstand" unique_id=349346225]
+[node name="Leg" type="MeshInstance3D" parent="Body/Kickstand" unique_id=1987318968]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.16, 0)
 material_override = ExtResource("3_tt7p7")
 mesh = SubResource("BoxMesh_iibjm")
 
-[node name="Foot" type="MeshInstance3D" parent="Body/Kickstand" unique_id=2105012509]
+[node name="Foot" type="MeshInstance3D" parent="Body/Kickstand" unique_id=1970743167]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.317, 0)
 material_override = ExtResource("3_tt7p7")
 mesh = SubResource("BoxMesh_3adrj")
 
-[node name="Swingarm" type="Node3D" parent="Body" unique_id=1570376848]
+[node name="Swingarm" type="Node3D" parent="Body" unique_id=1829654238]
 transform = Transform3D(1, 0, 0, 0, 0.9943091, -0.106533125, 0, 0.106533125, 0.9943091, 0, 0.38, 0.14)
 
-[node name="ArmL" type="MeshInstance3D" parent="Body/Swingarm" unique_id=894664133]
+[node name="ArmL" type="MeshInstance3D" parent="Body/Swingarm" unique_id=1594300710]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.09, 0, 0.28160256)
 material_override = ExtResource("3_tt7p7")
 mesh = SubResource("BoxMesh_fligj")
 
-[node name="ArmR" type="MeshInstance3D" parent="Body/Swingarm" unique_id=1829778367]
+[node name="ArmR" type="MeshInstance3D" parent="Body/Swingarm" unique_id=615867116]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.09, 0, 0.28160256)
 material_override = ExtResource("3_tt7p7")
 mesh = SubResource("BoxMesh_0ksxc")
 
-[node name="ShockL" type="Node3D" parent="Body" unique_id=1004263919]
+[node name="ShockL" type="Node3D" parent="Body" unique_id=2133743953]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.11, 0.8, 0.42)
 
-[node name="Body" type="MeshInstance3D" parent="Body/ShockL" unique_id=1580873918]
+[node name="Body" type="MeshInstance3D" parent="Body/ShockL" unique_id=1886914620]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
 material_override = ExtResource("4_8itt0")
 mesh = SubResource("CylinderMesh_0uep7")
 
-[node name="Rod" type="MeshInstance3D" parent="Body/ShockL" unique_id=783422071]
+[node name="Rod" type="MeshInstance3D" parent="Body/ShockL" unique_id=1202336422]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.35, 0)
 material_override = ExtResource("8_s347x")
 mesh = SubResource("CylinderMesh_47o5d")
 
-[node name="Coil0" type="MeshInstance3D" parent="Body/ShockL" unique_id=1432376718]
+[node name="Coil0" type="MeshInstance3D" parent="Body/ShockL" unique_id=2004892477]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, 0)
 material_override = ExtResource("7_myhnb")
 mesh = SubResource("TorusMesh_uxqoo")
 
-[node name="Coil1" type="MeshInstance3D" parent="Body/ShockL" unique_id=1425799666]
+[node name="Coil1" type="MeshInstance3D" parent="Body/ShockL" unique_id=1987760223]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.105, 0)
 material_override = ExtResource("7_myhnb")
 mesh = SubResource("TorusMesh_oxhcr")
 
-[node name="Coil2" type="MeshInstance3D" parent="Body/ShockL" unique_id=446412054]
+[node name="Coil2" type="MeshInstance3D" parent="Body/ShockL" unique_id=977705275]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.16, 0)
 material_override = ExtResource("7_myhnb")
 mesh = SubResource("TorusMesh_oeifx")
 
-[node name="Coil3" type="MeshInstance3D" parent="Body/ShockL" unique_id=993125102]
+[node name="Coil3" type="MeshInstance3D" parent="Body/ShockL" unique_id=1361797482]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.215, 0)
 material_override = ExtResource("7_myhnb")
 mesh = SubResource("TorusMesh_lair0")
 
-[node name="Coil4" type="MeshInstance3D" parent="Body/ShockL" unique_id=1889602648]
+[node name="Coil4" type="MeshInstance3D" parent="Body/ShockL" unique_id=530956160]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.27, 0)
 material_override = ExtResource("7_myhnb")
 mesh = SubResource("TorusMesh_83pkp")
 
-[node name="Coil5" type="MeshInstance3D" parent="Body/ShockL" unique_id=1353174505]
+[node name="Coil5" type="MeshInstance3D" parent="Body/ShockL" unique_id=82114434]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.325, 0)
 material_override = ExtResource("7_myhnb")
 mesh = SubResource("TorusMesh_5nsw5")
 
-[node name="Coil6" type="MeshInstance3D" parent="Body/ShockL" unique_id=1918869247]
+[node name="Coil6" type="MeshInstance3D" parent="Body/ShockL" unique_id=1262655771]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.38, 0)
 material_override = ExtResource("7_myhnb")
 mesh = SubResource("TorusMesh_flpva")
 
-[node name="ShockR" type="Node3D" parent="Body" unique_id=1071974217]
+[node name="ShockR" type="Node3D" parent="Body" unique_id=1055494870]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.11, 0.8, 0.42)
 
-[node name="Body" type="MeshInstance3D" parent="Body/ShockR" unique_id=729471977]
+[node name="Body" type="MeshInstance3D" parent="Body/ShockR" unique_id=818620502]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
 material_override = ExtResource("4_8itt0")
 mesh = SubResource("CylinderMesh_u5fab")
 
-[node name="Rod" type="MeshInstance3D" parent="Body/ShockR" unique_id=1596598566]
+[node name="Rod" type="MeshInstance3D" parent="Body/ShockR" unique_id=1001387497]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.35, 0)
 material_override = ExtResource("8_s347x")
 mesh = SubResource("CylinderMesh_587x1")
 
-[node name="Coil0" type="MeshInstance3D" parent="Body/ShockR" unique_id=1889264769]
+[node name="Coil0" type="MeshInstance3D" parent="Body/ShockR" unique_id=1869190176]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, 0)
 material_override = ExtResource("7_myhnb")
 mesh = SubResource("TorusMesh_gnmvc")
 
-[node name="Coil1" type="MeshInstance3D" parent="Body/ShockR" unique_id=898016395]
+[node name="Coil1" type="MeshInstance3D" parent="Body/ShockR" unique_id=1888860222]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.105, 0)
 material_override = ExtResource("7_myhnb")
 mesh = SubResource("TorusMesh_fhmfc")
 
-[node name="Coil2" type="MeshInstance3D" parent="Body/ShockR" unique_id=1423742053]
+[node name="Coil2" type="MeshInstance3D" parent="Body/ShockR" unique_id=1083016998]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.16, 0)
 material_override = ExtResource("7_myhnb")
 mesh = SubResource("TorusMesh_2xo2y")
 
-[node name="Coil3" type="MeshInstance3D" parent="Body/ShockR" unique_id=1878305043]
+[node name="Coil3" type="MeshInstance3D" parent="Body/ShockR" unique_id=1261722672]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.215, 0)
 material_override = ExtResource("7_myhnb")
 mesh = SubResource("TorusMesh_7hxq0")
 
-[node name="Coil4" type="MeshInstance3D" parent="Body/ShockR" unique_id=1051775191]
+[node name="Coil4" type="MeshInstance3D" parent="Body/ShockR" unique_id=148125656]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.27, 0)
 material_override = ExtResource("7_myhnb")
 mesh = SubResource("TorusMesh_thrcy")
 
-[node name="Coil5" type="MeshInstance3D" parent="Body/ShockR" unique_id=1682150858]
+[node name="Coil5" type="MeshInstance3D" parent="Body/ShockR" unique_id=1078124487]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.325, 0)
 material_override = ExtResource("7_myhnb")
 mesh = SubResource("TorusMesh_q3ojs")
 
-[node name="Coil6" type="MeshInstance3D" parent="Body/ShockR" unique_id=1538483907]
+[node name="Coil6" type="MeshInstance3D" parent="Body/ShockR" unique_id=2005963030]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.38, 0)
 material_override = ExtResource("7_myhnb")
 mesh = SubResource("TorusMesh_v31n1")
 
-[node name="PegLMesh" type="MeshInstance3D" parent="Body" unique_id=1061950893]
+[node name="PegLMesh" type="MeshInstance3D" parent="Body" unique_id=176510668]
 transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, -0.2, 0.33, 0.1)
 material_override = ExtResource("4_8itt0")
 mesh = SubResource("CylinderMesh_jkgtx")
 
-[node name="PegMountL" type="MeshInstance3D" parent="Body" unique_id=1094211165]
+[node name="PegMountL" type="MeshInstance3D" parent="Body" unique_id=1914899221]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.13, 0.33, 0.1)
 material_override = ExtResource("3_tt7p7")
 mesh = SubResource("BoxMesh_4yoor")
 
-[node name="IkElbowL" type="Marker3D" parent="Body" unique_id=1936643442]
+[node name="IkElbowL" type="Marker3D" parent="Body" unique_id=835864833]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.62, 1, 0.05)
 
-[node name="PegL" type="Marker3D" parent="Body" unique_id=1466281986]
+[node name="PegL" type="Marker3D" parent="Body" unique_id=628533317]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.4, 0.17)
 
-[node name="IkKneeL" type="Marker3D" parent="Body" unique_id=589661828]
+[node name="IkKneeL" type="Marker3D" parent="Body" unique_id=269877950]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 0.85, -0.7)
 
-[node name="PegRMesh" type="MeshInstance3D" parent="Body" unique_id=1888243037]
+[node name="PegRMesh" type="MeshInstance3D" parent="Body" unique_id=459552076]
 transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0.2, 0.33, 0.1)
 material_override = ExtResource("4_8itt0")
 mesh = SubResource("CylinderMesh_reueb")
 
-[node name="PegMountR" type="MeshInstance3D" parent="Body" unique_id=2087113911]
+[node name="PegMountR" type="MeshInstance3D" parent="Body" unique_id=2052311234]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.13, 0.33, 0.1)
 material_override = ExtResource("3_tt7p7")
 mesh = SubResource("BoxMesh_t42h3")
 
-[node name="IkElbowR" type="Marker3D" parent="Body" unique_id=1770891416]
+[node name="IkElbowR" type="Marker3D" parent="Body" unique_id=198871223]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.62, 1, 0.05)
 
-[node name="PegR" type="Marker3D" parent="Body" unique_id=428269496]
+[node name="PegR" type="Marker3D" parent="Body" unique_id=216166660]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 0.4, 0.17)
 
-[node name="IkKneeR" type="Marker3D" parent="Body" unique_id=1561591568]
+[node name="IkKneeR" type="Marker3D" parent="Body" unique_id=888562648]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 0.85, -0.7)
 
-[node name="IkFootR" type="Marker3D" parent="Body" unique_id=1327106523]
+[node name="IkFootR" type="Marker3D" parent="Body" unique_id=142360698]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 0.4, 0.17)
 
-[node name="PovCamera" type="Marker3D" parent="Body" unique_id=773405345]
+[node name="PovCamera" type="Marker3D" parent="Body" unique_id=475307847]
 transform = Transform3D(1, 0, 0, 0, 0.9396926, 0.34202012, 0, -0.34202012, 0.9396926, 0, 1.52, -0.06)
 
-[node name="IndicatorRL" type="MeshInstance3D" parent="Body" unique_id=656561881]
+[node name="IndicatorRL" type="MeshInstance3D" parent="Body" unique_id=785491677]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.12, 0.74, 0.86)
 material_override = ExtResource("6_xchpx")
 mesh = SubResource("BoxMesh_j30pj")
 
-[node name="IndicatorRR" type="MeshInstance3D" parent="Body" unique_id=1605825734]
+[node name="IndicatorRR" type="MeshInstance3D" parent="Body" unique_id=1810931375]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12, 0.74, 0.86)
 material_override = ExtResource("6_xchpx")
 mesh = SubResource("BoxMesh_oyg1l")
 
-[node name="Tail" type="MeshInstance3D" parent="Body" unique_id=43094952]
+[node name="Tail" type="MeshInstance3D" parent="Body" unique_id=1210542701]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.745, 0.9)
 material_override = ExtResource("9_qhupi")
 mesh = SubResource("BoxMesh_qbyj6")
 
-[node name="ExitLeft" type="Marker3D" parent="." unique_id=1860859982]
+[node name="ExitLeft" type="Marker3D" parent="." unique_id=1127527780]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.95, 0, 0.15)
 
-[node name="ExitRight" type="Marker3D" parent="." unique_id=1434943952]
+[node name="ExitRight" type="Marker3D" parent="." unique_id=988743035]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.95, 0, 0.15)
 
-[node name="IkFootL" type="Marker3D" parent="." unique_id=1724075690]
+[node name="IkFootL" type="Marker3D" parent="." unique_id=110564066]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.4, 0.17)
 
-[node name="FootDownL" type="Marker3D" parent="." unique_id=1558619348]
+[node name="FootDownL" type="Marker3D" parent="." unique_id=172285699]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.42, 0.085, 0.1)
 
-[node name="Collision" type="CollisionShape3D" parent="." unique_id=111047087]
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=1740646779]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.78, 0)
 shape = SubResource("BoxShape3D_rep85")
 
-[node name="WheelFront" type="Node3D" parent="." unique_id=750631047]
+[node name="WheelFront" type="Node3D" parent="." unique_id=1636148778]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.47116616, -0.7)
 script = ExtResource("10_0b6od")
 steer = true
 width = 0.13
 
-[node name="Visual" type="Node3D" parent="WheelFront" unique_id=1480890551]
+[node name="Visual" type="Node3D" parent="WheelFront" unique_id=612299271]
 
-[node name="WheelFront" type="MeshInstance3D" parent="WheelFront/Visual" unique_id=66811917]
+[node name="WheelFront" type="MeshInstance3D" parent="WheelFront/Visual" unique_id=1992785658]
 transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, 0, 0)
 mesh = SubResource("wheel")
 surface_material_override/0 = ExtResource("4_8itt0")
 
-[node name="HubFront" type="MeshInstance3D" parent="WheelFront/Visual" unique_id=252229466]
+[node name="HubFront" type="MeshInstance3D" parent="WheelFront/Visual" unique_id=551484997]
 transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, 0, 0)
 mesh = SubResource("hub")
 surface_material_override/0 = ExtResource("3_tt7p7")
 
-[node name="WheelRear" type="Node3D" parent="." unique_id=157423468]
+[node name="WheelRear" type="Node3D" parent="." unique_id=2042008233]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.47116616, 0.7)
 script = ExtResource("10_0b6od")
 drive = true
@@ -571,14 +567,14 @@ handbrake = true
 axle = 1
 width = 0.13
 
-[node name="Visual" type="Node3D" parent="WheelRear" unique_id=1000779378]
+[node name="Visual" type="Node3D" parent="WheelRear" unique_id=1963828191]
 
-[node name="WheelRear" type="MeshInstance3D" parent="WheelRear/Visual" unique_id=381624348]
+[node name="WheelRear" type="MeshInstance3D" parent="WheelRear/Visual" unique_id=1662704067]
 transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, 0, 0)
 mesh = SubResource("wheel")
 surface_material_override/0 = ExtResource("4_8itt0")
 
-[node name="HubRear" type="MeshInstance3D" parent="WheelRear/Visual" unique_id=1572258626]
+[node name="HubRear" type="MeshInstance3D" parent="WheelRear/Visual" unique_id=1244443031]
 transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, 0, 0)
 mesh = SubResource("hub")
 surface_material_override/0 = ExtResource("3_tt7p7")

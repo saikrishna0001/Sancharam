@@ -98,7 +98,7 @@ func _pickup_config() -> VehicleConfig:
 	var c := VehicleConfig.new()
 	c.mass = 1650.0
 	c.gravity_scale = 1.5  # weight: sits down on its tyres, stops harder (D-45)
-	c.headlight_power = 2.2  # two large lamps, behind a long bonnet (one beam stands for both)
+	c.headlight_power = 1.1  # per lamp: large lamps, seen past a long bonnet
 	c.center_of_mass = Vector3(0.0, 0.55, 0.1)
 	c.max_speed_kmh = 155.0
 	c.drag_coefficient = 0.45
@@ -583,8 +583,9 @@ func _cylinder(parent: Node, root: Node, node_name: String, radius: float, heigh
 	return mi
 
 
-## Lamps (VehicleLights, D-53): the beam and front indicators on the bars so they turn with
-## them, a tail lamp at the end of the rear fender with an indicator either side.
+## Lamps (VehicleLights, D-53): front indicators on the bars so they turn with them, a tail
+## lamp at the end of the rear fender with an indicator either side. (The beam comes from the
+## headlight itself: VehicleLights puts one on every headlight.)
 func _bike_lamps(body: Node3D, steer: Node3D, root: Node) -> void:
 	var to_steer: Transform3D = steer.transform.affine_inverse()
 	var off: Material = load("res://shared/materials/pal_lamp_indicator_off.tres")
@@ -596,28 +597,17 @@ func _bike_lamps(body: Node3D, steer: Node3D, root: Node) -> void:
 				Vector3(side * 0.12, 0.74, 0.86), off)
 	_box(body, root, "Tail", Vector3(0.12, 0.06, 0.04), Vector3(0.0, 0.745, 0.9),
 			load("res://shared/materials/pal_lamp_tail.tres"))
-	var beam := SpotLight3D.new()
-	beam.name = "HeadBeam"
-	beam.transform = to_steer * Transform3D(Basis(), Vector3(0.0, 0.86, -0.86))  # level, whatever the rake; ahead of the lamp
-	beam.visible = false
-	steer.add_child(beam)
-	beam.owner = root
 
 
 ## Lamps (VehicleLights, D-53): the placeholder's headlights and tail lamps stay; amber
-## indicators beside the headlights and under the tail lamps; one beam from the grille.
+## indicators beside the headlights and under the tail lamps. (Each headlight gets its own
+## beam from VehicleLights.)
 func _pickup_lamps(body: Node3D, root: Node) -> void:
 	var off: Material = load("res://shared/materials/pal_lamp_indicator_off.tres")
 	for side: float in [-1.0, 1.0]:
 		var s: String = "L" if side < 0.0 else "R"
 		_box(body, root, "IndicatorF" + s, Vector3(0.13, 0.09, 0.05), Vector3(side * 0.92, 1.0, -2.565), off)
 		_box(body, root, "IndicatorR" + s, Vector3(0.18, 0.1, 0.05), Vector3(side * 0.85, 0.88, 2.565), off)
-	var beam := SpotLight3D.new()
-	beam.name = "HeadBeam"
-	beam.position = Vector3(0.0, 1.0, -2.8)  # clear of the bumper and grille, or they shadow it
-	beam.visible = false
-	body.add_child(beam)
-	beam.owner = root
 
 
 ## A hand target: at the wrist, its -Z along the fingers and +X along the thumb

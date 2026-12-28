@@ -93,6 +93,7 @@ func _apply_light_args(v: VehicleBase, args: Dictionary) -> void:
 		return
 	if args.has("lights"):
 		v.lights.set_beam(VehicleLights.Beam.HIGH if str(args["lights"]) == "high" else VehicleLights.Beam.LOW)
+		v.lights.pinned = true  # kept through getting on, whatever the time of day
 	match str(args.get("indicate", "")):
 		"left":
 			v.lights.toggle_indicator(VehicleLights.Indicate.LEFT)
@@ -267,6 +268,12 @@ func _ride_test_and_quit(shots_dir: String) -> void:
 		if not user.toggle():
 			fails.append("could not get on")
 		await _physics_seconds(0.3)
+		if v.lights and not v.lights.pinned:
+			# Headlights come on by themselves only after dark (by day: L by hand).
+			var lit_on: bool = v.lights.beam != VehicleLights.Beam.OFF
+			print("RIDETEST %s lights on getting on: %s (dark=%s)" % [v.name, VehicleLights.beam_name(v.lights.beam) if lit_on else "off", v.lights.is_dark()])
+			if lit_on != v.lights.is_dark():
+				fails.append("headlights %s on getting on (dark=%s)" % ["on" if lit_on else "off", v.lights.is_dark()])
 		var seat: Node3D = v.seat()
 		if seat == null or seat.get_child_count() == 0:
 			fails.append("model not on the seat")
@@ -347,6 +354,8 @@ func _ride_test_and_quit(shots_dir: String) -> void:
 			fails.append("still on board")
 		if not _player.is_on_floor():
 			fails.append("not standing after getting off")
+		if v.lights and not v.lights.pinned and v.lights.beam != VehicleLights.Beam.OFF:
+			fails.append("headlights left on after getting off")
 		if gap < 0.6 or gap > 3.0:
 			fails.append("got off %.1f m away" % gap)
 		if get_viewport().get_camera_3d() != walk_cam:

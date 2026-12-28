@@ -34,9 +34,9 @@ func _init() -> void:
 	_action("vehicle_camera", 0.5, [_key(KEY_V), _button(JOY_BUTTON_BACK)])
 	_action("lab_switch_vehicle", 0.5, [_key(KEY_TAB), _button(JOY_BUTTON_DPAD_DOWN)])
 	_action("vehicle_lights", 0.5, [_key(KEY_L), _button(JOY_BUTTON_RIGHT_STICK)])
-	_action("vehicle_indicator_left", 0.5, [_key(KEY_Q), _button(JOY_BUTTON_LEFT_SHOULDER)])
-	_action("vehicle_indicator_right", 0.5, [_key(KEY_E), _button(JOY_BUTTON_RIGHT_SHOULDER)])
-	_action("vehicle_hazard", 0.5, [_key(KEY_H), _button(JOY_BUTTON_DPAD_UP)])
+	_action("vehicle_indicator_left", 0.5, [_key_shift(KEY_A), _key_shift(KEY_LEFT), _button(JOY_BUTTON_LEFT_SHOULDER)])
+	_action("vehicle_indicator_right", 0.5, [_key_shift(KEY_D), _key_shift(KEY_RIGHT), _button(JOY_BUTTON_RIGHT_SHOULDER)])
+	_action("vehicle_hazard", 0.5, [_key(KEY_P), _button(JOY_BUTTON_DPAD_UP)])  # parking / hazard lights
 	ProjectSettings.set_setting("layer_names/3d_physics/layer_1", "world")
 	ProjectSettings.set_setting("layer_names/3d_physics/layer_2", "player")
 	ProjectSettings.set_setting("layer_names/3d_physics/layer_3", "vehicles")
@@ -53,6 +53,13 @@ func _action(action: String, deadzone: float, events: Array[InputEvent]) -> void
 func _key(code: Key) -> InputEventKey:
 	var e := InputEventKey.new()
 	e.physical_keycode = code
+	return e
+
+
+## The key with Shift held (Shift+A / Shift+D: indicators while A / D steer).
+func _key_shift(code: Key) -> InputEventKey:
+	var e := _key(code)
+	e.shift_pressed = true
 	return e
 
 

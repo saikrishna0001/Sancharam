@@ -92,6 +92,12 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 ## Clock text for overlays, e.g. "18:24".
+## How dark it is for vehicle headlights (VehicleLights): the presets' lamp level, 0 by day,
+## 1 at full night (the street lamps follow the same value).
+func darkness() -> float:
+	return current.lamp_level if current else 0.0
+
+
 func clock_text() -> String:
 	var minutes: int = int(time_hours * 60.0)
 	return "%02d:%02d" % [minutes / 60, minutes % 60]

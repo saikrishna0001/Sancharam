@@ -50,9 +50,9 @@ Vehicle Lab (`vehicles/test_lab/vehicle_lab.tscn`, open it and press F6): ride t
 | W / S or up / down | RT / LT | Throttle / brake; hold brake when stopped to reverse (on the bike the rider walks it back with both feet) |
 | A / D or left / right | Left stick | Steer |
 | Space | B | Handbrake: locks the rear wheels (stops on its own; with steering the rear swings round) |
-| L | Click right stick | Headlights: low beam, high beam (throws further), off. The bike's beam turns with the bars. Tail lamps are always lit and brighten when braking |
-| Q / E | LB / RB | Left / right indicator (again to cancel; it also cancels itself after the turn) |
-| H | D-pad up | Hazard lights (all indicators flash) |
+| L | Click right stick | Headlights: low beam, high beam (throws further), off. Each headlight throws its own beam (two on the pickup); the bike's turns with the bars. They come on by themselves when you get on (or drive on) after dark, never by day; getting off turns them and the indicators off. Tail lamps are always lit and brighten when braking |
+| Shift+A / Shift+D (or Shift+Left / Shift+Right) | LB / RB | Left / right indicator, front and rear (again to cancel; it also cancels itself after the turn) |
+| P | D-pad up | Parking / hazard lights (all indicators flash) |
 | R | D-pad left | Reset the vehicle upright (also automatic after 3 s upside down) |
 | Mouse | Right stick | Look around (chase and first-person views; swings back after a moment) |
 | V | Back / View | Next camera view, in a loop: chase (default), right side, front, left side (the camera swings round the vehicle between these four), first person (over the bars on the bike; behind the steering wheel and dashboard in the pickup), cinematic (cuts every 4.5 to 7 s between a drone orbit, a roadside pass-by, a low chase, a crossing three-quarter, a wheel-level and an overhead shot), then chase again. The name shows briefly at the top. Reversing turns any view to the front view (looking back over the vehicle) until you drive forward or stop |

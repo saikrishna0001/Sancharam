@@ -526,7 +526,16 @@ func test_vehicle_lamps_wired() -> void:
 		l._ready()
 		check(l._heads.size() >= 1 and l._tails.size() >= 1, "%s: head and tail lamps found" % path)
 		check(l._ind_left.size() == 2 and l._ind_right.size() == 2, "%s: four indicators" % path)
-		check(l._beams.size() == 1 and not l._beams[0].visible, "%s: one beam, off at start" % path)
+		check(l._beams.size() == l._heads.size() and not l._beams[0].visible, "%s: a beam per headlight, off at start" % path)
+		for b: SpotLight3D in l._beams:
+			var lamp := b.get_parent() as MeshInstance3D
+			check(lamp in l._heads, "%s: the beam comes from a headlight" % path)
+			var at: Transform3D = l._xform_in_vehicle(b)
+			var aim: Vector3 = -at.basis.z  # low_pitch_deg down, side lamps toed out
+			var toe: float = signf(snappedf(at.origin.x, 0.01)) * sin(deg_to_rad(l.beam_toe_deg))
+			check(absf(aim.y - sin(deg_to_rad(l.low_pitch_deg))) < 0.01 and absf(aim.x - toe) < 0.01 and aim.z < -0.99,
+					"%s: beam ahead (side lamps a little outwards) whatever the lamp's tilt" % path)
+			check(b.position.z < lamp.mesh.get_aabb().position.z + 0.001, "%s: beam starts at the lamp's front face" % path)
 		check(l._tails[0].material_override == VehicleLights.TAIL, "%s: tail lamps always lit" % path)
 		l.cycle_beam()
 		check(l.beam == VehicleLights.Beam.LOW and l._beams[0].visible, "%s: L turns the headlights on" % path)
@@ -555,14 +564,72 @@ func test_vehicle_lamps_wired() -> void:
 		l.flash_on = false
 		check(l.lit_indicators() == Vector2i.ZERO, "%s: and go dark between flashes" % path)
 		v.free()
+	var pickup: VehicleBase = (load("res://vehicles/pickup/pickup.tscn") as PackedScene).instantiate()
+	var pl := VehicleLights.new()
+	pickup.add_child(pl)
+	pl._ready()
+	check(pl._beams.size() == 2
+			and absf(pl._beams[0].get_parent().position.x + pl._beams[1].get_parent().position.x) < 0.01
+			and absf(pl._beams[0].get_parent().position.x) > 0.4, "pickup: two beams, one from each headlight")
+	pickup.free()
 	var bike: Node = (load("res://vehicles/bike/bike.tscn") as PackedScene).instantiate()
-	var beam := bike.get_node_or_null(^"Body/Steer/HeadBeam") as SpotLight3D
-	check(beam != null and bike.get_node_or_null(^"Body/Steer/IndicatorFL") != null, "bike: beam and front indicators turn with the bars")
-	if beam:
-		var steer := bike.get_node(^"Body/Steer") as Node3D
-		var aim: Vector3 = -(steer.transform * beam.transform).basis.z
-		check(absf(aim.y) < 0.02 and aim.z < -0.99, "bike: beam level ahead despite the fork rake")
+	var head: Node = bike.get_node_or_null(^"Body/Steer/Headlight")
+	check(head != null and bike.get_node_or_null(^"Body/Steer/IndicatorFL") != null, "bike: headlight (so its beam) and front indicators turn with the bars")
 	bike.free()
+
+
+class _FakeSky:
+	extends Node
+	var dark: float = 0.0
+
+	func darkness() -> float:
+		return dark
+
+
+func test_headlights_follow_the_dark() -> void:
+	var v: VehicleBase = (load("res://vehicles/pickup/pickup.tscn") as PackedScene).instantiate()
+	var l := VehicleLights.new()
+	v.add_child(l)
+	l._ready()
+	var sky := _FakeSky.new()
+	l._tod = sky
+	v.occupied = true
+	l._physics_process(0.016)
+	check(l.beam == VehicleLights.Beam.OFF, "getting on by day: headlights stay off (L by hand)")
+	sky.dark = 1.0
+	l._physics_process(0.6)
+	check(l.beam == VehicleLights.Beam.LOW, "driving into the night: headlights come on by themselves")
+	sky.dark = 0.0
+	l._physics_process(0.6)
+	check(l.beam == VehicleLights.Beam.OFF, "and go off again at daybreak")
+	l.cycle_beam()
+	sky.dark = 1.0
+	l._physics_process(0.6)
+	sky.dark = 0.0
+	l._physics_process(0.6)
+	check(l.beam == VehicleLights.Beam.LOW, "set by hand: daybreak leaves them on")
+	l.toggle_indicator(VehicleLights.Indicate.RIGHT)
+	l.toggle_hazard()
+	v.occupied = false
+	l._physics_process(0.016)
+	check(l.beam == VehicleLights.Beam.OFF and l.indicate == VehicleLights.Indicate.NONE, "getting off: headlights and indicators off")
+	check(l.hazard, "parking lights stay on when asked for")
+	check(l._tails[0].material_override == VehicleLights.TAIL, "tail lamps still lit when parked")
+	sky.dark = 1.0
+	v.occupied = true
+	l._physics_process(0.016)
+	check(l.beam == VehicleLights.Beam.LOW and l._beams[0].visible and l._beams[1].visible, "getting on at night: both headlights on")
+	sky.dark = 0.4
+	l._physics_process(0.6)
+	check(l.beam == VehicleLights.Beam.LOW, "dusk wavering does not flick them off and on")
+	v.free()
+	sky.free()
+
+
+func test_camera_swing_starts_at_once() -> void:
+	check_near(ChaseCamera.ring_ease(0.0), 0.0, 0.0001, "swing starts at the current view")
+	check_near(ChaseCamera.ring_ease(1.0), 1.0, 0.0001, "and ends on the new one")
+	check(ChaseCamera.ring_ease(0.1) > 0.25, "it moves straight away (no slow start that reads as a pause)")
 
 
 func test_camera_ring_views() -> void:

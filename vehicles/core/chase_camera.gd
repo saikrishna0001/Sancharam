@@ -13,7 +13,8 @@ extends Node3D
 ## V goes round the vehicle: CHASE -> RIGHT -> FRONT -> LEFT -> FIRST PERSON -> CINEMATIC.
 ## Chase, right, front and left are points on one ring round the vehicle, and the camera
 ## swings round the ring between them (`ring_swing_time`) instead of cutting; first person
-## and cinematic cut. Right, front and left share one distance, height and downward tilt.
+## and cinematic cut. The swing eases out: it starts at once and settles (no pause on V).
+## Right, front and left share one distance, height and downward tilt.
 ## Reversing (any vehicle, from any view) swings the camera to the front view, looking back
 ## over the vehicle the way it is going, and back to the chosen view once it stops reversing.
 ## Outside views are pulled in front of anything between them and the vehicle (one ray a
@@ -58,7 +59,7 @@ const OUTSIDE_NEAR: float = 0.1
 @export var side_min_distance: float = 3.4
 @export var side_tilt_deg: float = 18.0  ## looking down at the vehicle
 @export var side_fov: float = 60.0
-@export var ring_swing_time: float = 0.45  ## s to swing a quarter of the way round
+@export var ring_swing_time: float = 0.35  ## s to swing a quarter of the way round
 @export_group("Motion blur")
 @export var blur_from_kmh: float = 50.0
 @export var blur_full_kmh: float = 140.0
@@ -152,6 +153,12 @@ func set_view(new_view: View, animate: bool = false) -> void:
 	if not animate:
 		snap_to_target()
 	view_changed.emit(VIEW_NAMES[view])
+
+
+## Swing progress: ease-out (cubic), so it moves the moment V is pressed and settles gently.
+static func ring_ease(t: float) -> float:
+	var u: float = 1.0 - clampf(t, 0.0, 1.0)
+	return 1.0 - u * u * u
 
 
 ## Ring views: behind, right, front, left.
@@ -296,7 +303,7 @@ func _update(rate: float, delta: float) -> void:
 			var at: Vector4 = _ring_goal(_shown, kmh)
 			if _ring_t < 1.0:
 				_ring_t = minf(_ring_t + delta / maxf(_ring_dur, 0.01), 1.0)
-				var e: float = smoothstep(0.0, 1.0, _ring_t)
+				var e: float = ring_ease(_ring_t)
 				var angle: float = _ring_from.x + _ring_turn * e
 				at = Vector4(angle + (at.x - ring_angle(_shown)) * e, lerpf(_ring_from.y, at.y, e),
 						lerpf(_ring_from.z, at.z, e), lerpf(_ring_from.w, at.w, e))
