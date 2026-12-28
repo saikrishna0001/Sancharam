@@ -462,7 +462,39 @@ func test_vehicles_are_weighted() -> void:
 		check(cfg.gravity_scale > 1.2 and cfg.gravity_scale < 2.0, "%s is heavier than plain gravity" % path)
 	var text: String = FileAccess.get_file_as_string("res://vehicles/core/vehicle_base.gd")
 	check(text.contains("_corner_mass * config.gravity_scale"), "springs carry the heavier weight (same sag)")
-	check(text.contains("_world_g / v2"), "the steering aid asks for no more lock than at 1 g")
+	check(text.contains("steer_ground_share * gravity_strength / v2"), "the steering aid uses the vehicle's own weight and the ground's bumps")
+
+
+func test_arcade_handling() -> void:
+	# Keys reach full lock fast and come back faster (no lazy return through centre).
+	var x: float = 0.0
+	for i: int in 10:
+		x = PlayerVehicleInput.ease_key(x, 1.0, 1.0 / 60.0)
+	check(is_equal_approx(x, 1.0), "full lock from the keys within 10 frames")
+	var back: float = PlayerVehicleInput.ease_key(1.0, -1.0, 0.05)
+	var into: float = PlayerVehicleInput.ease_key(0.0, 1.0, 0.05)
+	check(1.0 - back > into, "swapping direction is quicker than turning in")
+	for path: String in ["res://vehicles/bike/bike_config.tres", "res://vehicles/pickup/pickup_config.tres"]:
+		var c: VehicleConfig = load(path)
+		check(c.turn_assist > 0.0 and c.steer_speed_deg >= 300.0, "%s: quick hands and turn-in assist" % path)
+		check(c.peak_slip_deg() > 5.0 and c.peak_slip_deg() < 10.0, "%s: tyre peak found on the curve (%.1f)" % [path, c.peak_slip_deg()])
+	var text: String = FileAccess.get_file_as_string("res://vehicles/core/vehicle_base.gd")
+	check(text.contains("config.peak_slip_deg()"), "turn assist fades out as the rear tyres reach their peak")
+
+
+func test_motion_blur() -> void:
+	check_near(MotionBlurEffect.strength_for_speed(30.0, 50.0, 140.0), 0.0, 0.0001, "no blur in town")
+	check_near(MotionBlurEffect.strength_for_speed(200.0, 50.0, 140.0), 1.0, 0.0001, "full blur flat out")
+	var mid: float = MotionBlurEffect.strength_for_speed(95.0, 50.0, 140.0)
+	check(mid > 0.3 and mid < 0.7, "blur fades in with speed (%.2f at 95 km/h)" % mid)
+	var fx := MotionBlurEffect.new()
+	check(not fx.enabled and fx.needs_motion_vectors, "off until driven, reads the velocity buffer")
+	check(fx.effect_callback_type == CompositorEffect.EFFECT_CALLBACK_TYPE_POST_TRANSPARENT, "before tonemapping")
+	for path: String in ["res://core/rendering/motion_blur.glsl", "res://core/rendering/motion_blur_copy.glsl"]:
+		var file: RDShaderFile = load(path)
+		check(file != null and file.get_spirv().compile_error_compute == "", "%s compiles" % path)
+	var cam: String = FileAccess.get_file_as_string("res://vehicles/core/chase_camera.gd")
+	check(cam.contains("_blur.enabled = false") and cam.contains("GameSettings.motion_blur"), "chase camera drives it; off when inactive and with the setting off")
 
 
 func test_test_grounds_layout() -> void:

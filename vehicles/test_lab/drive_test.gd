@@ -16,7 +16,10 @@ extends Node
 signal finished(passed: bool)
 
 const SCENARIOS: Array[StringName] = [&"straight", &"high_speed", &"slalom", &"bumps", &"kerbs",
-	&"jump", &"slope", &"surfaces", &"figure_eight", &"reverse", &"suspension", &"tip_over"]
+	&"jump", &"slope", &"surfaces", &"figure_eight", &"reverse", &"suspension", &"tip_over",
+	&"handling_30", &"handling_60", &"handling_90"]
+## Handling: open asphalt for full-lock turns at speed (runs towards -Z, turns right first).
+const HANDLING_SPAWN := Vector3(-235.0, 0.0, -360.0)
 const BIKE_ONLY: Array[StringName] = [&"tip_over"]
 const GRIP_SURFACES: Array[StringName] = [&"asphalt", &"grass", &"dirt", &"gravel", &"mud", &"sand",
 	&"snow", &"water", &"ice"]
@@ -31,6 +34,14 @@ const BRAKE_DRIFT_MAX: float = 0.6  ## m sideways while braking straight
 ## peaks near 7.5 degrees (the lateral curve); past that it is sliding.
 const TURN_SLIP_MAX: float = 8.0  ## holding full lock
 const TURN_BRAKE_SLIP_MAX: float = 10.0  ## braking hard in the turn
+## Handling (full keyboard lock at 30/60/90 km/h): how quickly it answers the keys. Arcade
+## open-world handling turns in within a fifth of a second and swaps direction within a
+## third; it may grip past the tyre peak only briefly, and keeps most of its speed.
+const HANDLING_TURN_IN_MAX: float = 0.22  ## s to 63% of the held yaw rate
+const HANDLING_FLIP_MAX: float = 0.35  ## s from full right to 63% of full left
+const HANDLING_LAT_MIN: float = 0.85  ## g held at full lock
+const HANDLING_SLIP_MAX: float = 9.0  ## rear slip, degrees
+const HANDLING_KEPT_MIN: float = 85.0  ## % of the entry speed left after the turns
 const TURN_RADIUS: float = 9.0  ## m: the turn speed is what this radius allows on each surface
 ## Suspension (degrees of body pitch / roll against the parked pitch), from real vehicles:
 ## a pickup squats about 1 deg pulling away, dives 1.5-3 deg braking hard and rolls 3-6 deg
@@ -63,6 +74,13 @@ var _turn_kmh: float = 30.0
 var _lat_sum: float = 0.0
 var _lat_n: int = 0
 var _prev_vel: Vector3 = Vector3.ZERO
+## Handling runs: yaw rate (rad/s, + into the turn) every tick of the first turn and of the
+## swing across to the other side; speed going in / coming out; rear slip; bike lean.
+var _yaw_in := PackedFloat32Array()
+var _yaw_flip := PackedFloat32Array()
+var _handling_speed := Vector2.ZERO
+var _handling_slip: float = 0.0
+var _handling_lean: float = 0.0
 
 
 func start() -> void:
@@ -72,6 +90,8 @@ func start() -> void:
 			grip.append(StringName("%s_%s" % [kind, surface]))
 	if only == [&"grip"]:
 		_queue = grip
+	elif only == [&"handling"]:
+		_queue = [&"handling_30", &"handling_60", &"handling_90"]
 	elif not only.is_empty():
 		_queue = only.duplicate()
 	else:
@@ -111,7 +131,13 @@ func _next() -> void:
 		var mu: float = vehicle.config.grip * SurfaceType.lookup(surface).grip_at(5.0)
 		_turn_kmh = minf(30.0, sqrt(TURN_RADIUS * 0.9 * mu * 9.8) * 3.6)
 	var spawn: Vector3 = VehicleLabBuilder.pad_spawn(surface) if surface != &"" else \
-			(VehicleLabBuilder.pad_spawn(&"asphalt") if _name == &"suspension" else VehicleLabBuilder.SPAWNS[_name])
+			(VehicleLabBuilder.pad_spawn(&"asphalt") if _name == &"suspension" else \
+			(HANDLING_SPAWN if _handling_kmh() > 0.0 else VehicleLabBuilder.SPAWNS[_name]))
+	_yaw_in.clear()
+	_yaw_flip.clear()
+	_handling_speed = Vector2.ZERO
+	_handling_slip = 0.0
+	_handling_lean = 0.0
 	if String(_name).begins_with("turn_"):
 		spawn.x -= 7.0  # the right-hand circle then stays on the 26 m pad
 	if _name == &"tip_over":
@@ -165,6 +191,14 @@ func _steps(name: StringName) -> Array[Dictionary]:
 				{"time": 8.0, "brake": 1.0, "until_stopped": true}, {"time": 2.5},
 				{"time": 8.0, "throttle": 1.0, "until_kmh": 30.0}, {"time": 5.0, "cruise_kmh": 30.0, "steer": 0.6},
 				{"time": 6.0, "brake": 1.0, "until_stopped": true}]
+	var kmh: float = _handling_kmh()
+	if kmh > 0.0:
+		# 0 settle, 1 speed up, 2 straight, 3 full right (keyboard), 4 full left, 5 straighten, 6 stop.
+		return [settle, {"time": 14.0, "throttle": 1.0, "until_kmh": kmh}, {"time": 1.5, "cruise_kmh": kmh},
+			{"time": 3.0, "cruise_kmh": kmh, "steer": 1.0, "keyboard_steer": true},
+			{"time": 3.0, "cruise_kmh": kmh, "steer": -1.0, "keyboard_steer": true},
+			{"time": 1.0, "cruise_kmh": kmh, "steer": 0.0, "keyboard_steer": true},
+			{"time": 8.0, "brake": 1.0, "until_stopped": true}]
 	if String(name).begins_with("brake_"):
 		return [settle, {"time": 20.0, "throttle": 1.0, "until_kmh": _brake_kmh()},
 			{"time": 14.0, "brake": 1.0, "until_stopped": true}, {"time": 2.0, "rest": true}]
@@ -173,6 +207,91 @@ func _steps(name: StringName) -> Array[Dictionary]:
 			{"time": 5.0, "cruise_kmh": _turn_kmh, "steer": 1.0},
 			{"time": 8.0, "brake": 1.0, "steer": 1.0, "until_stopped": true}]
 	return [settle]
+
+
+## "handling_60" -> 60.0; other scenarios -> 0.
+func _handling_kmh() -> float:
+	var n: String = String(_name)
+	return float(n.trim_prefix("handling_")) if n.begins_with("handling_") else 0.0
+
+
+## Slip angle at the rear axle (degrees): the centre of mass slips sideways in any tight turn
+## just from the geometry, but the unsteered axle only does when its tyres slide.
+func _rear_slip(v: VehicleBase) -> float:
+	var b: Basis = v.global_basis
+	var fwd: Vector3 = Vector3(-b.z.x, 0.0, -b.z.z).normalized()
+	var right: Vector3 = Vector3(b.x.x, 0.0, b.x.z).normalized()
+	var rear := Vector3.ZERO
+	var n: int = 0
+	for w: VehicleWheel in v.wheels:
+		if not w.steer:
+			rear += w.global_position
+			n += 1
+	rear /= maxi(n, 1)
+	var v_rear: Vector3 = v.linear_velocity + v.angular_velocity.cross(rear - (v.global_transform * v.center_of_mass))
+	if Vector2(v_rear.x, v_rear.z).length() <= 2.0:
+		return 0.0
+	return absf(rad_to_deg(atan2(v_rear.dot(right), v_rear.dot(fwd))))
+
+
+## Handling run: yaw rate through the first turn and the swing across.
+func _measure_handling(v: VehicleBase) -> void:
+	var yaw: float = v.angular_velocity.dot(v.global_basis.y)
+	match _bot.index:
+		3:
+			if _bot.elapsed < get_physics_process_delta_time() * 1.5:
+				_handling_speed.x = v.speed_kmh()
+			_yaw_in.append(-yaw)  # right turn: yaw is negative
+			_handling_slip = maxf(_handling_slip, _rear_slip(v))
+			var bike := v as Motorbike
+			if bike:
+				_handling_lean = maxf(_handling_lean, absf(rad_to_deg(bike.visual_lean)))
+		4:
+			if _yaw_flip.is_empty():
+				_handling_speed.y = v.speed_kmh()
+			_yaw_flip.append(yaw)
+			_handling_slip = maxf(_handling_slip, _rear_slip(v))
+
+
+## Seconds until `samples` first reach 63 % of their mean over the last second (the steady turn).
+static func _rise_time(samples: PackedFloat32Array, dt: float) -> Vector2:
+	var n: int = samples.size()
+	var tail: int = mini(n, int(round(1.0 / dt)))
+	if n == 0 or tail == 0:
+		return Vector2(-1.0, 0.0)
+	var steady: float = 0.0
+	for i: int in range(n - tail, n):
+		steady += samples[i]
+	steady /= tail
+	for i: int in n:
+		if samples[i] >= steady * 0.63:
+			return Vector2(i * dt, steady)
+	return Vector2(-1.0, steady)
+
+
+func _handling_verdict() -> String:
+	var dt: float = get_physics_process_delta_time()
+	var turn_in: Vector2 = _rise_time(_yaw_in, dt)
+	var flip: Vector2 = _rise_time(_yaw_flip, dt)
+	var v_ms: float = _handling_kmh() / 3.6
+	var lat_g: float = v_ms * turn_in.y / 9.8
+	var radius: float = v_ms / maxf(turn_in.y, 0.001)
+	var kept: float = _handling_speed.y / maxf(_handling_speed.x, 0.1) * 100.0
+	if turn_in.x > HANDLING_TURN_IN_MAX:
+		_fail("slow to turn in (%.2f s)" % turn_in.x)
+	if flip.x > HANDLING_FLIP_MAX:
+		_fail("slow to change direction (%.2f s)" % flip.x)
+	if lat_g < HANDLING_LAT_MIN:
+		_fail("turns wide (%.2f g)" % lat_g)
+	if _handling_slip > HANDLING_SLIP_MAX:
+		_fail("rear slides %.1f deg at full lock" % _handling_slip)
+	if kept < HANDLING_KEPT_MIN:
+		_fail("scrubs speed in the turns (%.0f%% kept)" % kept)
+	var line: String = " in=%.2fs yaw=%.0fdeg/s lat=%.2fg R=%.0fm flip=%.2fs slip=%.1f kept=%.0f%%" % [turn_in.x,
+		rad_to_deg(turn_in.y), lat_g, radius, flip.x, _handling_slip, kept]
+	if vehicle is Motorbike:
+		line += " lean=%.0f" % _handling_lean
+	return line
 
 
 func _brake_kmh() -> float:
@@ -319,6 +438,8 @@ func _physics_process(delta: float) -> void:
 		_measure_grip(v, p)
 	if _name == &"suspension":
 		_measure_suspension(v)
+	if _handling_kmh() > 0.0:
+		_measure_handling(v)
 	# Parked phases (settle after the first half second, and "rest" steps): measure jitter.
 	var step: Dictionary = _bot.steps[mini(_bot.index, _bot.steps.size() - 1)]
 	var resting: bool = (_bot.index == 0 and _t > 0.7 and _name != &"tip_over") or bool(step.get("rest", false)) and _bot.elapsed > 1.0
@@ -453,6 +574,8 @@ func _end() -> void:
 	var grip_line: String = _grip_verdict(surface) if surface != &"" else ""
 	if _name == &"suspension":
 		grip_line += _suspension_verdict()
+	if _handling_kmh() > 0.0:
+		grip_line += _handling_verdict()
 	var line: String = "DRIVETEST %s %s max=%.0fkmh 0-100=%.1fs roll=%.0f pitch=%.0f slip=%.0f comp=%.2f rest=%.3f/%.3f" % [
 		_name, "PASS" if _failures.is_empty() else "FAIL", s["max_kmh"], s["t100"], s["max_roll"],
 		s["max_pitch"], s["max_slip"], s["max_comp"], rest_lin, rest_ang]

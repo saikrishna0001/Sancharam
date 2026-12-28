@@ -25,6 +25,7 @@ const BLUR_FADE: float = 0.2
 @onready var _screen: MenuSelector = %Screen
 @onready var _scale: MenuSelector = %RenderScale
 @onready var _vsync: MenuSelector = %VSync
+@onready var _motion_blur: MenuSelector = %MotionBlur
 @onready var _toast: MenuToast = %Toast
 
 var _quiet_focus: bool = false  ## true while the menu moves focus itself (no blip)
@@ -42,7 +43,7 @@ func _ready() -> void:
 	%YesQuit.pressed.connect(_on_quit)
 	_header.back_pressed.connect(_go_back)
 	for c: Control in [%Resume, %Save, %Load, %Settings, %Quit, %Back, %GoBack, %YesQuit,
-			_master, _music, _screen, _scale, _vsync]:
+			_master, _music, _screen, _scale, _vsync, _motion_blur]:
 		c.focus_entered.connect(_on_focus_moved)
 	_setup_selectors()
 	SaveSystem.failed.connect(_on_save_failed)
@@ -190,6 +191,7 @@ func _setup_selectors() -> void:
 		scales.append("%d%%" % roundi(s * 100.0))
 	_scale.options = scales
 	_vsync.options = PackedStringArray(["OFF", "ON"])
+	_motion_blur.options = PackedStringArray(["OFF", "ON"])
 
 	_master.changed.connect(func(i: int) -> void:
 		AudioManager.set_volume(&"Master", float(i) / VOLUME_STEPS)
@@ -205,6 +207,9 @@ func _setup_selectors() -> void:
 		AudioManager.play_ui(&"switch"))
 	_vsync.changed.connect(func(i: int) -> void:
 		GameSettings.set_vsync(i == 1)
+		AudioManager.play_ui(&"switch"))
+	_motion_blur.changed.connect(func(i: int) -> void:
+		GameSettings.set_motion_blur(i == 1)
 		AudioManager.play_ui(&"switch"))
 
 
@@ -224,3 +229,4 @@ func _sync_selectors() -> void:
 			best = i
 	_scale.index = best
 	_vsync.index = 1 if GameSettings.vsync else 0
+	_motion_blur.index = 1 if GameSettings.motion_blur else 0

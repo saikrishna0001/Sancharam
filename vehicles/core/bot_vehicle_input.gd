@@ -6,7 +6,8 @@ extends VehicleInput
 ## "cruise_kmh": target speed (throttle and brake hold it), "until_stopped": the step also
 ## ends once the vehicle is below 1 km/h (so a held brake never turns into reverse),
 ## "until_kmh": the step also ends once the vehicle reaches this speed, "aim": Vector3 world
-## point to steer towards (overrides "steer")}.
+## point to steer towards (overrides "steer"), "keyboard_steer": ease the steer value in and
+## out the way the keyboard does (PlayerVehicleInput.ease_key)}.
 
 var steps: Array[Dictionary] = []
 var elapsed: float = 0.0  ## time in the current step
@@ -30,7 +31,10 @@ func update(delta: float, vehicle: Node3D) -> void:
 	var s: Dictionary = steps[index]
 	throttle = float(s.get("throttle", 0.0))
 	brake = float(s.get("brake", 0.0))
+	var was_steer: float = steer
 	steer = float(s.get("steer", 0.0))
+	if bool(s.get("keyboard_steer", false)):
+		steer = PlayerVehicleInput.ease_key(was_steer, steer, delta)  # as a player's keys would
 	handbrake = bool(s.get("handbrake", false))
 	if s.has("aim"):
 		# Steer towards a world point (keeps a line over bumps).

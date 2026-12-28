@@ -11,6 +11,8 @@ extends Node3D
 ##                                       (with --drive-test and --shot-at=<s>: at that point of the run)
 ##   --view=<chase|inside|right|left|front|cinematic>  camera view to start in (for shots)
 ##   --debug-draw                        start with the wheel ray / force overlay on (F4)
+##   --gpu-time                          with --drive-test: prints the mean GPU frame time above
+##                                       50 km/h (GPUTIME line), e.g. with --motion-blur=on|off
 
 const SHOT_WARMUP_FRAMES: int = 30
 
@@ -48,6 +50,8 @@ func _ready() -> void:
 		_vehicle.debug_draw = true
 		_debug.visible = true
 	if args.has("drive-test"):
+		if args.has("gpu-time"):
+			_measure_gpu_time()
 		_drive_test(str(args["drive-test"]), str(args.get("shot", "")), float(args.get("shot-at", "0")))
 	elif args.has("shot"):
 		_camera.input_enabled = false
@@ -97,6 +101,19 @@ func _use(id: StringName, at: Transform3D) -> void:
 	_hud.vehicle = _vehicle
 	_debug.vehicle = _vehicle
 	_debug.visible = _vehicle.debug_draw
+
+
+## Mean GPU time of the frames drawn while the vehicle is over 50 km/h, printed at exit.
+func _measure_gpu_time() -> void:
+	var vp: RID = get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(vp, true)
+	var sum: Array[float] = [0.0, 0.0]
+	RenderingServer.frame_post_draw.connect(func() -> void:
+		if _vehicle and _vehicle.linear_velocity.length() * 3.6 > 50.0:
+			sum[0] += RenderingServer.viewport_get_measured_render_time_gpu(vp)
+			sum[1] += 1.0)
+	tree_exiting.connect(func() -> void:
+		print("GPUTIME frames=%d gpu=%.2fms" % [int(sum[1]), sum[0] / maxf(sum[1], 1.0)]))
 
 
 func _drive_test(names: String, shot: String = "", shot_at: float = 0.0) -> void:

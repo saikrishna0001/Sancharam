@@ -160,6 +160,16 @@ layout_mode = 2
 script = ExtResource("5_selector")
 caption = "VSYNC"
 
+[node name="Line5" type="Control" parent="Root/Center/Column/SettingsPage"]
+layout_mode = 2
+script = ExtResource("6_line")
+
+[node name="MotionBlur" type="Control" parent="Root/Center/Column/SettingsPage"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("5_selector")
+caption = "MOTION BLUR"
+
 [node name="Gap" type="Control" parent="Root/Center/Column/SettingsPage"]
 custom_minimum_size = Vector2(0, 10)
 layout_mode = 2

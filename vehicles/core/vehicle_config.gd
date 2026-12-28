@@ -36,6 +36,7 @@ extends Resource
 @export var grip: float = 1.05  ## friction coefficient on asphalt
 @export var lateral_curve: Curve  ## x: slip angle / max_slip_angle, y: share of grip
 @export var max_slip_angle_deg: float = 30.0
+var _peak_slip_deg: float = -1.0
 @export var rolling_resistance: float = 0.012
 @export_range(0.0, 1.0) var handbrake_rear_grip: float = 0.45  ## rear lateral grip while held
 
@@ -69,6 +70,10 @@ extends Resource
 @export var steer_grip_limit: float = 0.0
 ## Pulls the yaw rate towards the one the steering asks for, per second (0 = off).
 @export var yaw_assist: float = 0.0
+## Turn assist (arcade feel): helps the body rotate into the turn the steering asks for
+## while it is turning less than that or still swinging the other way, per second (0 = off).
+## The tyres still have to hold the line; past their grip it slides.
+@export var turn_assist: float = 0.0
 
 @export_group("Bike")
 @export var lean_max_deg: float = 45.0  ## full lean shown (physical + visual)
@@ -131,3 +136,18 @@ func spring_rate(corner_mass: float, axle: int = 0) -> float:
 ## Damping (N s/m) for one wheel on `axle` at damping ratio `zeta`.
 func damping(corner_mass: float, zeta: float, axle: int = 0) -> float:
 	return 2.0 * zeta * sqrt(spring_rate(corner_mass, axle) * corner_mass)
+
+
+## Slip angle where the lateral curve gives the most grip, degrees (cached).
+func peak_slip_deg() -> float:
+	if _peak_slip_deg < 0.0:
+		var best: float = 0.0
+		var at: float = 0.25
+		for i: int in range(1, 65):
+			var x: float = float(i) / 64.0
+			var y: float = lateral_curve.sample_baked(x) if lateral_curve != null else 0.0
+			if y > best:
+				best = y
+				at = x
+		_peak_slip_deg = at * max_slip_angle_deg
+	return _peak_slip_deg
