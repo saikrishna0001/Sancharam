@@ -16,6 +16,8 @@ extends Node3D
 ##                          (rough, rocky, water, snow, sand, mud); prints COURSETEST lines
 ##   --time=<hours>         set the clock (e.g. 18.4); --preset=<dawn|noon|golden_hour|night>
 ##                          jumps to a preset. Automated runs freeze the clock; --time-run keeps it going
+##   --lights=<low|high>    every vehicle's headlights on (shots); --indicate=<left|right|hazard>
+##                          flashes them; --brake-lights holds every brake lamp on
 
 const SHOT_WARMUP_FRAMES: int = 20
 
@@ -57,6 +59,7 @@ func _ready() -> void:
 	for v: VehicleBase in VehicleBase.all:
 		v.hold(0.6)
 		_place_on_ground(v)
+		_apply_light_args(v, args)
 	var cam: PlayerCamera = _player.get_node("CameraRig") as PlayerCamera
 	if automated:
 		cam.disable_input()
@@ -82,6 +85,23 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("save_screenshot"):
 		DevTools.save_viewport(get_viewport(), "user://screenshots/play_%s.png" % DevTools.timestamp())
+
+
+## --lights, --indicate and --brake-lights (screenshots of the lamps).
+func _apply_light_args(v: VehicleBase, args: Dictionary) -> void:
+	if v.lights == null:
+		return
+	if args.has("lights"):
+		v.lights.set_beam(VehicleLights.Beam.HIGH if str(args["lights"]) == "high" else VehicleLights.Beam.LOW)
+		v.lights.pinned = true  # kept through getting on, whatever the time of day
+	match str(args.get("indicate", "")):
+		"left":
+			v.lights.toggle_indicator(VehicleLights.Indicate.LEFT)
+		"right":
+			v.lights.toggle_indicator(VehicleLights.Indicate.RIGHT)
+		"hazard":
+			v.lights.toggle_hazard()
+	v.lights.force_brake = args.has("brake-lights")
 
 
 func _place_on_ground(body: Node3D) -> void:
@@ -248,6 +268,12 @@ func _ride_test_and_quit(shots_dir: String) -> void:
 		if not user.toggle():
 			fails.append("could not get on")
 		await _physics_seconds(0.3)
+		if v.lights and not v.lights.pinned:
+			# Headlights come on by themselves only after dark (by day: L by hand).
+			var lit_on: bool = v.lights.beam != VehicleLights.Beam.OFF
+			print("RIDETEST %s lights on getting on: %s (dark=%s)" % [v.name, VehicleLights.beam_name(v.lights.beam) if lit_on else "off", v.lights.is_dark()])
+			if lit_on != v.lights.is_dark():
+				fails.append("headlights %s on getting on (dark=%s)" % ["on" if lit_on else "off", v.lights.is_dark()])
 		var seat: Node3D = v.seat()
 		if seat == null or seat.get_child_count() == 0:
 			fails.append("model not on the seat")
@@ -281,7 +307,7 @@ func _ride_test_and_quit(shots_dir: String) -> void:
 			await _standstill_steer_check(v, fails, shots_dir)
 			await _reverse_walk_check(v as Motorbike, fails, shots_dir)
 		# Ride: a gentle weave at 25 km/h, then stop.
-		var bot := BotVehicleInput.new([{"time": 0.5}, {"time": 6.0, "cruise_kmh": 25.0, "slalom": 0.25, "period": 4.0},
+		var bot := BotVehicleInput.new([{"time": 0.5}, {"time": 8.5, "cruise_kmh": 25.0, "slalom": 0.25, "period": 4.0},
 				{"time": 5.0, "brake": 1.0, "until_stopped": true}])
 		v.input = bot
 		var start: Vector3 = v.global_position
@@ -290,7 +316,7 @@ func _ride_test_and_quit(shots_dir: String) -> void:
 		var shot_taken: bool = false
 		var posture: RiderPostureModifier = _posture(v)
 		var max_sway := Vector3.ZERO  # forward pitch braking, sideways in the weave, hip bob
-		while not bot.finished() and t < 14.0:
+		while not bot.finished() and t < 16.5:
 			await get_tree().physics_frame
 			t += get_physics_process_delta_time()
 			max_kmh = maxf(max_kmh, v.speed_kmh())
@@ -328,6 +354,8 @@ func _ride_test_and_quit(shots_dir: String) -> void:
 			fails.append("still on board")
 		if not _player.is_on_floor():
 			fails.append("not standing after getting off")
+		if v.lights and not v.lights.pinned and v.lights.beam != VehicleLights.Beam.OFF:
+			fails.append("headlights left on after getting off")
 		if gap < 0.6 or gap > 3.0:
 			fails.append("got off %.1f m away" % gap)
 		if get_viewport().get_camera_3d() != walk_cam:
@@ -616,6 +644,10 @@ func _reverse_walk_check(bike: Motorbike, fails: PackedStringArray, shots_dir: S
 			await _view_shot(bike, -bike.global_basis.x * 2.6 + Vector3.UP * 0.7, Vector3.UP * 0.5,
 					shots_dir.path_join("reverse_seq_%d.png" % seq))
 			seq += 1
+	var chase := get_tree().get_first_node_in_group(&"chase_camera") as ChaseCamera
+	var reverse_view: bool = chase != null and chase.is_reverse_view()
+	if shots_dir != "":
+		await _shot(shots_dir, "reverse_camera_motorbike")
 	var back: float = (from - bike.global_position).dot(-bike.global_basis.z)
 	var steps: int = bike.reverse_steps - steps_before
 	if back < 0.8:
@@ -628,10 +660,14 @@ func _reverse_walk_check(bike: Motorbike, fails: PackedStringArray, shots_dir: S
 		fails.append("reverse: a foot stops %.2f m short of its spot on the ground" % worst_miss)
 	if absf(rad_to_deg(bike.visual_lean)) > 3.0:
 		fails.append("reverse: bike leans %.0f deg (want upright on both feet)" % rad_to_deg(bike.visual_lean))
-	print("RIDETEST %s reverse back=%.2fm steps=%d both_feet=%s lean=%.1f miss=%.3fm" % [bike.name, back, steps,
-			both_down, rad_to_deg(bike.visual_lean), worst_miss])
-	bike.input = BotVehicleInput.new([{"time": 1.0}])
-	await _physics_seconds(0.8)
+	if not reverse_view:
+		fails.append("reverse: the camera did not turn to the front view")
+	print("RIDETEST %s reverse back=%.2fm steps=%d both_feet=%s lean=%.1f miss=%.3fm camera_front=%s" % [bike.name,
+			back, steps, both_down, rad_to_deg(bike.visual_lean), worst_miss, reverse_view])
+	bike.input = BotVehicleInput.new([{"time": 2.0}])
+	await _physics_seconds(ChaseCamera.REVERSE_HOLD + (chase.ring_swing_time if chase else 0.5) + 0.3)
+	if chase and chase.is_reverse_view():
+		fails.append("reverse: the camera stayed on the front view after stopping")
 
 
 ## Lowers the bike's bars 15 cm and moves them 10 cm forward (bars, grips and hand targets):
@@ -706,11 +742,11 @@ func _view_tour(v: VehicleBase, shots_dir: String) -> String:
 				await _physics_seconds(0.25)
 				await _shot(shots_dir, "view_%s_cinematic_%s" % [vname, String(ChaseCamera.Shot.keys()[s]).to_lower()])
 		else:
-			await _physics_seconds(0.2)
+			await _physics_seconds(0.2 + chase.ring_swing_time * 1.2)  # let the swing round arrive
 			await _shot(shots_dir, "view_%s_%s" % [vname, ChaseCamera.VIEW_NAMES[chase.view].to_lower().replace(" ", "_")])
 	if chase.view != ChaseCamera.View.CHASE:
 		return "V did not come back to the chase view"
-	if seen.size() != ChaseCamera.View.size() - 1 or seen[0] != "FIRST PERSON":
+	if seen.size() != ChaseCamera.View.size() - 1 or seen[0] != "RIGHT SIDE" or seen[1] != "FRONT VIEW":
 		return "view order wrong: %s" % ", ".join(seen)
 	# Where the rider's eyes are (for the inside camera marker).
 	var found: Array[Node] = v.seat().find_children("*", "Skeleton3D", true, false)

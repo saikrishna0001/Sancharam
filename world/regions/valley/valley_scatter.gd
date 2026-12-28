@@ -167,17 +167,20 @@ func _colliders(group_name: String, placed: Array, kind: String) -> void:
 	body.name = group_name + "Body"
 	body.set_meta(&"surface", &"rock" if kind == "rock" else &"wood")
 	add_child(body)
+	var hulls: Dictionary = {}  # Mesh -> ConvexPolygonShape3D, shared by every rock of that model
 	for item: Array in placed:
 		var xf: Transform3D = item[0]
-		var aabb: AABB = (item[1] as Mesh).get_aabb()
+		var mesh: Mesh = item[1]
+		var aabb: AABB = mesh.get_aabb()
 		var s: float = xf.basis.get_scale().x
-		var rot := Basis(xf.basis.get_rotation_quaternion())
 		var cs := CollisionShape3D.new()
 		if kind == "rock":
-			var box := BoxShape3D.new()
-			box.size = aabb.size * s * 0.85
-			cs.shape = box
-			cs.transform = Transform3D(rot, xf.origin + rot * (aabb.get_center() * s))
+			# The rock's own outline (its convex hull, uniformly scaled with it): a box round a
+			# rounded rock stood out past its surface, so vehicles hit air beside it.
+			if not hulls.has(mesh):
+				hulls[mesh] = mesh.create_convex_shape(true, false)
+			cs.shape = hulls[mesh]
+			cs.transform = xf
 		else:
 			var trunk_h: float = minf(aabb.size.y * 0.5, 4.0) * s
 			var cyl := CylinderShape3D.new()

@@ -98,6 +98,7 @@ func exit_vehicle() -> bool:
 	if _chase:
 		_chase.set_active(false)
 	_player.alight(spot, v.global_basis.get_euler().y)
+	_player.look_ahead()  # the head is free again for other uses (no glancing at vehicles)
 	exited.emit(v)
 	return true
 
@@ -115,6 +116,7 @@ func force_exit(keep_position: bool = false) -> void:
 		_chase.set_active(false)
 	var at: Vector3 = _player.global_position if keep_position else _exit_spot(v)
 	_player.alight(at, v.global_basis.get_euler().y)
+	_player.look_ahead()
 	exited.emit(v)
 
 
@@ -145,11 +147,6 @@ func _physics_process(delta: float) -> void:
 		if flat < v.enter_radius and flat < best:
 			best = flat
 			nearby = v
-	# On foot the player glances at the vehicle they could get on.
-	if nearby:
-		_player.look_at_point(nearby.global_position + Vector3.UP * 0.9)
-	else:
-		_player.look_ahead()
 
 
 ## A free, grounded spot beside the vehicle; above it as a last resort.

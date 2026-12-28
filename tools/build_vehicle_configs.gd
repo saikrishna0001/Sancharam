@@ -98,6 +98,7 @@ func _pickup_config() -> VehicleConfig:
 	var c := VehicleConfig.new()
 	c.mass = 1650.0
 	c.gravity_scale = 1.5  # weight: sits down on its tyres, stops harder (D-45)
+	c.headlight_power = 1.1  # per lamp: large lamps, seen past a long bonnet
 	c.center_of_mass = Vector3(0.0, 0.55, 0.1)
 	c.max_speed_kmh = 155.0
 	c.drag_coefficient = 0.45
@@ -242,6 +243,7 @@ func _build_bike(cfg: VehicleConfig) -> void:
 	_kickstand(body, root)
 	_bike_suspension(body, steer, root)
 	_bike_rider_points(body, steer, root)
+	_bike_lamps(body, steer, root)
 	var shape := CollisionShape3D.new()
 	shape.name = "Collision"
 	var box := BoxShape3D.new()
@@ -327,6 +329,7 @@ func _build_pickup(cfg: VehicleConfig) -> void:
 				root.add_child(cs)
 				cs.owner = root
 	_pickup_cab(body, root)
+	_pickup_lamps(body, root)
 	# name, x, z, front
 	for spec: Array in [["WheelFL", -0.86, -1.62, true], ["WheelFR", 0.86, -1.62, true],
 			["WheelRL", -0.86, 1.55, false], ["WheelRR", 0.86, 1.55, false]]:
@@ -578,6 +581,33 @@ func _cylinder(parent: Node, root: Node, node_name: String, radius: float, heigh
 	parent.add_child(mi)
 	mi.owner = root
 	return mi
+
+
+## Lamps (VehicleLights, D-53): front indicators on the bars so they turn with them, a tail
+## lamp at the end of the rear fender with an indicator either side. (The beam comes from the
+## headlight itself: VehicleLights puts one on every headlight.)
+func _bike_lamps(body: Node3D, steer: Node3D, root: Node) -> void:
+	var to_steer: Transform3D = steer.transform.affine_inverse()
+	var off: Material = load("res://shared/materials/pal_lamp_indicator_off.tres")
+	for side: float in [-1.0, 1.0]:
+		var n: String = "IndicatorF" + ("L" if side < 0.0 else "R")
+		var mi: MeshInstance3D = _box(steer, root, n, Vector3(0.08, 0.045, 0.045), Vector3.ZERO, off)
+		mi.transform = to_steer * Transform3D(Basis(), Vector3(side * 0.16, 0.84, -0.68))
+		_box(body, root, "IndicatorR" + ("L" if side < 0.0 else "R"), Vector3(0.07, 0.04, 0.04),
+				Vector3(side * 0.12, 0.74, 0.86), off)
+	_box(body, root, "Tail", Vector3(0.12, 0.06, 0.04), Vector3(0.0, 0.745, 0.9),
+			load("res://shared/materials/pal_lamp_tail.tres"))
+
+
+## Lamps (VehicleLights, D-53): the placeholder's headlights and tail lamps stay; amber
+## indicators beside the headlights and under the tail lamps. (Each headlight gets its own
+## beam from VehicleLights.)
+func _pickup_lamps(body: Node3D, root: Node) -> void:
+	var off: Material = load("res://shared/materials/pal_lamp_indicator_off.tres")
+	for side: float in [-1.0, 1.0]:
+		var s: String = "L" if side < 0.0 else "R"
+		_box(body, root, "IndicatorF" + s, Vector3(0.13, 0.09, 0.05), Vector3(side * 0.92, 1.0, -2.565), off)
+		_box(body, root, "IndicatorR" + s, Vector3(0.18, 0.1, 0.05), Vector3(side * 0.85, 0.88, 2.565), off)
 
 
 ## A hand target: at the wrist, its -Z along the fingers and +X along the thumb

@@ -17,6 +17,7 @@ extends Resource
 ## floats less over crests and bumps, and stops harder (grip comes from the load). Springs
 ## are sized for the heavier weight, so the ride height and sag stay the same.
 @export_range(0.5, 3.0) var gravity_scale: float = 1.0
+@export var headlight_power: float = 1.0  ## beam strength (VehicleLights): a pair of big lamps throws more
 
 @export_group("Suspension")
 @export var rest_length: float = 0.35  ## m of travel below the wheel mount

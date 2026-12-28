@@ -4,11 +4,13 @@ extends CanvasLayer
 ## Lab: `vehicle` is set directly and the controls are listed (`show_help`).
 ## World (`follow_player`): follows the player's VehicleUser - the read-out shows only while
 ## riding, and a prompt at the bottom centre says what F does ("F  RIDE", "F  GET OFF").
-## The camera view's name shows at the top for a moment when V changes it.
+## The camera view's name shows at the top for a moment when V changes it. Amber arrows
+## above the speed flash with the indicators; the info line names the beam when it is on.
 ## Updates ten times a second (text changes allocate).
 
 const THEME: Theme = preload("res://ui/theme/sancharam_theme.tres")
-const LAB_HELP: String = "W/S  THROTTLE / BRAKE (HOLD S TO REVERSE)   A/D  STEER   SPACE  HANDBRAKE\nR  RESET   V  CAMERA VIEW   TAB  SWITCH VEHICLE   F4  DEBUG   ESC  MENU"
+const LAB_HELP: String = "W/S  THROTTLE / BRAKE (HOLD S TO REVERSE)   A/D  STEER   SPACE  HANDBRAKE\nR  RESET   V  CAMERA VIEW   TAB  SWITCH VEHICLE   F4  DEBUG   ESC  MENU\nL  LIGHTS (LOW / HIGH / OFF)   SHIFT+A / SHIFT+D  INDICATORS   P  HAZARD LIGHTS"
+const SIGNAL_COLOR := Color(1.0, 0.62, 0.12)
 const VIEW_LABEL_SECONDS: float = 1.6
 
 @export var vehicle: VehicleBase
@@ -24,6 +26,8 @@ var _timer: float = 0.0
 var _user: VehicleUser
 var _view := Label.new()
 var _view_time: float = 0.0
+var _sig_l := Label.new()
+var _sig_r := Label.new()
 
 
 func _ready() -> void:
@@ -52,6 +56,20 @@ func _ready() -> void:
 	_info.offset_right = -36
 	_info.offset_bottom = -28
 	_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	for pair: Array in [[_sig_l, "<", -270.0], [_sig_r, ">", -96.0]]:
+		var l: Label = pair[0]
+		l.text = pair[1]
+		l.add_theme_font_size_override(&"font_size", 56)
+		l.add_theme_color_override(&"font_color", SIGNAL_COLOR)
+		l.add_theme_color_override(&"font_outline_color", Color(0, 0, 0, 0.8))
+		l.add_theme_constant_override(&"outline_size", 6)
+		l.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+		l.offset_left = pair[2]
+		l.offset_right = (pair[2] as float) + 60.0
+		l.offset_top = -200.0
+		l.offset_bottom = -130.0
+		l.visible = false
+		root.add_child(l)
 	_help.position = Vector2(24, 20)
 	_help.text = LAB_HELP
 	_help.visible = show_help
@@ -113,6 +131,7 @@ func _process(delta: float) -> void:
 		_view_time -= delta
 		_view.modulate.a = clampf(_view_time / 0.4, 0.0, 1.0)
 		_view.visible = _view_time > 0.0
+	_update_signals()
 	_timer -= delta
 	if _timer > 0.0:
 		return
@@ -129,6 +148,17 @@ func _process(delta: float) -> void:
 	var bike := vehicle as Motorbike
 	if bike:
 		_info.text = "LEAN %d   " % roundi(rad_to_deg(bike.visual_lean)) + _info.text
+	if vehicle.lights and vehicle.lights.beam != VehicleLights.Beam.OFF:
+		_info.text = VehicleLights.beam_name(vehicle.lights.beam) + "   " + _info.text
+
+
+## Every frame (visibility only, no text): the arrows follow the flashers exactly.
+func _update_signals() -> void:
+	var lit := Vector2i.ZERO
+	if vehicle and vehicle.lights and _speed.visible:
+		lit = vehicle.lights.lit_indicators()
+	_sig_l.visible = lit.x == 1
+	_sig_r.visible = lit.y == 1
 
 
 func _follow() -> void:
@@ -142,7 +172,7 @@ func _follow() -> void:
 	if _user.message_time > 0.0:
 		text = _user.message
 	elif vehicle:
-		text = "F  %s     V  VIEW" % vehicle.exit_verb
+		text = "F  %s     V  VIEW     L  LIGHTS" % vehicle.exit_verb
 	elif _user.nearby:
 		text = "F  " + _user.nearby.enter_verb
 	_prompt.text = text

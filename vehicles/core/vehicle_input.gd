@@ -9,6 +9,11 @@ var brake: float = 0.0  ## 0..1 (held when stopped: reverse)
 var steer: float = 0.0  ## -1 left .. 1 right
 var handbrake: bool = false
 var lean: float = 0.0  ## -1..1, rider lean (motorbike, WP2.3)
+## Lamp switches, true for the one tick they are pressed (VehicleLights).
+var lights_pressed: bool = false  ## headlights off -> low -> high
+var indicator_left_pressed: bool = false
+var indicator_right_pressed: bool = false
+var hazard_pressed: bool = false
 
 
 func update(_delta: float, _vehicle: Node3D) -> void:
@@ -21,3 +26,7 @@ func clear() -> void:
 	steer = 0.0
 	handbrake = false
 	lean = 0.0
+	lights_pressed = false
+	indicator_left_pressed = false
+	indicator_right_pressed = false
+	hazard_pressed = false
