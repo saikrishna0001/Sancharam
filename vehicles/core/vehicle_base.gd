@@ -29,7 +29,7 @@ signal gear_changed(gear: int)
 @export var cancel_spring_side_force: bool = false
 @export var debug_draw: bool = false
 @export var tyre_marks: bool = true  ## lay ruts and skid marks (TyreMarks)
-@export var wheel_spray: bool = true  ## dust, mud, grass bits and splashes off the tyres (WheelSpray)
+@export var wheel_spray: bool = false  ## dust, mud, grass bits and splashes off the tyres (WheelSpray); off for now (D-52)
 @export var reverse_delay: float = 0.35  ## s of brake at a standstill before reverse engages
 ## Parked and more than this far from `focus` (the player): frozen, because the terrain only
 ## has collision near the player. 0 = never.

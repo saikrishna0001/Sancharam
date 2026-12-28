@@ -453,6 +453,8 @@ func test_wheel_spray_kinds_and_rates() -> void:
 	check_near(WheelSpray.rate_for(0.5, 0.0), 0.0, 0.0001, "nothing at a crawl")
 	check(WheelSpray.rate_for(5.0, 0.0) > 0.3, "some at 18 km/h")
 	check_near(WheelSpray.rate_for(20.0, 0.0), 1.0, 0.0001, "full rate at speed")
+	var base: String = FileAccess.get_file_as_string("res://vehicles/core/vehicle_base.gd")
+	check(base.contains("var wheel_spray: bool = false"), "wheel spray off by default until it is warmed up at load (D-52)")
 	check_near(WheelSpray.rate_for(0.0, 0.8), 0.8, 0.0001, "a spinning tyre throws it up standing still")
 
 
