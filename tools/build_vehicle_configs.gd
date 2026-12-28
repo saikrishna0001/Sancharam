@@ -123,9 +123,11 @@ func _pickup_config() -> VehicleConfig:
 	c.brake_force = 9500.0
 	c.rear_brake_share = 0.6  # brake balance about 62/38, as most front-engined cars
 	c.traction_control = 0.92
-	c.max_steer_deg = 34.0
+	c.max_steer_deg = 36.0
+	c.steer_speed_deg = 320.0  # quick hands: lock to lock in about 0.2 s
 	c.steer_grip_limit = 0.9
 	c.yaw_assist = 1.5  # stability control: the rear holds its line under braking
+	c.turn_assist = 6.0  # arcade turn-in: rotates as the wheel turns
 	c.ensure_curves()
 	return c
 
@@ -170,8 +172,12 @@ func _bike_config() -> VehicleConfig:
 	c.brake_force = 3400.0  # with the extra weight (gravity_scale) the tyres take more
 	c.handbrake_force = 1400.0
 	c.max_steer_deg = 32.0
-	c.steer_speed_deg = 160.0
-	c.steer_grip_limit = 0.9
+	c.steer_speed_deg = 320.0
+	c.steer_grip_limit = 0.75
+	c.turn_assist = 6.0
+	c.lean_rate = 7.0  # tips into the turn quickly (the turn follows the lean)
+	c.lean_lead = 0.85  # leans by the turn the bars ask for, not the one already made
+	c.balance_frequency = 2.8
 	c.rear_brake_share = 0.45
 	c.traction_control = 0.92
 	c.wheelie_max_deg = 8.0

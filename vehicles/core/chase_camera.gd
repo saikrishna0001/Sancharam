@@ -13,6 +13,8 @@ extends Node3D
 ## Outside views are pulled in front of anything between them and the vehicle (one ray a
 ## frame). In the world it waits inactive until the player gets on something (VehicleUser
 ## calls follow() and set_active()).
+## Speed blur (MotionBlurEffect on this camera's Compositor) fades in from `blur_from_kmh`
+## to `blur_full_kmh`; it is off on foot, standing still and with the setting off.
 
 signal view_changed(view_name: String)
 
@@ -40,6 +42,10 @@ const OUTSIDE_NEAR: float = 0.1
 @export var capture_mouse_on_start: bool = true
 ## Metres the camera keeps above the terrain, whatever the view (CameraGround).
 @export var ground_clearance: float = 0.3
+@export_group("Motion blur")
+@export var blur_from_kmh: float = 50.0
+@export var blur_full_kmh: float = 140.0
+@export var blur_rate: float = 4.0  ## how quickly the blur follows the speed
 
 var input_enabled: bool = true
 var view: View = View.CHASE
@@ -57,6 +63,8 @@ var _anchor: Vector3 = Vector3.ZERO
 var _ray: PhysicsRayQueryParameters3D
 var _ground := CameraGround.new(self)
 
+var _blur := MotionBlurEffect.new()
+
 @onready var _camera: Camera3D = $Camera3D
 
 
@@ -66,6 +74,9 @@ func _ready() -> void:
 	add_to_group(&"chase_camera")
 	_ray = PhysicsRayQueryParameters3D.new()
 	_ray.collision_mask = 1  # world only: the vehicle and the player never block the view
+	var effects: Array[CompositorEffect] = [_blur]
+	_camera.compositor = Compositor.new()
+	_camera.compositor.compositor_effects = effects
 	snap_to_target()
 	if capture_mouse_on_start and not GameSettings.is_automated_run():
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -91,6 +102,8 @@ func set_active(active: bool) -> void:
 	input_enabled = active and not GameSettings.is_automated_run()
 	set_process(active)
 	set_process_unhandled_input(active)
+	_blur.strength = 0.0
+	_blur.enabled = false
 	if active:
 		snap_to_target()
 
@@ -162,6 +175,7 @@ func _start_view() -> void:
 func _process(delta: float) -> void:
 	if target == null:
 		return
+	_update_blur(delta)
 	if input_enabled and _can_orbit():
 		var stick := Vector2(Input.get_axis("look_left", "look_right"), Input.get_axis("look_up", "look_down"))
 		if stick.length() > 0.0:
@@ -332,3 +346,12 @@ func _ground_height(at: Vector3, fallback: float) -> float:
 	_ray.to = at + Vector3.DOWN * 30.0
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(_ray)
 	return (hit["position"] as Vector3).y if not hit.is_empty() else fallback
+
+
+func _update_blur(delta: float) -> void:
+	var body := target as RigidBody3D
+	var want: float = 0.0
+	if body and GameSettings.motion_blur:
+		want = MotionBlurEffect.strength_for_speed(body.linear_velocity.length() * 3.6, blur_from_kmh, blur_full_kmh)
+	_blur.strength = move_toward(_blur.strength, want, blur_rate * delta)
+	_blur.enabled = _blur.strength > 0.001

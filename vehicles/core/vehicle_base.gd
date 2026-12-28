@@ -68,6 +68,10 @@ var upside_down_time: float = 0.0
 var wheelbase: float = 2.5
 var occupied: bool = false  ## the player is driving it
 var ground_grip: float = 1.0  ## friction under the steered wheels (config grip x surface)
+## Share of ground_grip the steering may use: bumpy ground (gravel) keeps the tyre load
+## jumping, so the turn is held a little short of the limit there.
+var steer_ground_share: float = 1.0
+const ROUGH_STEER_LOSS: float = 12.0  ## share lost per metre of surface roughness (gravel 0.016: 19%)
 var brake_pressure: float = 0.0  ## 0..1 at the wheels: builds over `brake_build_time`
 ## What a rider feels, m/s^2 in the vehicle's frame (x right, y up, z back): acceleration
 ## minus gravity, smoothed a little. Parked on level ground it is (0, 9.8, 0); braking adds +z,
@@ -79,7 +83,6 @@ var _surface_provider: Node
 var _last_gear: int = 1
 var _stopped_brake_time: float = 0.0
 var gravity_strength: float = 9.8  ## m/s^2 on this vehicle (world gravity x config.gravity_scale)
-var _world_g: float = 9.8  ## world gravity: the driver aids ask for no more turn than at 1 g
 var _gravity: Vector3 = Vector3.DOWN * 9.8
 var _inv_inertia: Basis = Basis.IDENTITY  ## world space, refreshed every tick
 var _hold_time: float = 0.0  ## frozen for this long (waiting for the ground to exist)
@@ -132,8 +135,7 @@ func _ready() -> void:
 		w.damp_bump = config.damping(weight_mass, config.axle_bump(w.axle), w.axle)
 		w.damp_rebound = config.damping(weight_mass, config.axle_rebound(w.axle), w.axle)
 	gravity_scale = config.gravity_scale
-	_world_g = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
-	gravity_strength = _world_g * config.gravity_scale
+	gravity_strength = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)) * config.gravity_scale
 	_gravity = Vector3.DOWN * gravity_strength
 	gearbox = Gearbox.new(config.gear_ratios, config.final_drive)
 	gearbox.shift_up_rpm = config.shift_up_rpm
@@ -295,6 +297,7 @@ func _physics_process(delta: float) -> void:
 	contacts = 0
 	var driven_in_contact: int = 0
 	var grip_sum: float = 0.0
+	var rough_sum: float = 0.0
 	var grip_n: int = 0
 	for w: VehicleWheel in wheels:
 		_cast(w)
@@ -303,10 +306,13 @@ func _physics_process(delta: float) -> void:
 			if w.drive:
 				driven_in_contact += 1
 			if w.steer:
-				grip_sum += config.grip * SurfaceType.lookup(w.surface).grip_at(speed_forward)
+				var st: SurfaceType = SurfaceType.lookup(w.surface)
+				grip_sum += config.grip * st.grip_at(speed_forward)
+				rough_sum += st.roughness
 				grip_n += 1
 	if grip_n > 0:
 		ground_grip = grip_sum / grip_n
+		steer_ground_share = 1.0 - minf(rough_sum / grip_n * ROUGH_STEER_LOSS, 0.3)
 	_update_steering(delta)
 	var drive_share: float = drive_force / maxf(driven_in_contact, 1)
 	for w: VehicleWheel in wheels:
@@ -342,9 +348,8 @@ func _update_steering(delta: float) -> void:
 		var braking: float = clampf(input.brake if gearbox.gear >= 0 else input.throttle, 0.0, 1.0) * config.abs_limit
 		var lateral_share: float = config.steer_grip_limit * sqrt(maxf(1.0 - braking * braking, 0.3))
 		var v2: float = speed_forward * speed_forward
-		# World gravity, not the vehicle's heavier one: the extra weight adds grip margin
-		# (and braking) rather than more lock.
-		max_angle = minf(max_angle, atan(wheelbase * lateral_share * ground_grip * _world_g / v2))
+		# The vehicle's own (heavier) gravity: its tyres are loaded by that, so it corners harder.
+		max_angle = minf(max_angle, atan(wheelbase * lateral_share * ground_grip * steer_ground_share * gravity_strength / v2))
 	var target: float = -input.steer * max_angle  # steer right (+1) turns the wheels right (-angle)
 	var rate: float = deg_to_rad(config.steer_speed_deg)
 	if absf(target) > absf(steer_angle) and input.brake > 0.3 and gearbox.gear >= 0:
@@ -531,25 +536,40 @@ func _update_cockpit() -> void:
 		_foot_r.position = _foot_gas.position.lerp(_foot_brake.position, clampf(brake_pressure * 1.5, 0.0, 1.0))
 
 
-## Stability control: when the vehicle turns faster than the steering asks for
-## (v tan(steer) / wheelbase), or the wrong way, a yaw torque pulls it back, so a light rear
-## under braking does not swing round. Like a real stability system it only ever takes
-## rotation away: it never turns the vehicle harder than its tyres do (that is what slid
-## the bike sideways when braking at full lock).
+## Yaw control. Stability: when the vehicle turns faster than the steering asks for
+## (v tan(steer) / wheelbase, within what the grip allows) a yaw torque takes the extra
+## rotation away, so a light rear under braking does not swing round. Turn assist (arcade
+## feel, `config.turn_assist`): while it turns less than asked, or still the other way after
+## the steering has swung across, a torque helps it round, so it answers the bars at once
+## instead of waiting for the tyres to build up; it fades out as the rear tyres reach their
+## grip, so it never slides them. Without turn assist a wrong-way turn is
+## only taken out.
 func _yaw_assist(up: Vector3) -> void:
-	if config.yaw_assist <= 0.0 or contacts == 0 or absf(speed_forward) < 2.0:
+	if (config.yaw_assist <= 0.0 and config.turn_assist <= 0.0) or contacts == 0 or absf(speed_forward) < 2.0:
 		return
 	var wanted: float = speed_forward * tan(steer_angle) / wheelbase
-	var limit: float = ground_grip * _world_g / absf(speed_forward)
+	var limit: float = ground_grip * steer_ground_share * gravity_strength * maxf(config.steer_grip_limit, 0.5) / absf(speed_forward)
 	wanted = clampf(wanted, -limit, limit)
 	var yaw_rate: float = angular_velocity.dot(up)
-	var excess: float = yaw_rate - wanted
-	if signf(yaw_rate) == signf(wanted) and absf(yaw_rate) <= absf(wanted):
-		return  # turning less than asked (understeer): leave it to the tyres
-	if signf(yaw_rate) != signf(wanted):
-		excess = yaw_rate  # turning the wrong way: take all of it out
 	var yaw_inertia: float = 1.0 / maxf(up.dot(_inv_inertia * up), 1e-6)
-	apply_torque(up * -config.yaw_assist * yaw_inertia * excess)
+	var over: bool = signf(yaw_rate) == signf(wanted) and absf(yaw_rate) > absf(wanted)
+	if over or absf(wanted) < 0.01:
+		if config.yaw_assist > 0.0:
+			apply_torque(up * -config.yaw_assist * yaw_inertia * (yaw_rate - wanted))
+		return
+	if config.turn_assist > 0.0:
+		# Only while the rear tyres have grip to spare: it fades out as their slip nears the
+		# peak, so it sharpens the turn-in but never slides the rear at the limit.
+		var rear_slip: float = 0.0
+		for w: VehicleWheel in wheels:
+			if not w.steer:
+				# A rear tyre off the ground (a bump) has no grip to spare either.
+				rear_slip = maxf(rear_slip, w.slip_angle_deg if w.in_contact else INF)
+		var peak: float = config.peak_slip_deg()
+		var margin: float = clampf((peak * 0.85 - rear_slip) / (peak * 0.45), 0.0, 1.0)
+		apply_torque(up * -config.turn_assist * margin * yaw_inertia * (yaw_rate - wanted))
+	elif signf(yaw_rate) != signf(wanted) and config.yaw_assist > 0.0:
+		apply_torque(up * -config.yaw_assist * yaw_inertia * yaw_rate)  # turning the wrong way: take it out
 
 
 ## Mass a force along `dir` really moves, for the tyre at `r_contact` pushed at `r_apply`

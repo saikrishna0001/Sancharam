@@ -101,9 +101,11 @@ func test_settings_round_trip() -> void:
 	g.load_settings()
 	check_eq(g.vsync, true, "vsync on by default")
 	check_near(g.resolution_scale, 1.0, 0.001, "full scale by default")
+	check_eq(g.motion_blur, true, "motion blur on by default")
 	g.window_mode = GAME_SETTINGS.WindowMode.FULLSCREEN
 	g.resolution_scale = 0.75
 	g.vsync = false
+	g.motion_blur = false
 	check_eq(g.save_settings(), OK, "save")
 	var h: Node = GAME_SETTINGS.new()
 	h.settings_path = path
@@ -111,6 +113,7 @@ func test_settings_round_trip() -> void:
 	check_eq(h.window_mode, GAME_SETTINGS.WindowMode.FULLSCREEN, "window mode restored")
 	check_near(h.resolution_scale, 0.75, 0.001, "scale restored")
 	check_eq(h.vsync, false, "vsync restored")
+	check_eq(h.motion_blur, false, "motion blur setting restored")
 	g.free()
 	h.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))

@@ -19,11 +19,16 @@ var settings_path: String = "user://settings.cfg"
 var window_mode: WindowMode = WindowMode.WINDOWED
 var resolution_scale: float = 1.0  ## 3D render scale, 0.5..1.0 (FSR upscaling below 1)
 var vsync: bool = true
+var motion_blur: bool = true  ## speed blur while driving (ChaseCamera)
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	load_settings()
+	# `-- --motion-blur=on|off` for comparisons and benches; this run only, never saved.
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--motion-blur="):
+			motion_blur = a.trim_prefix("--motion-blur=") != "off"
 	apply()
 
 
@@ -42,12 +47,18 @@ func set_vsync(on: bool) -> void:
 	_changed()
 
 
+func set_motion_blur(on: bool) -> void:
+	motion_blur = on
+	_changed()
+
+
 func load_settings() -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(settings_path)  # a missing file keeps the defaults
 	window_mode = clampi(int(cfg.get_value(SECTION, "window_mode", WindowMode.WINDOWED)), 0, 1) as WindowMode
 	resolution_scale = clampf(float(cfg.get_value(SECTION, "resolution_scale", 1.0)), 0.5, 1.0)
 	vsync = bool(cfg.get_value(SECTION, "vsync", true))
+	motion_blur = bool(cfg.get_value(SECTION, "motion_blur", true))
 
 
 ## Writes the [video] section, keeping the file's other sections.
@@ -57,6 +68,7 @@ func save_settings() -> Error:
 	cfg.set_value(SECTION, "window_mode", int(window_mode))
 	cfg.set_value(SECTION, "resolution_scale", resolution_scale)
 	cfg.set_value(SECTION, "vsync", vsync)
+	cfg.set_value(SECTION, "motion_blur", motion_blur)
 	return cfg.save(settings_path)
 
 
