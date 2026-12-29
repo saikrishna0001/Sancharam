@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="VehicleConfig" format=3]
 
 [ext_resource type="Script" path="res://vehicles/core/vehicle_config.gd" id="1_v1dwd"]
+[ext_resource type="Resource" path="res://vehicles/bike/bike_audio.tres" id="9_audio"]
 
 [sub_resource type="Curve" id="Curve_7k5sa"]
 _data = [Vector2(0, 0), 0.0, 4.0, 1, 1, Vector2(0.25, 1), 4.0, -0.20000005, 1, 1, Vector2(0.5, 0.95), -0.20000005, -0.19999994, 1, 1, Vector2(1, 0.85), -0.19999994, 0.0, 1, 1]
@@ -63,3 +64,4 @@ balance_frequency = 2.8
 lean_rate = 7.0
 lean_lead = 0.85
 wheelie_max_deg = 8.0
+audio_set = ExtResource("9_audio")

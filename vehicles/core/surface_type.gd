@@ -36,6 +36,12 @@ const IDS: Array[StringName] = [&"asphalt", &"concrete", &"grass", &"dirt", &"gr
 @export var mark_color: Color = Color(0.05, 0.05, 0.05)
 @export var mark_life: float = 40.0  ## s before a mark has faded away
 
+@export_group("Tyre sound")
+## How a sliding tyre sounds here (VehicleAudio): a tonal squeal on hard ground, a gritty
+## scrub on loose ground. 0..1 of full volume at a full slide.
+@export_range(0.0, 1.0) var squeal: float = 0.0
+@export_range(0.0, 1.0) var scrub: float = 0.0
+
 static var _cache: Dictionary = {}
 
 

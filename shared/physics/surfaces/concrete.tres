@@ -12,3 +12,4 @@ bump_length = 2.0
 mark_skid = 0.7
 mark_color = Color(0.06, 0.06, 0.065, 1)
 mark_life = 90.0
+squeal = 0.9

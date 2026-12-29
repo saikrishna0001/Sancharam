@@ -54,11 +54,17 @@ func _ready() -> void:
 
 ## Called by VehicleBase once it knows the suspension length and the body.
 func setup(rest_length: float, radius: float, body: CollisionObject3D) -> void:
-	ray.target_position = Vector3(0.0, -(rest_length + radius), 0.0)
+	set_reach(rest_length, radius)
 	ray.clear_exceptions()
 	ray.add_exception(body)
 	spring_length = rest_length
 	prev_spring_length = rest_length
+
+
+## How far the ray looks for the ground (changes live without touching the suspension state).
+func set_reach(rest_length: float, radius: float) -> void:
+	if ray:
+		ray.target_position = Vector3(0.0, -(rest_length + radius), 0.0)
 
 
 ## Moves and spins the visual to match the suspension and road speed.

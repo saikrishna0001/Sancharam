@@ -30,13 +30,15 @@ func _init() -> void:
 	_action("vehicle_handbrake", 0.5, [_key(KEY_SPACE), _button(JOY_BUTTON_B)])
 	_action("vehicle_reset", 0.5, [_key(KEY_R), _button(JOY_BUTTON_DPAD_LEFT)])
 	_action("vehicle_enter_exit", 0.5, [_key(KEY_F), _button(JOY_BUTTON_Y)])
-	_action("toggle_vehicle_debug", 0.5, [_key(KEY_F4)])
+	_action("toggle_tuning_panel", 0.5, [_key(KEY_F4)])  # live vehicle tuning (TuningPanel)
+	_action("toggle_vehicle_debug", 0.5, [_key(KEY_F5)])  # suspension rays and tyre forces
 	_action("vehicle_camera", 0.5, [_key(KEY_V), _button(JOY_BUTTON_BACK)])
 	_action("lab_switch_vehicle", 0.5, [_key(KEY_TAB), _button(JOY_BUTTON_DPAD_DOWN)])
 	_action("vehicle_lights", 0.5, [_key(KEY_L), _button(JOY_BUTTON_RIGHT_STICK)])
 	_action("vehicle_indicator_left", 0.5, [_key_shift(KEY_A), _key_shift(KEY_LEFT), _button(JOY_BUTTON_LEFT_SHOULDER)])
 	_action("vehicle_indicator_right", 0.5, [_key_shift(KEY_D), _key_shift(KEY_RIGHT), _button(JOY_BUTTON_RIGHT_SHOULDER)])
 	_action("vehicle_hazard", 0.5, [_key(KEY_P), _button(JOY_BUTTON_DPAD_UP)])  # parking / hazard lights
+	_action("vehicle_horn", 0.5, [_key(KEY_H), _button(JOY_BUTTON_LEFT_STICK)])
 	ProjectSettings.set_setting("layer_names/3d_physics/layer_1", "world")
 	ProjectSettings.set_setting("layer_names/3d_physics/layer_2", "player")
 	ProjectSettings.set_setting("layer_names/3d_physics/layer_3", "vehicles")

@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://vehicles/core/vehicle_debug_draw.gd" id="7_dbg"]
 [ext_resource type="PackedScene" path="res://ui/pause_menu/pause_menu.tscn" id="8_pause"]
 [ext_resource type="PackedScene" path="res://vehicles/bike/bike.tscn" id="9_bike"]
+[ext_resource type="Script" path="res://ui/tuning/tuning_panel.gd" id="12_tune"]
 
 [node name="VehicleLab" type="Node3D"]
 script = ExtResource("1_lab")
@@ -59,3 +60,6 @@ script = ExtResource("7_dbg")
 vehicle = NodePath("../Pickup")
 
 [node name="PauseMenu" parent="." instance=ExtResource("8_pause")]
+
+[node name="TuningPanel" type="CanvasLayer" parent="."]
+script = ExtResource("12_tune")

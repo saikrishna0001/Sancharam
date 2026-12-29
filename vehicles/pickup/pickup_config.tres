@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="VehicleConfig" format=3]
 
 [ext_resource type="Script" path="res://vehicles/core/vehicle_config.gd" id="1_exx4l"]
+[ext_resource type="Resource" path="res://vehicles/pickup/pickup_audio.tres" id="9_audio"]
 
 [sub_resource type="Curve" id="Curve_3ivps"]
 _data = [Vector2(0, 0), 0.0, 4.0, 1, 1, Vector2(0.25, 1), 4.0, -0.20000005, 1, 1, Vector2(0.5, 0.95), -0.20000005, -0.19999994, 1, 1, Vector2(1, 0.85), -0.19999994, 0.0, 1, 1]
@@ -47,3 +48,4 @@ steer_speed_deg = 320.0
 steer_grip_limit = 0.9
 yaw_assist = 1.5
 turn_assist = 6.0
+audio_set = ExtResource("9_audio")

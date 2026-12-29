@@ -58,6 +58,7 @@ static var focus: Node3D
 
 var input: VehicleInput = VehicleInput.new()
 var lights: VehicleLights  ## head, tail and brake lamps, indicators, hazards (added at ready)
+var audio: VehicleAudio  ## engine, road and hit sounds (added at ready when the config has an AudioSet)
 var wheels: Array[VehicleWheel] = []
 var gearbox: Gearbox
 var steer_angle: float = 0.0  ## radians, + = left
@@ -102,13 +103,8 @@ var _prev_velocity: Vector3 = Vector3.ZERO
 func _ready() -> void:
 	if config == null:
 		config = VehicleConfig.new()
-	config.ensure_curves()
 	SurfaceType.preload_all()
-	mass = config.mass
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
-	center_of_mass = config.center_of_mass
-	if config.inertia != Vector3.ZERO:
-		inertia = config.inertia
 	can_sleep = false
 	# No engine damping: drag, rolling resistance and engine braking are modelled here.
 	linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
@@ -119,7 +115,6 @@ func _ready() -> void:
 		var w := child as VehicleWheel
 		if w:
 			wheels.append(w)
-	_corner_mass = config.mass / maxf(wheels.size(), 1)
 	var z_min: float = INF
 	var z_max: float = -INF
 	for w: VehicleWheel in wheels:
@@ -129,19 +124,8 @@ func _ready() -> void:
 		wheelbase = maxf(z_max - z_min, 0.5)
 	for w: VehicleWheel in wheels:
 		w.setup(config.rest_length, config.wheel_radius, self)
-		# Each axle has its own spring, compression and rebound damping.
-		# Sized for the corner's weight under this vehicle's gravity (sag stays the same).
-		var weight_mass: float = _corner_mass * config.gravity_scale
-		w.spring_k = config.spring_rate(weight_mass, w.axle)
-		w.damp_bump = config.damping(weight_mass, config.axle_bump(w.axle), w.axle)
-		w.damp_rebound = config.damping(weight_mass, config.axle_rebound(w.axle), w.axle)
-	gravity_scale = config.gravity_scale
-	gravity_strength = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)) * config.gravity_scale
-	_gravity = Vector3.DOWN * gravity_strength
 	gearbox = Gearbox.new(config.gear_ratios, config.final_drive)
-	gearbox.shift_up_rpm = config.shift_up_rpm
-	gearbox.shift_down_rpm = config.shift_down_rpm
-	gearbox.shift_time = config.shift_time
+	apply_config()
 	if player_controlled:
 		input = PlayerVehicleInput.new()
 		occupied = true
@@ -155,6 +139,13 @@ func _ready() -> void:
 	lights = VehicleLights.new()
 	lights.name = "Lights"
 	add_child(lights)
+	if config.audio_set:
+		contact_monitor = true  # impacts (VehicleAudio)
+		max_contacts_reported = 4
+		audio = VehicleAudio.new()
+		audio.name = "Audio"
+		audio.setup(self, config.audio_set)
+		add_child(audio)
 	_steering_wheel = get_node_or_null(^"Body/SteeringWheel") as Node3D
 	if _steering_wheel:
 		_steering_rest = _steering_wheel.transform.basis
@@ -166,6 +157,35 @@ func _ready() -> void:
 	add_to_group(&"vehicles")
 	add_to_group(&"persist")
 
+
+## Takes everything derived from `config` into the body, the wheels and the gearbox. Called
+## at ready and again whenever the config changes while driving (TuningPanel): masses,
+## springs, gravity and gear settings follow at once, without resetting the suspension.
+func apply_config() -> void:
+	config.ensure_curves()
+	config.values_changed()
+	mass = config.mass
+	center_of_mass = config.center_of_mass
+	inertia = config.inertia  # zero = from the colliders
+	_corner_mass = config.mass / maxf(wheels.size(), 1)
+	for w: VehicleWheel in wheels:
+		w.set_reach(config.rest_length, config.wheel_radius)
+		# Each axle has its own spring, compression and rebound damping.
+		# Sized for the corner's weight under this vehicle's gravity (sag stays the same).
+		var weight_mass: float = _corner_mass * config.gravity_scale
+		w.spring_k = config.spring_rate(weight_mass, w.axle)
+		w.damp_bump = config.damping(weight_mass, config.axle_bump(w.axle), w.axle)
+		w.damp_rebound = config.damping(weight_mass, config.axle_rebound(w.axle), w.axle)
+	gravity_scale = config.gravity_scale
+	gravity_strength = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)) * config.gravity_scale
+	_gravity = Vector3.DOWN * gravity_strength
+	if gearbox:
+		gearbox.ratios = config.gear_ratios
+		gearbox.final_drive = config.final_drive
+		gearbox.shift_up_rpm = config.shift_up_rpm
+		gearbox.shift_down_rpm = config.shift_down_rpm
+		gearbox.shift_time = config.shift_time
+		gearbox.gear = mini(gearbox.gear, gearbox.top_gear())
 
 func _enter_tree() -> void:
 	if not self in all:
