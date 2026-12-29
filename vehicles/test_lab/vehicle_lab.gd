@@ -2,7 +2,7 @@ extends Node3D
 ## Vehicle Lab root (WP2.1): ride the bike or drive the pickup round the test arena, or run
 ## the harness. Tab switches vehicle (it appears where the current one is); V cycles the camera views.
 ## Command line (after `--`):
-##   --vehicle=<bike|pickup|roadster>    vehicle to start with (default bike)
+##   --vehicle=<bike|pickup|roadster|offroader>  vehicle to start with (default bike)
 ##   --drive-test[=straight,slalom,...]  scripted scenarios (see DriveTest) on that vehicle,
 ##                                       prints DRIVETEST lines and quits with 0 on pass, 1 on fail.
 ##                                       Add `--fixed-fps 60` before `--` to run faster than real time.
@@ -32,7 +32,7 @@ var _record_path: String = ""
 
 
 func _ready() -> void:
-	_vehicles = {&"bike": %Motorbike, &"pickup": %Pickup, &"roadster": %Roadster}
+	_vehicles = {&"bike": %Motorbike, &"pickup": %Pickup, &"roadster": %Roadster, &"offroader": %Offroader}
 	var args: Dictionary = DevTools.parse_user_args()
 	if args.has("record-audio"):
 		_record_path = str(args["record-audio"])
@@ -41,7 +41,7 @@ func _ready() -> void:
 		_recorder.set_recording_active(true)
 	var start := StringName(str(args.get("vehicle", "bike")))
 	if not _vehicles.has(start):
-		push_error("--vehicle: unknown '%s' (bike, pickup or roadster)" % start)
+		push_error("--vehicle: unknown '%s' (bike, pickup, roadster or offroader)" % start)
 		start = &"bike"
 	for id: StringName in _vehicles:
 		if id != start:
@@ -96,7 +96,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_vehicle.reset_upright()
 		_camera.snap_to_target()
 	elif event.is_action_pressed("lab_switch_vehicle") and _vehicle.player_controlled:
-		var order: Array = _vehicles.keys()  # bike -> pickup -> roadster -> bike
+		var order: Array = _vehicles.keys()  # bike -> pickup -> roadster -> offroader -> bike
 		var next: StringName = order[(order.find(_vehicle_id) + 1) % order.size()]
 		var yaw: float = _vehicle.global_basis.get_euler().y
 		var at := Transform3D(Basis(Vector3.UP, yaw), _vehicle.global_position + Vector3.UP * 0.3)

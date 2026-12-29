@@ -380,31 +380,40 @@ material_override = ExtResource("9_l2bj6")
 mesh = SubResource("BoxMesh_fwh8o")
 
 [node name="SeatBase" type="MeshInstance3D" parent="Body" unique_id=1430767393]
+cast_shadow = 0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.87, -0.16)
 material_override = ExtResource("9_l2bj6")
 mesh = SubResource("BoxMesh_g7e2f")
 
 [node name="SeatBack" type="MeshInstance3D" parent="Body" unique_id=2103041462]
+cast_shadow = 0
 transform = Transform3D(1, 0, 0, 0, 0.9781476, 0.2079117, 0, -0.2079117, 0.9781476, 0, 1.26, 0.18)
 material_override = ExtResource("9_l2bj6")
 mesh = SubResource("BoxMesh_vjnuv")
 
 [node name="Dashboard" type="MeshInstance3D" parent="Body" unique_id=2040703538]
+cast_shadow = 0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, -1.08)
 material_override = ExtResource("9_l2bj6")
 mesh = SubResource("BoxMesh_ryerj")
 
 [node name="Mirror" type="MeshInstance3D" parent="Body" unique_id=106441781]
+cast_shadow = 0
+visibility_range_end = 15.0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.9, -1.12)
 material_override = ExtResource("6_ljm2i")
 mesh = SubResource("BoxMesh_6wori")
 
 [node name="Gauges" type="MeshInstance3D" parent="Body" unique_id=377228674]
+cast_shadow = 0
+visibility_range_end = 15.0
 transform = Transform3D(1, 0, 0, 0, 0.9396926, 0.34202012, 0, -0.34202012, 0.9396926, -0.45, 1.36, -0.92)
 material_override = ExtResource("10_nvmof")
 mesh = SubResource("BoxMesh_uj6a1")
 
 [node name="Speedo" type="MeshInstance3D" parent="Body/Gauges" unique_id=395064449]
+cast_shadow = 0
+visibility_range_end = 15.0
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, -0.085, 0, 0.022)
 material_override = ExtResource("3_io6vj")
 mesh = SubResource("CylinderMesh_wdbub")
@@ -413,11 +422,15 @@ mesh = SubResource("CylinderMesh_wdbub")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.007, 0)
 
 [node name="Hand" type="MeshInstance3D" parent="Body/Gauges/Speedo/Needle" unique_id=691926981]
+cast_shadow = 0
+visibility_range_end = 15.0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.02)
 material_override = ExtResource("4_jv382")
 mesh = SubResource("BoxMesh_cdfwy")
 
 [node name="Tacho" type="MeshInstance3D" parent="Body/Gauges" unique_id=1243060235]
+cast_shadow = 0
+visibility_range_end = 15.0
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0.085, 0, 0.022)
 material_override = ExtResource("3_io6vj")
 mesh = SubResource("CylinderMesh_q8wkt")
@@ -426,11 +439,15 @@ mesh = SubResource("CylinderMesh_q8wkt")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.007, 0)
 
 [node name="Hand" type="MeshInstance3D" parent="Body/Gauges/Tacho/Needle" unique_id=1626041778]
+cast_shadow = 0
+visibility_range_end = 15.0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.02)
 material_override = ExtResource("4_jv382")
 mesh = SubResource("BoxMesh_xo6kv")
 
 [node name="Column" type="MeshInstance3D" parent="Body" unique_id=1322934774]
+cast_shadow = 0
+visibility_range_end = 15.0
 transform = Transform3D(1, 0, 0, 0, 0.42261824, -0.9063078, 0, 0.9063078, 0.42261824, -0.45, 1.25, -0.8)
 material_override = ExtResource("10_nvmof")
 mesh = SubResource("CylinderMesh_n1re8")
@@ -439,14 +456,20 @@ mesh = SubResource("CylinderMesh_n1re8")
 transform = Transform3D(1, 0, 0, 0, 0.42261824, -0.9063078, 0, 0.9063078, 0.42261824, -0.45, 1.34, -0.64)
 
 [node name="Rim" type="MeshInstance3D" parent="Body/SteeringWheel" unique_id=1941516948]
+cast_shadow = 0
+visibility_range_end = 15.0
 material_override = ExtResource("10_nvmof")
 mesh = SubResource("TorusMesh_vjhhx")
 
 [node name="Spoke" type="MeshInstance3D" parent="Body/SteeringWheel" unique_id=1028102878]
+cast_shadow = 0
+visibility_range_end = 15.0
 material_override = ExtResource("10_nvmof")
 mesh = SubResource("BoxMesh_4w3jn")
 
 [node name="Hub" type="MeshInstance3D" parent="Body/SteeringWheel" unique_id=1635427203]
+cast_shadow = 0
+visibility_range_end = 15.0
 material_override = ExtResource("10_nvmof")
 mesh = SubResource("CylinderMesh_v7ijg")
 
@@ -457,11 +480,15 @@ transform = Transform3D(0, -0.9438584, -0.33035043, 0, -0.33035043, 0.9438584, -
 transform = Transform3D(0, -0.9438584, 0.33035043, 0, 0.33035043, 0.9438584, -1, 0, 0, 0.21732102, 0.056631498, 0)
 
 [node name="PedalGas" type="MeshInstance3D" parent="Body" unique_id=203543882]
+cast_shadow = 0
+visibility_range_end = 15.0
 transform = Transform3D(1, 0, 0, 0, 0.57357645, -0.81915206, 0, 0.81915206, 0.57357645, -0.33, 0.76, -0.98)
 material_override = ExtResource("6_ljm2i")
 mesh = SubResource("BoxMesh_desyv")
 
 [node name="PedalBrake" type="MeshInstance3D" parent="Body" unique_id=141250776]
+cast_shadow = 0
+visibility_range_end = 15.0
 transform = Transform3D(1, 0, 0, 0, 0.57357645, -0.81915206, 0, 0.81915206, 0.57357645, -0.5, 0.78, -0.98)
 material_override = ExtResource("6_ljm2i")
 mesh = SubResource("BoxMesh_oet7r")

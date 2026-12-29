@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="VehicleConfig" format=3]
+
+[ext_resource type="Resource" path="res://vehicles/pickup/pickup_audio.tres" id="1_hn7wm"]
+[ext_resource type="Script" path="res://vehicles/core/vehicle_config.gd" id="2_ixvk8"]
+
+[sub_resource type="Curve" id="Curve_3ivps"]
+_data = [Vector2(0, 0), 0.0, 4.0, 1, 1, Vector2(0.25, 1), 4.0, -0.20000005, 1, 1, Vector2(0.5, 0.95), -0.20000005, -0.19999994, 1, 1, Vector2(1, 0.85), -0.19999994, 0.0, 1, 1]
+point_count = 4
+
+[sub_resource type="Curve" id="Curve_mlqh8"]
+_data = [Vector2(0, 1), 0.0, -1.2857143, 1, 1, Vector2(0.35, 0.55), -1.2857143, -0.50769234, 1, 1, Vector2(1, 0.22), -0.50769234, 0.0, 1, 1]
+point_count = 3
+
+[sub_resource type="Curve" id="Curve_qaiif"]
+_data = [Vector2(0, 0.45), 0.0, 1.1333333, 1, 1, Vector2(0.15, 0.62), 1.1333333, 0.95, 1, 1, Vector2(0.55, 1), 0.95, -0.40000004, 1, 1, Vector2(1, 0.82), -0.40000004, 0.0, 1, 1]
+point_count = 4
+
+[resource]
+script = ExtResource("2_ixvk8")
+mass = 1540.0
+center_of_mass = Vector3(0, 0.52, 0.02)
+max_speed_kmh = 125.0
+drag_coefficient = 0.55
+downforce_coefficient = 0.3
+anti_roll = 900.0
+gravity_scale = 1.5
+rest_length = 0.3
+max_compression = 0.21
+spring_frequency = 1.4
+damping_ratio_bump = 0.38
+damping_ratio_rebound = 0.55
+rear_spring_frequency = 1.5
+rear_damping_ratio_bump = 0.35
+rear_damping_ratio_rebound = 0.6
+wheel_radius = 0.4
+lateral_curve = SubResource("Curve_3ivps")
+torque_curve = SubResource("Curve_qaiif")
+max_torque = 330.0
+redline_rpm = 5200.0
+gear_ratios = PackedFloat32Array(3.8, 2.3, 1.5, 1.05)
+final_drive = 4.1
+shift_up_rpm = 4800.0
+shift_down_rpm = 2100.0
+brake_force = 9500.0
+traction_control = 0.92
+max_steer_deg = 36.0
+steer_curve = SubResource("Curve_mlqh8")
+steer_speed_deg = 320.0
+steer_grip_limit = 0.9
+yaw_assist = 1.5
+turn_assist = 6.0
+audio_set = ExtResource("1_hn7wm")

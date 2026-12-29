@@ -167,7 +167,8 @@ func test_bike_config_balance_values_are_sane() -> void:
 
 
 func test_vehicles_have_a_seat_and_exit_points_for_the_player() -> void:
-	for path: String in ["res://vehicles/bike/bike.tscn", "res://vehicles/pickup/pickup.tscn"]:
+	for path: String in ["res://vehicles/bike/bike.tscn", "res://vehicles/pickup/pickup.tscn",
+			"res://vehicles/offroader/offroader.tscn"]:
 		var v: Node = (load(path) as PackedScene).instantiate()
 		check(v.has_node("Body/Seat"), "%s has Body/Seat" % path)
 		check(v.has_node("ExitLeft") and v.has_node("ExitRight"), "%s has both exit markers" % path)
@@ -244,7 +245,8 @@ func test_bike_has_a_kickstand_and_tyre_widths() -> void:
 
 
 func test_configs_have_driver_aids_and_brake_balance() -> void:
-	for path: String in ["res://vehicles/pickup/pickup_config.tres", "res://vehicles/bike/bike_config.tres"]:
+	for path: String in ["res://vehicles/pickup/pickup_config.tres", "res://vehicles/bike/bike_config.tres",
+			"res://vehicles/offroader/offroader_config.tres"]:
 		var c: Resource = load(path)
 		check(c.rear_brake_share < 1.0 and c.rear_brake_share > 0.3, "%s: rear brakes weaker than the front" % path)
 		check(c.traction_control > 0.8 and c.traction_control < 1.0, "%s: traction control on" % path)
@@ -255,7 +257,8 @@ func test_configs_have_driver_aids_and_brake_balance() -> void:
 
 
 func test_vehicles_have_rider_ik_markers_and_an_eye() -> void:
-	for path: String in ["res://vehicles/bike/bike.tscn", "res://vehicles/pickup/pickup.tscn"]:
+	for path: String in ["res://vehicles/bike/bike.tscn", "res://vehicles/pickup/pickup.tscn",
+			"res://vehicles/offroader/offroader.tscn"]:
 		var v: Node = (load(path) as PackedScene).instantiate()
 		for m: String in ["IkHandL", "IkHandR", "IkElbowL", "IkElbowR", "IkFootL", "IkFootR", "IkKneeL", "IkKneeR"]:
 			check(v.find_child(m, true, false) != null, "%s has marker %s" % [path, m])
@@ -423,7 +426,8 @@ func test_each_axle_has_its_own_spring_compression_and_rebound() -> void:
 	check_near(c.axle_bump(1), 0.3, 0.0001, "rear compression damping")
 	check_near(c.axle_rebound(1), 0.8, 0.0001, "rear rebound damping")
 	check(c.damping(100.0, c.axle_rebound(1), 1) > c.damping(100.0, c.axle_bump(1), 1), "rebound firmer than compression")
-	for path: String in ["res://vehicles/bike/bike_config.tres", "res://vehicles/pickup/pickup_config.tres"]:
+	for path: String in ["res://vehicles/bike/bike_config.tres", "res://vehicles/pickup/pickup_config.tres",
+			"res://vehicles/offroader/offroader_config.tres"]:
 		var cfg: Resource = load(path)
 		check(cfg.rear_spring_frequency > 0.0, "%s sets its rear suspension" % path)
 		check(cfg.axle_rebound(1) > cfg.axle_bump(1), "%s: rear rebound firmer than compression" % path)
@@ -459,7 +463,8 @@ func test_wheel_spray_kinds_and_rates() -> void:
 
 
 func test_vehicles_are_weighted() -> void:
-	for path: String in ["res://vehicles/bike/bike_config.tres", "res://vehicles/pickup/pickup_config.tres"]:
+	for path: String in ["res://vehicles/bike/bike_config.tres", "res://vehicles/pickup/pickup_config.tres",
+			"res://vehicles/offroader/offroader_config.tres"]:
 		var cfg: Resource = load(path)
 		check(cfg.gravity_scale > 1.2 and cfg.gravity_scale < 2.0, "%s is heavier than plain gravity" % path)
 	var text: String = FileAccess.get_file_as_string("res://vehicles/core/vehicle_base.gd")
@@ -476,7 +481,8 @@ func test_arcade_handling() -> void:
 	var back: float = PlayerVehicleInput.ease_key(1.0, -1.0, 0.05)
 	var into: float = PlayerVehicleInput.ease_key(0.0, 1.0, 0.05)
 	check(1.0 - back > into, "swapping direction is quicker than turning in")
-	for path: String in ["res://vehicles/bike/bike_config.tres", "res://vehicles/pickup/pickup_config.tres"]:
+	for path: String in ["res://vehicles/bike/bike_config.tres", "res://vehicles/pickup/pickup_config.tres",
+			"res://vehicles/offroader/offroader_config.tres"]:
 		var c: VehicleConfig = load(path)
 		check(c.turn_assist > 0.0 and c.steer_speed_deg >= 300.0, "%s: quick hands and turn-in assist" % path)
 		check(c.peak_slip_deg() > 5.0 and c.peak_slip_deg() < 10.0, "%s: tyre peak found on the curve (%.1f)" % [path, c.peak_slip_deg()])
@@ -519,7 +525,8 @@ func test_camera_ground_passes_through_without_terrain() -> void:
 
 
 func test_vehicle_lamps_wired() -> void:
-	for path: String in ["res://vehicles/bike/bike.tscn", "res://vehicles/pickup/pickup.tscn"]:
+	for path: String in ["res://vehicles/bike/bike.tscn", "res://vehicles/pickup/pickup.tscn",
+			"res://vehicles/offroader/offroader.tscn"]:
 		var v: VehicleBase = (load(path) as PackedScene).instantiate()
 		var l := VehicleLights.new()
 		v.add_child(l)
@@ -812,3 +819,69 @@ func test_roadster_model_on_the_hero_rig() -> void:
 	check(hero.get_node_or_null("Body/Model") == null, "the hero bike keeps its own model")
 	r.free()
 	hero.free()
+
+
+func test_offroader_model_on_the_pickup_rig() -> void:
+	var o := (load("res://vehicles/offroader/offroader.tscn") as PackedScene).instantiate() as VehicleBase
+	check(o != null and not o is Motorbike, "the off-roader is a four-wheeled vehicle")
+	if o == null:
+		return
+	check(o.config.resource_path == "res://vehicles/offroader/offroader_config.tres", "its own tuning file")
+	check(o.config.audio_set != null, "it has sounds")
+	check(o.rider_visible and o.rider_pose == &"drive", "the driver shows at the wheel")
+	var wheels: int = 0
+	var driven: int = 0
+	var steered: int = 0
+	var g: float = ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)
+	for child: Node in o.get_children():
+		var w := child as VehicleWheel
+		if w == null:
+			continue
+		wheels += 1
+		driven += 1 if w.drive else 0
+		steered += 1 if w.steer else 0
+		check(w.get_node_or_null("Visual/Model") != null and w.get_node_or_null("Visual/WheelRR") == null,
+				"%s carries the wheel model, not the pickup's cylinder" % w.name)
+		# Mounted so the wheel's centre sits at the tyre's radius once the spring has settled.
+		var sag: float = g / pow(TAU * o.config.axle_frequency(w.axle), 2.0)
+		check_near(w.position.y, o.config.wheel_radius + o.config.rest_length - sag, 0.001, "%s at its rest height" % w.name)
+	check_eq(wheels, 4, "four wheels")
+	check_eq(driven, 4, "four-wheel drive")
+	check_eq(steered, 2, "front-wheel steering")
+	var model_tris: int = 0
+	for path: String in ["Body/Model", "WheelFL/Visual/Model", "WheelFR/Visual/Model", "WheelRL/Visual/Model",
+			"WheelRR/Visual/Model", "Body/HeadlightL", "Body/HeadlightR", "Body/IndicatorFL", "Body/IndicatorFR",
+			"Body/TailL", "Body/TailR", "Body/IndicatorRL", "Body/IndicatorRR"]:
+		var mi := o.get_node_or_null(path) as MeshInstance3D
+		check(mi != null and mi.mesh != null, "%s has its mesh" % path)
+		if mi == null or mi.mesh == null:
+			continue
+		for s: int in mi.mesh.get_surface_count():
+			var arrays: Array = mi.mesh.surface_get_arrays(s)
+			var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+			model_tris += idx.size() / 3 if idx.size() > 0 else (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
+	check(model_tris > 5000 and model_tris <= 8000, "model within the 8k car budget (%d)" % model_tris)
+	# The cab is open: the pickup's boxes are gone, its controls stay and work.
+	for gone: String in ["Body/Hood", "Body/Roof", "Body/SeatBase", "Body/Dashboard", "Body/BedFloor"]:
+		check(o.get_node_or_null(gone) == null, "the pickup's %s is gone" % gone)
+	check(o.find_child("IkHandL", true, false).get_parent().name == &"SteeringWheel", "hands ride on the wheel")
+	for m: String in ["Body/Gauges/Speedo/Needle", "Body/Gauges/Tacho/Needle", "Body/PedalGas", "Body/PedalBrake",
+			"Body/FootGas", "Body/FootBrake"]:
+		check(o.has_node(m), "cab has %s" % m)
+	var seat: Node3D = o.get_node("Body/Seat")
+	var wheel: Node3D = o.get_node("Body/SteeringWheel")
+	check(wheel.position.z < seat.position.z and wheel.position.y > seat.position.y + 1.0, "the wheel is ahead of the seat, at chest height")
+	for m: String in ["Body/SteeringWheel/Rim", "Body/Gauges", "Body/PedalGas"]:
+		var mi := o.get_node(m) as MeshInstance3D
+		check(mi.visibility_range_end > 5.0 and mi.visibility_range_end < 30.0, "%s is drawn only near the camera" % m)
+	var casters: int = 0
+	for n: Node in o.find_children("*", "MeshInstance3D", true, false):
+		if (n as MeshInstance3D).cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			casters += 1
+			check((n as MeshInstance3D).cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY,
+					"%s: only the stand-in casts a shadow" % n.name)
+	check(casters == 1, "one shadow stand-in: %d" % casters)
+	var pickup: Node = (load("res://vehicles/pickup/pickup.tscn") as PackedScene).instantiate()
+	check(pickup.get_node_or_null("Body/Model") == null and pickup.has_node("Body/Hood"), "the pickup keeps its own model")
+	pickup.free()
+	o.free()

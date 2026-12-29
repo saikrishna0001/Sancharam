@@ -56,6 +56,12 @@ const PICKUP_SEAT := Vector3(-0.45, 0.11, -0.14)
 const PICKUP_WHEEL_CENTRE := Vector3(-0.45, 1.34, -0.64)
 const PICKUP_EYE := Vector3(-0.45, 1.74, -0.24)
 const PICKUP_EYE_PITCH: float = -9.0
+## The pickup cab's insides: no shadows of their own (the roof shades them), and the small
+## parts are drawn only within PICKUP_DETAIL_VIEW of the camera (seen through the windows).
+const PICKUP_INTERIOR: Array[String] = ["SeatBase", "SeatBack", "Dashboard", "Mirror", "Gauges", "Column",
+	"SteeringWheel", "PedalGas", "PedalBrake"]
+const PICKUP_DETAILS: Array[String] = ["Mirror", "Gauges", "Column", "SteeringWheel", "PedalGas", "PedalBrake"]
+const PICKUP_DETAIL_VIEW: float = 15.0
 ## Bike footpeg (centre height and z) and the rider's eye for the inside camera.
 const BIKE_PEG := Vector3(0.2, 0.33, 0.1)
 ## (The rider's head bone sits at y 1.45, z 0 on the bike and y 1.65, z -0.07 in the pickup:
@@ -433,6 +439,14 @@ func _pickup_cab(body: Node3D, root: Node) -> void:
 	_cylinder(wheel, root, "Hub", 0.05, 0.04, Vector3.ZERO, rubber)
 	for pedal: Array in [["PedalGas", Vector3(-0.33, 0.76, -0.98)], ["PedalBrake", Vector3(-0.5, 0.78, -0.98)]]:
 		_box(body, root, pedal[0], Vector3(0.07 if pedal[0] == "PedalGas" else 0.1, 0.02, 0.12), pedal[1], metal, Vector3(55, 0, 0))
+	for part: String in PICKUP_INTERIOR:
+		var top: Node = body.get_node(part)
+		for n: Node in [top] + top.find_children("*", "MeshInstance3D", true, false):
+			var mi := n as MeshInstance3D
+			if mi:
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				if part in PICKUP_DETAILS:
+					mi.visibility_range_end = PICKUP_DETAIL_VIEW
 	# Driver: hands round the rim at 9 and 3 o'clock (they turn with the wheel): palm in,
 	# fingers forward and a little inward round the rim, thumb up along it (the wheel's
 	# local -Y faces the dashboard, -Z runs up the rim). Right foot on the gas or the brake,

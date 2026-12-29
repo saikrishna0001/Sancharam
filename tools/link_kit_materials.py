@@ -13,6 +13,9 @@ import struct
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 MAT_DIR = ROOT / "shared" / "materials"
+# The whole _subresources entry: one line as written here, or the several lines Godot writes when
+# it saves the import settings (up to the next key=value line).
+SUBRESOURCES = re.compile(r"^_subresources=.*?\n(?=[A-Za-z_][\w/]*=|\[|\Z)", re.M | re.S)
 
 
 def glb_material_names(path: pathlib.Path) -> list[str]:
@@ -51,8 +54,8 @@ def main() -> None:
             continue
         text = imp.read_text()
         line = subresources(glb_material_names(glb))
-        if re.search(r"^_subresources=.*$", text, re.M):
-            text = re.sub(r"^_subresources=.*$", line, text, flags=re.M)
+        if SUBRESOURCES.search(text):
+            text = SUBRESOURCES.sub(lambda _m: line + "\n", text, count=1)
         else:
             text = text.replace("[params]\n", "[params]\n\n" + line + "\n", 1)
         imp.write_text(text)

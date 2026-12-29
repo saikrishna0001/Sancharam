@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" path="res://ui/pause_menu/pause_menu.tscn" id="8_pause"]
 [ext_resource type="PackedScene" path="res://vehicles/bike/bike.tscn" id="9_bike"]
 [ext_resource type="PackedScene" path="res://vehicles/roadster/roadster.tscn" id="13_roadster"]
+[ext_resource type="PackedScene" path="res://vehicles/offroader/offroader.tscn" id="14_offroader"]
 [ext_resource type="Script" path="res://ui/tuning/tuning_panel.gd" id="12_tune"]
 
 [node name="VehicleLab" type="Node3D"]
@@ -42,6 +43,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
 player_controlled = true
 
 [node name="Roadster" parent="." instance=ExtResource("13_roadster")]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
+player_controlled = true
+
+[node name="Offroader" parent="." instance=ExtResource("14_offroader")]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
 player_controlled = true

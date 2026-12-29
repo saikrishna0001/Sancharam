@@ -32,7 +32,7 @@ func _ready() -> void:
 			or args.has("ride-test") or args.has("course-test")
 	if automated:
 		# Watchdog: an automated run must never hang (e.g. after a script error).
-		var limit: float = 260.0 if args.has("course-test") else (150.0 if args.has("ride-test") else 60.0)
+		var limit: float = 340.0 if args.has("course-test") else (220.0 if args.has("ride-test") else 60.0)
 		get_tree().create_timer(limit, true, false, true).timeout.connect(func() -> void:
 			push_error("Automated run timed out after %.0f s" % limit)
 			get_tree().quit(1))
@@ -490,10 +490,11 @@ func _course_test_and_quit(shots_dir: String) -> void:
 	await get_tree().create_timer(1.0).timeout
 	var all_ok: bool = true
 	for v: VehicleBase in VehicleBase.all.duplicate():
+		var home: Transform3D = v.global_transform
 		_player.global_position = v.exit_points()[0].global_position
 		_place_on_ground(_player)
 		await _physics_seconds(0.5)
-		if not user.toggle():
+		if not user.enter(v):  # this one, even with another parked close by (the ride test checks F)
 			print("COURSETEST %s FAIL could not get on" % v.name)
 			all_ok = false
 			continue
@@ -505,6 +506,7 @@ func _course_test_and_quit(shots_dir: String) -> void:
 		await _physics_seconds(1.0)
 		user.toggle()
 		await _physics_seconds(0.5)
+		v.teleport(home)  # back to its parking spot, out of the way of the next vehicle's lanes
 	print("COURSETEST %s" % ("PASS" if all_ok else "FAIL"))
 	get_tree().quit(0 if all_ok else 1)
 

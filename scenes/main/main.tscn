@@ -26,6 +26,7 @@
 [ext_resource type="PackedScene" path="res://vehicles/bike/bike.tscn" id="31_bike"]
 [ext_resource type="PackedScene" path="res://vehicles/pickup/pickup.tscn" id="32_pickup"]
 [ext_resource type="PackedScene" path="res://vehicles/roadster/roadster.tscn" id="36_roadster"]
+[ext_resource type="PackedScene" path="res://vehicles/offroader/offroader.tscn" id="37_offroader"]
 [ext_resource type="Script" path="res://vehicles/core/chase_camera.gd" id="33_chase"]
 [ext_resource type="Script" path="res://ui/hud/vehicle_hud.gd" id="34_hud"]
 [ext_resource type="Script" path="res://ui/tuning/tuning_panel.gd" id="35_tune"]
@@ -74,6 +75,11 @@ freeze_distance = 55.0
 
 [node name="Pickup" parent="." instance=ExtResource("32_pickup")]
 position = Vector3(79, 0, 55)
+rotation = Vector3(0, 2.55, 0)
+freeze_distance = 55.0
+
+[node name="Offroader" parent="." instance=ExtResource("37_offroader")]
+position = Vector3(75.3, 0, 52.5)
 rotation = Vector3(0, 2.55, 0)
 freeze_distance = 55.0
 
