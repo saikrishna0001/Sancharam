@@ -36,6 +36,7 @@ func update(delta: float, vehicle: Node3D) -> void:
 	if bool(s.get("keyboard_steer", false)):
 		steer = PlayerVehicleInput.ease_key(was_steer, steer, delta)  # as a player's keys would
 	handbrake = bool(s.get("handbrake", false))
+	horn = bool(s.get("horn", false))
 	if s.has("aim"):
 		# Steer towards a world point (keeps a line over bumps).
 		var body := vehicle as Node3D

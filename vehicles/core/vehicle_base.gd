@@ -58,6 +58,7 @@ static var focus: Node3D
 
 var input: VehicleInput = VehicleInput.new()
 var lights: VehicleLights  ## head, tail and brake lamps, indicators, hazards (added at ready)
+var audio: VehicleAudio  ## engine, road and hit sounds (added at ready when the config has an AudioSet)
 var wheels: Array[VehicleWheel] = []
 var gearbox: Gearbox
 var steer_angle: float = 0.0  ## radians, + = left
@@ -138,6 +139,13 @@ func _ready() -> void:
 	lights = VehicleLights.new()
 	lights.name = "Lights"
 	add_child(lights)
+	if config.audio_set:
+		contact_monitor = true  # impacts (VehicleAudio)
+		max_contacts_reported = 4
+		audio = VehicleAudio.new()
+		audio.name = "Audio"
+		audio.setup(self, config.audio_set)
+		add_child(audio)
 	_steering_wheel = get_node_or_null(^"Body/SteeringWheel") as Node3D
 	if _steering_wheel:
 		_steering_rest = _steering_wheel.transform.basis

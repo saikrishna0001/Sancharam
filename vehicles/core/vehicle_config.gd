@@ -91,6 +91,9 @@ var _peak_slip_deg: float = -1.0
 @export var air_pitch_frequency: float = 1.2  ## Hz of the in-air pitch assist (towards the flight path)
 @export var kickstand_lean_deg: float = 9.0  ## visual lean to the left when parked
 
+@export_group("Audio")
+@export var audio_set: AudioSet  ## engine, road and hit sounds (VehicleAudio); none = silent
+
 
 ## Drops cached values worked out from the fields (call after changing any of them).
 func values_changed() -> void:

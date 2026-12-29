@@ -680,6 +680,7 @@ func test_tuning_save_and_reload_give_identical_values() -> void:
 
 func test_tuning_changes_apply_live() -> void:
 	var v := VehicleBase.new()
+	v.center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM  # as _ready sets it
 	v.config = (load("res://vehicles/pickup/pickup_config.tres") as VehicleConfig).duplicate(true) as VehicleConfig
 	var w := VehicleWheel.new()
 	v.add_child(w)
@@ -712,3 +713,62 @@ func test_tuning_slider_ranges() -> void:
 		check_near(snappedf(v - rr.x, rr.z) + rr.x, v, rr.z * 0.01, "%s stays exact on its slider" % v)
 	check_eq(TuningPanel.slider_range(-0.25, PROPERTY_HINT_NONE, "", false).x, -1.0, "negative values can go both ways")
 	check_eq(TuningPanel.slider_range(5.0, PROPERTY_HINT_NONE, "", true).z, 1.0, "integers step by one")
+
+
+func test_audio_band_crossfade_is_smooth() -> void:
+	var rpms := PackedFloat32Array([850.0, 1600.0, 2700.0, 4000.0, 5800.0])
+	var w := PackedFloat32Array()
+	w.resize(rpms.size())
+	var prev := PackedFloat32Array()
+	prev.resize(rpms.size())
+	var worst_power: float = 0.0
+	var worst_step: float = 0.0
+	var rpm: float = 600.0
+	while rpm < 6500.0:
+		AudioSet.band_weights(rpm, rpms, w)
+		var power: float = 0.0
+		for i: int in w.size():
+			power += w[i] * w[i]
+			if rpm > 600.0:
+				worst_step = maxf(worst_step, absf(w[i] - prev[i]))
+			prev[i] = w[i]
+		worst_power = maxf(worst_power, absf(power - 1.0))
+		rpm *= 1.005  # 0.5% steps
+	check(worst_power < 0.0001, "equal power everywhere (off by %.6f)" % worst_power)
+	check(worst_step < 0.03, "no band weight jumps between nearby rpm (%.3f)" % worst_step)
+	AudioSet.band_weights(2700.0, rpms, w)
+	check_near(w[2], 1.0, 0.0001, "at a band's own rpm only that band plays")
+	AudioSet.band_weights(sqrt(1600.0 * 2700.0), rpms, w)
+	check_near(w[1], w[2], 0.0001, "half way (in log rpm) both bands share")
+	check(w[0] == 0.0 and w[3] == 0.0, "bands further away are silent")
+	AudioSet.band_weights(9000.0, rpms, w)
+	check_near(w[4], 1.0, 0.0001, "past the top band it holds the top band")
+
+
+func test_audio_sets_complete() -> void:
+	for path: String in ["res://vehicles/bike/bike_config.tres", "res://vehicles/pickup/pickup_config.tres"]:
+		var cfg := load(path) as VehicleConfig
+		var s: AudioSet = cfg.audio_set
+		check(s != null, "%s has an audio set" % path)
+		if s == null:
+			continue
+		var n: int = s.engine_rpm.size()
+		check(n >= 3 and s.engine_on_load.size() == n and s.engine_off_load.size() == n, "%s: a loop per band and layer" % path)
+		for i: int in n:
+			if i > 0:
+				check(s.engine_rpm[i] > s.engine_rpm[i - 1], "%s: bands rise" % path)
+			for st: AudioStream in [s.engine_on_load[i], s.engine_off_load[i]]:
+				var ogg := st as AudioStreamOggVorbis
+				check(ogg != null and ogg.loop, "%s: engine band %d loops" % [path, i])
+				if ogg:
+					check(absf(ogg.get_length() - 2.0) < 0.1, "%s: engine loop about 2 s (%.2f)" % [path, ogg.get_length()])
+		check(absf(s.engine_rpm[0] - cfg.idle_rpm) / cfg.idle_rpm < 0.05, "%s: lowest band at idle" % path)
+		check(s.engine_rpm[n - 1] >= cfg.redline_rpm * 0.9, "%s: top band near the redline" % path)
+		for st: AudioStream in [s.air_rush, s.tyre_squeal, s.tyre_scrub, s.horn]:
+			check(st is AudioStreamOggVorbis and (st as AudioStreamOggVorbis).loop, "%s: road loops and horn loop" % path)
+		for st: AudioStream in [s.engine_start, s.gear_shift, s.bottom_out, s.impact_light, s.impact_heavy]:
+			check(st is AudioStreamOggVorbis and not (st as AudioStreamOggVorbis).loop, "%s: one-shots do not loop" % path)
+	var asphalt := load("res://shared/physics/surfaces/asphalt.tres") as SurfaceType
+	var gravel := load("res://shared/physics/surfaces/gravel.tres") as SurfaceType
+	check(asphalt.squeal > 0.9 and asphalt.scrub == 0.0, "asphalt squeals")
+	check(gravel.scrub > 0.9 and gravel.squeal == 0.0, "gravel scrubs")

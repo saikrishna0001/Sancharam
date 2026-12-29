@@ -14,12 +14,17 @@ extends Node3D
 ##   --tuning                            start with the tuning panel open (F4)
 ##   --gpu-time                          with --drive-test: prints the mean GPU frame time above
 ##                                       50 km/h (GPUTIME line), e.g. with --motion-blur=on|off
+##   --record-audio=<wav>                records the whole mix to a WAV until the lab quits
+##                                       (a dev check for clicks and levels; the game itself
+##                                       uses no bus effects)
 
 const SHOT_WARMUP_FRAMES: int = 30
 
 var _vehicles: Dictionary = {}  # id -> VehicleBase (the inactive one is out of the tree)
 var _vehicle: VehicleBase
 var _vehicle_id: StringName
+var _recorder: AudioEffectRecord
+var _record_path: String = ""
 
 @onready var _camera: ChaseCamera = %ChaseCamera
 @onready var _hud: VehicleHud = $Hud
@@ -29,6 +34,11 @@ var _vehicle_id: StringName
 func _ready() -> void:
 	_vehicles = {&"bike": %Motorbike, &"pickup": %Pickup}
 	var args: Dictionary = DevTools.parse_user_args()
+	if args.has("record-audio"):
+		_record_path = str(args["record-audio"])
+		_recorder = AudioEffectRecord.new()
+		AudioServer.add_bus_effect(0, _recorder)
+		_recorder.set_recording_active(true)
 	var start := StringName(str(args.get("vehicle", "bike")))
 	if not _vehicles.has(start):
 		push_error("--vehicle: unknown '%s' (bike or pickup)" % start)
@@ -65,6 +75,16 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if _recorder and _recorder.is_recording_active():
+		var wav: AudioStreamWAV = _recorder.get_recording()
+		_recorder.set_recording_active(false)
+		if wav:
+			print("Audio recording %s: %s" % [_record_path, error_string(wav.save_to_wav(_record_path))])
+		for i: int in AudioServer.get_bus_effect_count(0):
+			if AudioServer.get_bus_effect(0, i) == _recorder:
+				AudioServer.remove_bus_effect(0, i)
+				break
+		_recorder = null
 	for id: StringName in _vehicles:
 		var v: Node = _vehicles[id]
 		if is_instance_valid(v) and not v.is_inside_tree():
@@ -129,7 +149,7 @@ func _drive_test(names: String, shot: String = "", shot_at: float = 0.0) -> void
 		for n: String in names.split(",", false):
 			test.only.append(StringName(n.strip_edges()))
 	# Watchdog on simulated time (frames), so it also works under --fixed-fps.
-	var limit: int = Engine.physics_ticks_per_second * 60 * 8
+	var limit: int = Engine.physics_ticks_per_second * 60 * 10  # simulated minutes (bike suite ~8.5)
 	var ticks: Array[int] = [0]
 	var shot_tick: int = roundi(shot_at * Engine.physics_ticks_per_second) if shot != "" else -1
 	get_tree().physics_frame.connect(func() -> void:

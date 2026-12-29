@@ -13,3 +13,4 @@ mark_soft = 1.0
 mark_skid = 0.9
 mark_color = Color(0.15, 0.1, 0.05, 1)
 mark_life = 120.0
+scrub = 0.6

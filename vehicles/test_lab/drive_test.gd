@@ -17,7 +17,11 @@ signal finished(passed: bool)
 
 const SCENARIOS: Array[StringName] = [&"straight", &"high_speed", &"slalom", &"bumps", &"kerbs",
 	&"jump", &"slope", &"surfaces", &"figure_eight", &"reverse", &"suspension", &"tip_over",
-	&"handling_30", &"handling_60", &"handling_90", &"handbrake", &"handbrake_turn"]
+	&"handling_30", &"handling_60", &"handling_90", &"handbrake", &"handbrake_turn", &"audio"]
+## Audio (VehicleAudio): per-tick limits while idling, pulling through the gears, coasting,
+## sliding, braking and sounding the horn.
+const AUDIO_PITCH_STEP_MAX: float = 0.12  ## of the heard rpm per tick (a shift glides, never jumps)
+const AUDIO_DB_STEP_MAX: float = 1.5  ## engine loudness change per tick
 ## Handling: open asphalt for full-lock turns at speed (runs towards -Z, turns right first).
 const HANDLING_SPAWN := Vector3(-235.0, 0.0, -360.0)
 const BIKE_ONLY: Array[StringName] = [&"tip_over"]
@@ -98,6 +102,8 @@ var _hb_dist: float = 0.0
 var _hb_turn: float = 0.0
 var _hb_time: float = 0.0
 var _hb_locked: bool = false
+var _au: Dictionary = {}
+var _au_weights: PackedFloat32Array = PackedFloat32Array()
 
 
 func start() -> void:
@@ -149,7 +155,7 @@ func _next() -> void:
 		_turn_kmh = minf(30.0, sqrt(TURN_RADIUS * 0.9 * mu * 9.8) * 3.6)
 	var spawn: Vector3 = VehicleLabBuilder.pad_spawn(surface) if surface != &"" else \
 			(VehicleLabBuilder.pad_spawn(&"asphalt") if _name == &"suspension" else \
-			(HANDLING_SPAWN if _handling_kmh() > 0.0 or String(_name).begins_with("handbrake") \
+			(HANDLING_SPAWN if _handling_kmh() > 0.0 or String(_name).begins_with("handbrake") or _name == &"audio" \
 			else VehicleLabBuilder.SPAWNS[_name]))
 	_yaw_in.clear()
 	_yaw_flip.clear()
@@ -161,6 +167,7 @@ func _next() -> void:
 	_hb_turn = 0.0
 	_hb_time = 0.0
 	_hb_locked = false
+	_au = {}
 	if String(_name).begins_with("turn_"):
 		spawn.x -= 7.0  # the right-hand circle then stays on the 26 m pad
 	if _name == &"tip_over":
@@ -207,6 +214,12 @@ func _steps(name: StringName) -> Array[Dictionary]:
 			return [settle, {"time": 5.0, "brake": 1.0}, {"time": 2.0, "throttle": 0.0}]
 		&"tip_over":
 			return [{"time": 6.0}, {"time": 2.0, "rest": true}]
+		&"audio":
+			# 0 settle, 1 idle, 2 pull through the gears, 3 coast, 4 handbrake turn (slide),
+			# 5 brake to a stop, 6 horn, 7 quiet.
+			return [settle, {"time": 2.0}, {"time": 9.0, "throttle": 1.0}, {"time": 2.5},
+				{"time": 1.5, "handbrake": true, "steer": 1.0}, {"time": 5.0, "brake": 1.0, "until_stopped": true},
+				{"time": 1.0, "horn": true}, {"time": 1.0}]
 		&"handbrake":
 			# 0 settle, 1 speed up, 2 handbrake only to a stop, 3 parked.
 			return [settle, {"time": 14.0, "throttle": 1.0, "until_kmh": HANDBRAKE_FROM_KMH},
@@ -257,6 +270,70 @@ func _measure_handbrake(v: VehicleBase, p: Vector3) -> void:
 		for w: VehicleWheel in v.wheels:
 			if w.handbrake and w.in_contact and absf(v.speed_forward) > 1.0:
 				_hb_locked = _hb_locked or w.sliding
+
+
+func _measure_audio(v: VehicleBase) -> void:
+	var a: VehicleAudio = v.audio
+	if a == null:
+		return
+	if _au.is_empty():
+		_au = {"rpm": a.heard_rpm, "db": a.loudness_db, "pitch_step": 0.0, "db_step": 0.0, "power_err": 0.0,
+			"gear": v.gearbox.gear, "shifts": 0, "level": 0.0, "coast_load": 1.0, "squeal": 0.0, "air": 0.0,
+			"horn_on": 0.0, "horn_off": 1.0}
+		_au_weights.resize(a.sounds.engine_rpm.size())
+	var i: int = _bot.index
+	if a.engine_level >= 0.999:
+		_au["pitch_step"] = maxf(_au["pitch_step"], absf(log(a.heard_rpm / float(_au["rpm"]))))
+		_au["db_step"] = maxf(_au["db_step"], absf(a.loudness_db - float(_au["db"])))
+		AudioSet.band_weights(a.heard_rpm, a.sounds.engine_rpm, _au_weights)
+		var power: float = 0.0
+		for w: float in _au_weights:
+			power += w * w
+		_au["power_err"] = maxf(_au["power_err"], absf(power - 1.0))
+	_au["rpm"] = a.heard_rpm
+	_au["db"] = a.loudness_db
+	if v.gearbox.gear != int(_au["gear"]):
+		_au["gear"] = v.gearbox.gear
+		_au["shifts"] += 1
+	if i == 1:
+		_au["level"] = a.engine_level
+	elif i == 3:
+		_au["coast_load"] = a.load_share
+	if i == 4 or i == 5:
+		_au["squeal"] = maxf(_au["squeal"], a.squeal_gain)
+	_au["air"] = maxf(_au["air"], a.air_gain)
+	if i == 6:
+		_au["horn_on"] = maxf(_au["horn_on"], a.horn_gain)
+	elif i == 7:
+		_au["horn_off"] = a.horn_gain
+
+
+func _audio_verdict() -> String:
+	if _au.is_empty():
+		_fail("no VehicleAudio")
+		return ""
+	var u: Dictionary = _au
+	if u["level"] < 0.99:
+		_fail("engine not running while idling (level %.2f)" % u["level"])
+	if u["pitch_step"] > AUDIO_PITCH_STEP_MAX:
+		_fail("engine pitch jumped %.0f%% in one tick" % (float(u["pitch_step"]) * 100.0))
+	if u["db_step"] > AUDIO_DB_STEP_MAX:
+		_fail("engine loudness jumped %.1f dB in one tick" % u["db_step"])
+	if u["power_err"] > 0.001:
+		_fail("band crossfade off by %.4f" % u["power_err"])
+	if u["shifts"] < 2:
+		_fail("only %d gear changes heard" % u["shifts"])
+	if u["coast_load"] > 0.15:
+		_fail("still on the throttle layer coasting (%.2f)" % u["coast_load"])
+	if u["squeal"] < 0.2:
+		_fail("tyres silent while sliding (%.2f)" % u["squeal"])
+	if u["air"] < 0.2:
+		_fail("no rushing air at speed (%.2f)" % u["air"])
+	if u["horn_on"] < 0.99 or u["horn_off"] > 0.01:
+		_fail("horn did not follow the button (%.2f / %.2f)" % [u["horn_on"], u["horn_off"]])
+	return " audio: pitch_step=%.1f%% db_step=%.2f shifts=%d coast_load=%.2f squeal=%.2f air=%.2f horn=%.2f/%.2f" % [
+		float(u["pitch_step"]) * 100.0, u["db_step"], u["shifts"], u["coast_load"], u["squeal"], u["air"],
+		u["horn_on"], u["horn_off"]]
 
 
 func _handbrake_verdict() -> String:
@@ -511,6 +588,8 @@ func _physics_process(delta: float) -> void:
 		_measure_handling(v)
 	if String(_name).begins_with("handbrake"):
 		_measure_handbrake(v, p)
+	if _name == &"audio":
+		_measure_audio(v)
 	# Parked phases (settle after the first half second, and "rest" steps): measure jitter.
 	var step: Dictionary = _bot.steps[mini(_bot.index, _bot.steps.size() - 1)]
 	var resting: bool = (_bot.index == 0 and _t > 0.7 and _name != &"tip_over") or bool(step.get("rest", false)) and _bot.elapsed > 1.0
@@ -649,6 +728,8 @@ func _end() -> void:
 		grip_line += _handling_verdict()
 	if String(_name).begins_with("handbrake"):
 		grip_line += _handbrake_verdict()
+	if _name == &"audio":
+		grip_line += _audio_verdict()
 	var line: String = "DRIVETEST %s %s max=%.0fkmh 0-100=%.1fs roll=%.0f pitch=%.0f slip=%.0f comp=%.2f rest=%.3f/%.3f" % [
 		_name, "PASS" if _failures.is_empty() else "FAIL", s["max_kmh"], s["t100"], s["max_roll"],
 		s["max_pitch"], s["max_slip"], s["max_comp"], rest_lin, rest_ang]

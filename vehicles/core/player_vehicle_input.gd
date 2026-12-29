@@ -21,6 +21,7 @@ func update(delta: float, _vehicle: Node3D) -> void:
 	throttle = Input.get_action_strength("vehicle_throttle")
 	brake = Input.get_action_strength("vehicle_brake")
 	handbrake = Input.is_action_pressed("vehicle_handbrake")
+	horn = Input.is_action_pressed("vehicle_horn")
 	lights_pressed = Input.is_action_just_pressed("vehicle_lights")
 	indicator_left_pressed = Input.is_action_just_pressed("vehicle_indicator_left")
 	indicator_right_pressed = Input.is_action_just_pressed("vehicle_indicator_right")

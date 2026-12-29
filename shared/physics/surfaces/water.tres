@@ -13,3 +13,4 @@ aquaplane_kmh = 75.0
 aquaplane_grip = 0.25
 mark_color = Color(0, 0, 0, 1)
 mark_life = 1.0
+scrub = 0.3

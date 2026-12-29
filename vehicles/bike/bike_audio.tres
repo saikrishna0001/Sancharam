@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="AudioSet" load_steps=21 format=3]
+
+[ext_resource type="Script" path="res://vehicles/core/audio_set.gd" id="audio_set_script"]
+[ext_resource type="AudioStream" uid="uid://dujxa6g3i0sop" path="res://vehicles/bike/audio/engine_on_0.ogg" id="1_e_on_0"]
+[ext_resource type="AudioStream" uid="uid://bqm6ouhdhiiid" path="res://vehicles/bike/audio/engine_on_1.ogg" id="2_e_on_1"]
+[ext_resource type="AudioStream" uid="uid://bnjgvpvqt2uhk" path="res://vehicles/bike/audio/engine_on_2.ogg" id="3_e_on_2"]
+[ext_resource type="AudioStream" uid="uid://crr7bkamophhk" path="res://vehicles/bike/audio/engine_on_3.ogg" id="4_e_on_3"]
+[ext_resource type="AudioStream" uid="uid://byk6jvgsgomnw" path="res://vehicles/bike/audio/engine_on_4.ogg" id="5_e_on_4"]
+[ext_resource type="AudioStream" uid="uid://1gr3bdkpn8uw" path="res://vehicles/bike/audio/engine_off_0.ogg" id="6__off_0"]
+[ext_resource type="AudioStream" uid="uid://brhgihy17iaol" path="res://vehicles/bike/audio/engine_off_1.ogg" id="7__off_1"]
+[ext_resource type="AudioStream" uid="uid://bju751xjoqisf" path="res://vehicles/bike/audio/engine_off_2.ogg" id="8__off_2"]
+[ext_resource type="AudioStream" uid="uid://ddbxt37apn4jn" path="res://vehicles/bike/audio/engine_off_3.ogg" id="9__off_3"]
+[ext_resource type="AudioStream" uid="uid://cp62f5lrcjhoq" path="res://vehicles/bike/audio/engine_off_4.ogg" id="10__off_4"]
+[ext_resource type="AudioStream" uid="uid://bajoy71b461ad" path="res://vehicles/bike/audio/engine_start.ogg" id="11__start"]
+[ext_resource type="AudioStream" uid="uid://bm2mdtfuhdq0c" path="res://vehicles/bike/audio/horn_loop.ogg" id="12_n_loop"]
+[ext_resource type="AudioStream" uid="uid://ckh2owbbcypoy" path="res://shared/audio/vehicles/gear_shift.ogg" id="13__shift"]
+[ext_resource type="AudioStream" uid="uid://bu7k2y1awnqxe" path="res://shared/audio/vehicles/air_rush_loop.ogg" id="14_h_loop"]
+[ext_resource type="AudioStream" uid="uid://c8gi7q3on4rx0" path="res://shared/audio/vehicles/tyre_squeal_loop.ogg" id="15_l_loop"]
+[ext_resource type="AudioStream" uid="uid://cdlcj6x0sdcj5" path="res://shared/audio/vehicles/tyre_scrub_loop.ogg" id="16_b_loop"]
+[ext_resource type="AudioStream" uid="uid://b415i42rx0t3m" path="res://shared/audio/vehicles/bottom_out.ogg" id="17_om_out"]
+[ext_resource type="AudioStream" uid="uid://vs4i1ay2sjwd" path="res://shared/audio/vehicles/impact_light.ogg" id="18__light"]
+[ext_resource type="AudioStream" uid="uid://dwvnmrtfsw3i1" path="res://shared/audio/vehicles/impact_heavy.ogg" id="19__heavy"]
+
+[resource]
+script = ExtResource("audio_set_script")
+engine_on_load = Array[AudioStream]([ExtResource("1_e_on_0"), ExtResource("2_e_on_1"), ExtResource("3_e_on_2"), ExtResource("4_e_on_3"), ExtResource("5_e_on_4")])
+engine_off_load = Array[AudioStream]([ExtResource("6__off_0"), ExtResource("7__off_1"), ExtResource("8__off_2"), ExtResource("9__off_3"), ExtResource("10__off_4")])
+engine_rpm = PackedFloat32Array(1299.93, 2499.76, 4200, 6598.5, 9800)
+engine_start = ExtResource("11__start")
+gear_shift = ExtResource("13__shift")
+air_rush = ExtResource("14_h_loop")
+tyre_squeal = ExtResource("15_l_loop")
+tyre_scrub = ExtResource("16_b_loop")
+bottom_out = ExtResource("17_om_out")
+impact_light = ExtResource("18__light")
+impact_heavy = ExtResource("19__heavy")
+horn = ExtResource("12_n_loop")
+engine_idle_db = -8.0
+air_db = -6.0
+squeal_db = -16.0
+horn_db = -8.0
+unit_size = 9.0
+engine_db = 4.0

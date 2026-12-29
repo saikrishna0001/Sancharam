@@ -38,6 +38,7 @@ func _init() -> void:
 	_action("vehicle_indicator_left", 0.5, [_key_shift(KEY_A), _key_shift(KEY_LEFT), _button(JOY_BUTTON_LEFT_SHOULDER)])
 	_action("vehicle_indicator_right", 0.5, [_key_shift(KEY_D), _key_shift(KEY_RIGHT), _button(JOY_BUTTON_RIGHT_SHOULDER)])
 	_action("vehicle_hazard", 0.5, [_key(KEY_P), _button(JOY_BUTTON_DPAD_UP)])  # parking / hazard lights
+	_action("vehicle_horn", 0.5, [_key(KEY_H), _button(JOY_BUTTON_LEFT_STICK)])
 	ProjectSettings.set_setting("layer_names/3d_physics/layer_1", "world")
 	ProjectSettings.set_setting("layer_names/3d_physics/layer_2", "player")
 	ProjectSettings.set_setting("layer_names/3d_physics/layer_3", "vehicles")
