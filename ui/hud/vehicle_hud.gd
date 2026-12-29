@@ -9,7 +9,7 @@ extends CanvasLayer
 ## Updates ten times a second (text changes allocate).
 
 const THEME: Theme = preload("res://ui/theme/sancharam_theme.tres")
-const LAB_HELP: String = "W/S  THROTTLE / BRAKE (HOLD S TO REVERSE)   A/D  STEER   SPACE  HANDBRAKE\nR  RESET   V  CAMERA VIEW   TAB  SWITCH VEHICLE   F4  DEBUG   ESC  MENU\nL  LIGHTS (LOW / HIGH / OFF)   SHIFT+A / SHIFT+D  INDICATORS   P  HAZARD LIGHTS"
+const LAB_HELP: String = "W/S  THROTTLE / BRAKE (HOLD S TO REVERSE)   A/D  STEER   SPACE  HANDBRAKE\nR  RESET   V  CAMERA VIEW   TAB  SWITCH VEHICLE   F4  TUNING   F5  FORCES   ESC  MENU\nL  LIGHTS (LOW / HIGH / OFF)   SHIFT+A / SHIFT+D  INDICATORS   P  HAZARD LIGHTS"
 const SIGNAL_COLOR := Color(1.0, 0.62, 0.12)
 const VIEW_LABEL_SECONDS: float = 1.6
 

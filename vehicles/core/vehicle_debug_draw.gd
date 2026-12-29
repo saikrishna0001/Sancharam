@@ -1,6 +1,6 @@
 class_name VehicleDebugDraw
 extends MeshInstance3D
-## Draws each wheel's suspension ray and tyre forces (F4 toggles). Ray: green in contact,
+## Draws each wheel's suspension ray and tyre forces (F5, or SHOW FORCES in the F4 tuning panel). Ray: green in contact,
 ## red in the air. Blue = load, yellow = sideways force, orange = drive or brake force.
 ## Debug only: it rebuilds an ImmediateMesh every frame while visible.
 
@@ -20,6 +20,7 @@ func _ready() -> void:
 	mat.vertex_color_use_as_albedo = true
 	mat.no_depth_test = true
 	material_override = mat
+	add_to_group(&"vehicle_debug_draw")
 	visible = vehicle != null and vehicle.debug_draw
 
 
@@ -30,6 +31,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(_delta: float) -> void:
+	visible = vehicle != null and vehicle.debug_draw
 	_mesh.clear_surfaces()
 	if not visible or vehicle == null or vehicle.wheels.is_empty():
 		return

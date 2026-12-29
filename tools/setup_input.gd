@@ -30,7 +30,8 @@ func _init() -> void:
 	_action("vehicle_handbrake", 0.5, [_key(KEY_SPACE), _button(JOY_BUTTON_B)])
 	_action("vehicle_reset", 0.5, [_key(KEY_R), _button(JOY_BUTTON_DPAD_LEFT)])
 	_action("vehicle_enter_exit", 0.5, [_key(KEY_F), _button(JOY_BUTTON_Y)])
-	_action("toggle_vehicle_debug", 0.5, [_key(KEY_F4)])
+	_action("toggle_tuning_panel", 0.5, [_key(KEY_F4)])  # live vehicle tuning (TuningPanel)
+	_action("toggle_vehicle_debug", 0.5, [_key(KEY_F5)])  # suspension rays and tyre forces
 	_action("vehicle_camera", 0.5, [_key(KEY_V), _button(JOY_BUTTON_BACK)])
 	_action("lab_switch_vehicle", 0.5, [_key(KEY_TAB), _button(JOY_BUTTON_DPAD_DOWN)])
 	_action("vehicle_lights", 0.5, [_key(KEY_L), _button(JOY_BUTTON_RIGHT_STICK)])

@@ -27,6 +27,7 @@
 [ext_resource type="PackedScene" path="res://vehicles/pickup/pickup.tscn" id="32_pickup"]
 [ext_resource type="Script" path="res://vehicles/core/chase_camera.gd" id="33_chase"]
 [ext_resource type="Script" path="res://ui/hud/vehicle_hud.gd" id="34_hud"]
+[ext_resource type="Script" path="res://ui/tuning/tuning_panel.gd" id="35_tune"]
 
 [node name="Main" type="Node3D"]
 script = ExtResource("1_play")
@@ -92,3 +93,6 @@ birds = Array[AudioStream]([ExtResource("23_b1"), ExtResource("24_b2"), ExtResou
 music = ExtResource("29_music")
 
 [node name="PauseMenu" parent="." instance=ExtResource("30_pause")]
+
+[node name="TuningPanel" type="CanvasLayer" parent="."]
+script = ExtResource("35_tune")

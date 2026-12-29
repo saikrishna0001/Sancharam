@@ -10,7 +10,8 @@ extends Node3D
 ##   --shot=<png>                        screenshot after warm-up, then quit
 ##                                       (with --drive-test and --shot-at=<s>: at that point of the run)
 ##   --view=<chase|inside|right|left|front|cinematic>  camera view to start in (for shots)
-##   --debug-draw                        start with the wheel ray / force overlay on (F4)
+##   --debug-draw                        start with the wheel ray / force overlay on (F5)
+##   --tuning                            start with the tuning panel open (F4)
 ##   --gpu-time                          with --drive-test: prints the mean GPU frame time above
 ##                                       50 km/h (GPUTIME line), e.g. with --motion-blur=on|off
 
@@ -49,6 +50,8 @@ func _ready() -> void:
 	if args.has("debug-draw"):
 		_vehicle.debug_draw = true
 		_debug.visible = true
+	if args.has("tuning"):
+		($TuningPanel as TuningPanel).open.call_deferred()
 	if args.has("drive-test"):
 		if args.has("gpu-time"):
 			_measure_gpu_time()

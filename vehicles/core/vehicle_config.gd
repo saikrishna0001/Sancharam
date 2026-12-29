@@ -92,6 +92,11 @@ var _peak_slip_deg: float = -1.0
 @export var kickstand_lean_deg: float = 9.0  ## visual lean to the left when parked
 
 
+## Drops cached values worked out from the fields (call after changing any of them).
+func values_changed() -> void:
+	_peak_slip_deg = -1.0
+
+
 ## Default curves when a config has none (keeps scripts usable without tuning files).
 func ensure_curves() -> void:
 	if lateral_curve == null:
