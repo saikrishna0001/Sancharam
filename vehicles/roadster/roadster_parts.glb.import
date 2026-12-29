@@ -67,30 +67,40 @@ _subresources={
 "use_external/fallback_path": "res://shared/materials/pal_lamp_tail.tres",
 "use_external/path": "res://shared/materials/pal_lamp_tail.tres"
 },
-"pal_leather_brown": {
+"pal_leather_slate": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://shared/materials/pal_leather_brown.tres",
-"use_external/path": "res://shared/materials/pal_leather_brown.tres"
+"use_external/fallback_path": "res://shared/materials/pal_leather_slate.tres",
+"use_external/path": "res://shared/materials/pal_leather_slate.tres"
 },
 "pal_metal": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://shared/materials/pal_metal.tres",
 "use_external/path": "res://shared/materials/pal_metal.tres"
 },
+"pal_metal_dark": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://shared/materials/pal_metal_dark.tres",
+"use_external/path": "res://shared/materials/pal_metal_dark.tres"
+},
 "pal_paint_black": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://shared/materials/pal_paint_black.tres",
 "use_external/path": "res://shared/materials/pal_paint_black.tres"
+},
+"pal_paint_cherry": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://shared/materials/pal_paint_cherry.tres",
+"use_external/path": "res://shared/materials/pal_paint_cherry.tres"
 },
 "pal_paint_cream": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://shared/materials/pal_paint_cream.tres",
 "use_external/path": "res://shared/materials/pal_paint_cream.tres"
 },
-"pal_paint_teal": {
+"pal_paint_navy": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://shared/materials/pal_paint_teal.tres",
-"use_external/path": "res://shared/materials/pal_paint_teal.tres"
+"use_external/fallback_path": "res://shared/materials/pal_paint_navy.tres",
+"use_external/path": "res://shared/materials/pal_paint_navy.tres"
 },
 "pal_rubber": {
 "use_external/enabled": true,

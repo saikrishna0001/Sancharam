@@ -29,7 +29,7 @@ const SLIDERS: Dictionary = {"slider_l": "Body/Steer/ForkSliderL", "slider_r": "
 const LAMPS: Dictionary = {"Headlight": "Body/Steer", "IndicatorFL": "Body/Steer", "IndicatorFR": "Body/Steer",
 	"Tail": "Body", "IndicatorRL": "Body", "IndicatorRR": "Body"}
 ## The hero bike's own shocks and kickstand stay (the rig moves them); repainted to match.
-const REPAINT: Dictionary = {"Body": "pal_paint_black", "Rod": "pal_chrome", "Coil": "pal_chrome",
+const REPAINT: Dictionary = {"Body": "pal_paint_navy", "Rod": "pal_chrome", "Coil": "pal_chrome",
 	"Leg": "pal_paint_black", "Foot": "pal_paint_black"}
 ## Shadow-only stand-ins (each a merge of the parts on that node): every visible mesh of the
 ## Roadster casts no shadow of its own, so the shadow maps cost 2 draws a cascade, not ~60.

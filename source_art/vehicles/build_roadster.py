@@ -9,12 +9,16 @@ Outputs:
                                              on the bike's moving nodes)
     source_art/vehicles/roadster.blend       editable source (Git LFS)
 
-A classic standard roadster in the style of the bike references (docs/new_references/bikes):
-faceted low-poly shapes, a two-tone teardrop tank (teal over cream), brown leather bench,
-black cradle frame, a parallel-twin engine with finned cylinders and chrome covers, twin
-chrome mufflers, a round chrome headlamp, upright bars with round mirrors, cast 5-spoke
-wheels with discs. Our own design, fictional (no brand). Flat colours from the shared
-palette materials (named pal_*; Godot swaps in shared/materials/pal_<name>.tres).
+A cherry-red cruiser after the Assetsville motorcycle-shop bike (docs/new_references/bikes/
+roadster_red and the shop shots in docs/new_references/bikes): faceted low-poly shapes, a long
+teardrop tank in deep cherry, a slate solo seat with a kicked-up tail, dark navy frame, a big
+air-cooled twin with dark fins, chrome rocker cover, hex and round chrome covers and a red-
+centred air filter, twin long chrome mufflers, black rubber fork boots, a big round headlamp
+(cherry shell, chrome rim) with amber indicators below, tall round mirrors, fat balloon tyres
+on black split-spoke wheels with a big silver front disc, deep-skirted cherry fenders, a round
+tail lamp on top of the rear fender. Our own model in that style, fictional (no brand). Flat
+colours from the shared palette materials (named pal_*; Godot swaps in shared/materials/
+pal_<name>.tres).
 
 It fits the hero bike's physics frame exactly (vehicles/bike/bike.tscn), so the rider's
 seat, grips, pegs and IK markers stay the same: wheelbase 1.4 m, axles 0.32 m up at rest,
@@ -24,8 +28,8 @@ with the rear axle 0.56 m along it, grips at (+-0.32, 0.98, -0.50).
 Geometry is written in Godot coordinates (Y up, front -Z, metres), each part in its own
 pivot's frame, then turned into Blender's (Z up) on output; the glTF exporter turns it back.
 Parts (object names = what the Godot builder looks for):
-    body          frame, engine, exhaust, tank, seat, side covers, rear fender, plate
-    steer         fork tubes, clamps, bars, grips, levers, mirrors, headlamp shell, gauges
+    body          frame, engine, exhaust, tank, seat, side boxes, rear fender, tail cup
+    steer         fork tubes and boots, clamps, bars, grips, levers, mirrors, headlamp, speedo
     slider_l/r    fork lower legs (axle 0.15 m below the origin); the left one carries
                   the front fender and the brake caliper
     wheel_front, wheel_rear   tyre, rim, spokes, hub, disc (rear: sprocket)
@@ -48,9 +52,9 @@ BLEND_PATH = os.path.join(REPO, "source_art", "vehicles", "roadster.blend")
 
 # Preview colours only; Godot uses shared/materials/pal_<name>.tres by material name.
 PALETTE = {
-    "pal_paint_teal": "2BA39A", "pal_paint_cream": "E8DCC0", "pal_paint_black": "1E1F24",
-    "pal_chrome": "D8DCE2", "pal_metal": "B8BCC8", "pal_rubber": "2A2A2E",
-    "pal_leather_brown": "6A4630", "pal_glass": "2E3A4A",
+    "pal_paint_cherry": "6E1014", "pal_metal_dark": "6E727C", "pal_paint_navy": "2B3550", "pal_paint_cream": "E8DCC0",
+    "pal_paint_black": "1E1F24", "pal_chrome": "D8DCE2", "pal_metal": "B8BCC8", "pal_rubber": "2A2A2E",
+    "pal_leather_slate": "4A5266", "pal_glass": "2E3A4A",
     "pal_lamp_head_off": "DBE0E6", "pal_lamp_tail": "9E0F0D", "pal_lamp_indicator_off": "C76B14",
 }
 
@@ -255,98 +259,107 @@ def material(name):
 
 # ---------------------------------------------------------------- body
 
+NAVY, CHERRY, CHROME, METAL, BLACK = "pal_paint_navy", "pal_paint_cherry", "pal_chrome", "pal_metal", "pal_paint_black"
+ENGINE = "pal_metal_dark"
+# Tail lamp on top of the rear fender's end, rear indicators low on its sides (as in the
+# reference's rear view); lenses face back.
+TAIL_AT = Vector((0.0, 0.712, 0.93))
+TAIL_AXIS = Vector((0.0, 0.15, 1.0)).normalized()
+REAR_IND_AT = (0.168, 0.635, 0.94)
+# Headlamp centre and front indicators (below either side of it), in the steering frame.
+HEAD_AT = Vector((0.0, 0.175, -0.175))
+FRONT_IND_AT = (0.105, 0.088, -0.18)
+
+
 def build_body():
     p = Part("body")
-    black, chrome, metal = "pal_paint_black", "pal_chrome", "pal_metal"
-    # Frame: steering head, backbone, double cradle, seat loop, rear struts.
+    # Frame (dark navy): steering head, backbone, twin cradle downtubes round the engine, seat
+    # rails following the rear fender, stays from the swingarm pivot.
     axis = Vector((0.0, math.cos(RAKE), math.sin(RAKE)))
     head = Vector((0.0, 0.62, -0.60))
-    tube(p, [head - axis * 0.05, head + axis * 0.21], 0.034, black)
-    tube(p, [(0, 0.80, -0.54), (0, 0.80, -0.30), (0, 0.765, 0.06)], 0.026, black)
+    tube(p, [head + axis * 0.03, head + axis * 0.25], 0.036, NAVY)
     for s in (-1, 1):
-        tube(p, [(0.03 * s, 0.59, -0.60), (0.06 * s, 0.46, -0.34), (0.07 * s, 0.26, -0.27),
-                 (0.07 * s, 0.155, -0.13), (0.07 * s, 0.145, 0.06), (0.075 * s, 0.36, 0.15),
-                 (0.085 * s, 0.62, 0.13), (0.09 * s, 0.735, 0.09)], 0.019, black)
-        tube(p, [(0.075 * s, 0.40, 0.17), (0.10 * s, 0.762, 0.43)], 0.017, black)
-        box(p, (0.08 * s, 0.38, 0.14), (0.022, 0.12, 0.11), black, 0.008)  # swingarm pivot plates
-        box(p, (0.11 * s, 0.80, 0.42), (0.03, 0.045, 0.045), black, 0.006)  # shock top mount
-    tube(p, [(-0.09, 0.735, 0.06), (-0.095, 0.752, 0.45), (-0.09, 0.77, 0.80), (-0.05, 0.775, 0.855),
-             (0.05, 0.775, 0.855), (0.09, 0.77, 0.80), (0.095, 0.752, 0.45), (0.09, 0.735, 0.06)], 0.016, black)
-    axial(p, (0, 0.38, 0.14), (1, 0, 0), [(-0.1, 0.03), (0.1, 0.03)], 8, chrome)  # pivot bolt
+        tube(p, [(0.03 * s, 0.665, -0.585), (0.05 * s, 0.56, -0.43), (0.07 * s, 0.30, -0.315),
+                 (0.075 * s, 0.15, -0.18), (0.075 * s, 0.135, 0.06), (0.08 * s, 0.36, 0.16),
+                 (0.085 * s, 0.62, 0.13), (0.09 * s, 0.745, 0.08)], 0.02, NAVY)
+        tube(p, [(0.09 * s, 0.745, 0.06), (0.10 * s, 0.772, 0.40), (0.10 * s, 0.785, 0.52)], 0.016, NAVY)
+        tube(p, [(0.08 * s, 0.42, 0.18), (0.10 * s, 0.762, 0.36)], 0.016, NAVY)
+        box(p, (0.085 * s, 0.38, 0.14), (0.022, 0.12, 0.11), NAVY)  # swingarm pivot plates
+        box(p, (0.11 * s, 0.795, 0.42), (0.035, 0.05, 0.05), NAVY)  # shock top mount
+    axial(p, (0, 0.38, 0.14), (1, 0, 0), [(-0.1, 0.03), (0.1, 0.03)], 8, CHROME)  # pivot bolt
 
-    # Engine: crankcase, finned twin cylinders tipped forward, head, covers, carbs.
-    box(p, (0, 0.27, -0.02), (0.26, 0.18, 0.38), metal, 0.035)
-    box(p, (0, 0.30, 0.20), (0.20, 0.16, 0.10), metal, 0.025)
-    tilt = rot_x(-12.0)
+    # Engine: a big air-cooled twin. Grey crankcase on a black sump, finned cylinder block
+    # tipped forward, chrome rocker cover with a red badge, hex and round chrome covers, a
+    # round chrome air filter with a red centre on the right.
+    box(p, (0, 0.29, -0.04), (0.27, 0.20, 0.40), ENGINE, 0.04)
+    box(p, (0, 0.185, -0.05), (0.21, 0.05, 0.30), BLACK)
+    box(p, (0, 0.31, 0.20), (0.21, 0.17, 0.14), ENGINE, 0.03)
+    tilt = rot_x(-8.0)
     cyl_axis = tilt @ Vector((0, 1, 0))
-    base = Vector((0, 0.36, -0.12))
-    box(p, base + cyl_axis * 0.10, (0.21, 0.20, 0.12), black, 0.01, tilt)
-    for i in range(6):
-        box(p, base + cyl_axis * (0.025 + 0.032 * i), (0.27, 0.012, 0.17), metal, 0.004, tilt)
-    box(p, base + cyl_axis * 0.225, (0.25, 0.06, 0.16), metal, 0.018, tilt)
-    box(p, base + cyl_axis * 0.27, (0.20, 0.035, 0.11), chrome, 0.012, tilt)
-    for s in (-1, 1):  # spark plug caps
-        axial(p, base + cyl_axis * 0.20 + Vector((0.065 * s, 0, 0.09)), (0, 0.4, 1), [(-0.01, 0.012), (0.03, 0.012)], 6, black)
-    axial(p, (0.135, 0.27, 0.06), (1, 0, 0), [(-0.02, 0.085), (0.0, 0.085), (0.012, 0.07), (0.02, 0.03)], 10, chrome)
-    axial(p, (-0.135, 0.28, -0.08), (-1, 0, 0), [(-0.02, 0.075), (0.0, 0.075), (0.01, 0.062), (0.018, 0.025)], 10, chrome)
-    box(p, (0, 0.52, 0.05), (0.22, 0.10, 0.14), black, 0.02)
+    fwd_c = tilt @ Vector((0, 0, -1))
+    base = Vector((0, 0.385, -0.13))
+    box(p, base + cyl_axis * 0.125, (0.19, 0.25, 0.12), BLACK, 0.0, tilt)
+    for i in range(8):
+        box(p, base + cyl_axis * (0.02 + 0.029 * i), (0.27, 0.011, 0.175), ENGINE, 0.0, tilt)
+    box(p, base + cyl_axis * 0.255, (0.25, 0.05, 0.17), ENGINE, 0.015, tilt)
+    box(p, base + cyl_axis * 0.298, (0.21, 0.036, 0.13), CHROME, 0.01, tilt)
+    box(p, base + cyl_axis * 0.258 + fwd_c * 0.088, (0.03, 0.035, 0.008), CHERRY, 0.0, tilt)  # badge
+    hexr = [(-0.02, 0.072), (0.0, 0.072), (0.014, 0.058), (0.022, 0.03)]
+    axial(p, (-0.137, 0.27, 0.05), (-1, 0, 0), hexr, 6, CHROME, phase=math.pi / 6)
+    axial(p, (0.137, 0.27, -0.02), (1, 0, 0), [(-0.02, 0.08), (0.0, 0.08), (0.012, 0.066), (0.02, 0.03)], 10, CHROME)
+    box(p, (0, 0.53, 0.05), (0.20, 0.08, 0.10), BLACK, 0.02)  # carburettors
+    axial(p, (0.10, 0.53, 0.06), (1, 0, 0), [(-0.005, 0.05), (0.01, 0.068), (0.03, 0.068), (0.038, 0.05)], 10, CHROME)
+    axial(p, (0.10, 0.53, 0.06), (1, 0, 0), [(0.038, 0.036), (0.042, 0.03)], 10, CHERRY)
+
+    # Exhaust: a header each side down the front of the engine, then a long chrome muffler
+    # running past the rear axle (octagonal, tapered at both ends, black end hole).
     for s in (-1, 1):
-        axial(p, (0.115 * s, 0.52, 0.05), (s, 0, 0), [(-0.01, 0.052), (0.015, 0.05), (0.022, 0.035)], 10, chrome)
+        tube(p, [(0.06 * s, 0.56, -0.235), (0.075 * s, 0.51, -0.31), (0.10 * s, 0.39, -0.335),
+                 (0.14 * s, 0.255, -0.285), (0.17 * s, 0.212, -0.15), (0.185 * s, 0.205, 0.05),
+                 (0.19 * s, 0.212, 0.26)], 0.022, CHROME)
+        tube(p, [(0.19 * s, 0.212, 0.24), (0.195 * s, 0.22, 0.32), (0.20 * s, 0.245, 0.80),
+                 (0.20 * s, 0.252, 0.88), (0.20 * s, 0.256, 0.93)], 0.048, CHROME, n=8,
+             radii=[0.024, 0.048, 0.048, 0.036, 0.03])
+        axial(p, (0.20 * s, 0.256, 0.93), (0, 0.08, 1), [(-0.002, 0.026), (0.006, 0.022)], 8, BLACK)
 
-    # Exhaust: a header each side curling under the engine into a chrome muffler.
+    # Tank: a long faceted teardrop in deep cherry, nose pointed at the steering head, highest
+    # in its front third, sloping down into the seat; chrome filler cap.
+    stations = [(-0.505, 0.875, 0.10, 0.08), (-0.47, 0.872, 0.22, 0.18), (-0.41, 0.866, 0.30, 0.235),
+                (-0.31, 0.86, 0.35, 0.255), (-0.19, 0.852, 0.36, 0.25), (-0.08, 0.842, 0.33, 0.215),
+                (0.01, 0.832, 0.26, 0.16), (0.055, 0.828, 0.16, 0.09)]
+    sections = [round_section(z, yc, w, h, 12, 0.7, 0.3) for z, yc, w, h in stations]
+    loft_sections(p, sections, lambda i, k: CHERRY)
+    axial(p, (0, 0.986, -0.31), (0, 1, 0.12), [(-0.01, 0.034), (0.012, 0.03)], 10, CHROME)
+
+    # Seat: a slate solo saddle, low where the rider sits, its tail kicked up; black pan.
+    seat = [(0.035, 0.808, 0.16, 0.045), (0.09, 0.815, 0.29, 0.07), (0.21, 0.817, 0.31, 0.072),
+            (0.34, 0.826, 0.28, 0.07), (0.44, 0.845, 0.22, 0.07), (0.51, 0.872, 0.16, 0.07),
+            (0.55, 0.895, 0.10, 0.05)]
+    loft_sections(p, [round_section(z, yc, w, h, 10, 0.45, 0.5) for z, yc, w, h in seat],
+                  lambda i, k: "pal_leather_slate")
+    box(p, (0, 0.784, 0.29), (0.21, 0.02, 0.46), BLACK)
+
+    # Red side boxes (oil tank, tool box) under the seat behind the engine; battery between.
     for s in (-1, 1):
-        tube(p, [(0.06 * s, 0.55, -0.235), (0.07 * s, 0.50, -0.305), (0.09 * s, 0.38, -0.325),
-                 (0.13 * s, 0.245, -0.265), (0.17 * s, 0.205, -0.12), (0.195 * s, 0.21, 0.10),
-                 (0.20 * s, 0.215, 0.24)], 0.02, chrome)
-        tube(p, [(0.20 * s, 0.215, 0.22), (0.20 * s, 0.225, 0.30), (0.20 * s, 0.27, 0.72), (0.20 * s, 0.278, 0.78)],
-             0.05, chrome, n=10, radii=[0.03, 0.054, 0.054, 0.046])
-        axial(p, (0.20 * s, 0.278, 0.78), (0, 0.02, 1), [(-0.004, 0.034), (0.006, 0.03)], 10, black)
+        box(p, (0.10 * s, 0.665, 0.20), (0.06, 0.21, 0.22), CHERRY, 0.03)
+    box(p, (0, 0.65, 0.20), (0.14, 0.16, 0.16), BLACK)
 
-    # Tank: a faceted teardrop, teal above and cream below, rubber knee pads, chrome cap.
-    stations = [(-0.51, 0.86, 0.16, 0.12), (-0.46, 0.866, 0.27, 0.20), (-0.38, 0.868, 0.33, 0.225),
-                (-0.26, 0.864, 0.35, 0.22), (-0.14, 0.855, 0.33, 0.20), (-0.04, 0.845, 0.28, 0.165),
-                (0.03, 0.838, 0.20, 0.115), (0.055, 0.836, 0.13, 0.07)]
-    n = 12
-    sections = [round_section(z, yc, w, h, n, 0.7, 0.3) for z, yc, w, h in stations]
-    # Cream on the facets facing down and the lower side facets (a classic two-tone band).
-    lower = [math.sin(2 * math.pi * (k + 1) / n) < -0.05 for k in range(n)]
-    loft_sections(p, sections, lambda i, k: "pal_paint_cream" if 0 <= i < len(sections) and lower[k] else "pal_paint_teal")
-    for s in (-1, 1):
-        box(p, (0.17 * s, 0.82, -0.19), (0.012, 0.05, 0.10), "pal_rubber", 0.004)
-    axial(p, (0, 0.955, -0.30), (0, 1, 0.1), [(-0.01, 0.034), (0.012, 0.03)], 10, chrome)
-
-    # Seat: brown leather bench on a black pan.
-    seat = [(0.02, 0.80, 0.20, 0.07), (0.10, 0.805, 0.27, 0.09), (0.40, 0.81, 0.28, 0.085),
-            (0.58, 0.815, 0.25, 0.08), (0.64, 0.815, 0.18, 0.055)]
-    loft_sections(p, [round_section(z, yc, w, h, 10, 0.45, 0.5) for z, yc, w, h in seat], lambda i, k: "pal_leather_brown")
-    box(p, (0, 0.765, 0.33), (0.23, 0.02, 0.60), black, 0.006)
-
-    # Side covers with cream badges, battery box between.
-    for s in (-1, 1):
-        # Side cover: a rounded trapezoid filling the space under the seat.
-        cover = [Vector((0.1 * s, 0.735, 0.07)), Vector((0.1 * s, 0.735, 0.33)), Vector((0.1 * s, 0.56, 0.29)),
-                 Vector((0.1 * s, 0.53, 0.13))]
-        inner = [v + Vector((-0.03 * s, 0, 0)) for v in cover]
-        p.add(cover + inner, [[0, 1, 2, 3], [7, 6, 5, 4], [0, 4, 5, 1], [1, 5, 6, 2], [2, 6, 7, 3], [3, 7, 4, 0]],
-              "pal_paint_teal")
-        axial(p, (0.103 * s, 0.645, 0.20), (s, 0, 0), [(-0.003, 0.034), (0.004, 0.034)], 10, "pal_paint_cream")
-    box(p, (0, 0.62, 0.22), (0.17, 0.14, 0.18), black, 0.01)
-
-    # Rear fender (clears the tyre by 8 cm at rest), tail lamp housing, plate, indicator stalks.
+    # Rear fender: deep-skirted, close over the fat tyre, ending behind and below the tail lamp.
     centre = Vector((0, AXLE_Y, WHEELBASE_HALF))
-    arc_strip(p, centre, 0.40, [math.radians(a) for a in range(55, 131, 9)],
-              lambda phi: Vector((0, math.sin(phi), -math.cos(phi))), 0.075, "pal_paint_teal")
-    box(p, (0, 0.745, 0.888), (0.12, 0.062, 0.028), chrome, 0.008)
-    box(p, (0, 0.715, 0.86), (0.03, 0.05, 0.06), black, 0.006)
-    box(p, (0, 0.60, 0.962), (0.17, 0.10, 0.008), "pal_paint_cream", 0.002)
-    box(p, (0, 0.60, 0.956), (0.18, 0.11, 0.006), black, 0.002)
+    arc_strip(p, centre, 0.40, [math.radians(58 + 9.2 * i) for i in range(11)],
+              lambda phi: Vector((0, math.sin(phi), -math.cos(phi))), 0.105, CHERRY,
+              thickness=0.014, skirt=0.065)
+    # Tail lamp: chrome cup on a short stem on top of the fender.
+    box(p, (0, 0.688, 0.905), (0.02, 0.05, 0.03), BLACK, 0.0)
+    axial(p, TAIL_AT, TAIL_AXIS, [(-0.04, 0.02), (-0.02, 0.042), (0.0, 0.046)], 10, CHROME)
     for s in (-1, 1):
-        tube(p, [(0.03 * s, 0.74, 0.86), (0.10 * s, 0.74, 0.86)], 0.007, chrome, n=6)
-        axial(p, (0.12 * s, 0.74, 0.86), (0, 0, 1), [(-0.035, 0.016), (-0.012, 0.024)], 6, chrome)
+        x, y, z = REAR_IND_AT
+        tube(p, [(0.10 * s, y, z), ((x - 0.02) * s, y, z)], 0.007, CHROME, n=6)
+        axial(p, (x * s, y, z), (0, 0, 1), [(-0.03, 0.012), (-0.018, 0.022), (-0.006, 0.024)], 8, CHROME)
 
     # Foot controls: gear lever (left), brake pedal (right).
-    tube(p, [(-0.12, 0.31, 0.07), (-0.16, 0.315, -0.02), (-0.175, 0.33, -0.09)], 0.008, chrome, n=6)
-    tube(p, [(0.12, 0.30, 0.10), (0.16, 0.30, 0.0), (0.18, 0.31, -0.06)], 0.008, chrome, n=6)
+    tube(p, [(-0.12, 0.31, 0.07), (-0.16, 0.315, -0.02), (-0.175, 0.33, -0.09)], 0.008, CHROME, n=6)
+    tube(p, [(0.12, 0.30, 0.10), (0.16, 0.30, 0.0), (0.18, 0.31, -0.06)], 0.008, CHROME, n=6)
     return p
 
 
@@ -354,95 +367,113 @@ def build_body():
 
 def build_steer():
     p = Part("steer")
-    chrome, black, metal = "pal_chrome", "pal_paint_black", "pal_metal"
     for s in (-1, 1):
-        axial(p, (0.08 * s, 0, 0), (0, 1, 0), [(-0.13, 0.021), (0.265, 0.021)], 8, chrome)
-        axial(p, (0.035 * s, 0, 0), (0, 1, 0), [(0.235, 0.012), (0.30, 0.012)], 6, chrome)  # bar risers
-    box(p, (0, -0.075, 0.0), (0.23, 0.035, 0.075), black, 0.012)
-    box(p, (0, 0.228, 0.0), (0.23, 0.03, 0.08), metal, 0.012)
-    axial(p, (0, 0.243, 0.0), (0, 1, 0), [(0.0, 0.018), (0.012, 0.015)], 6, chrome)
-    # Upright bars: the grips sit where the hero bike's are (the rider's hands go there).
-    bar = [(-0.39, 0.372, -0.029), (-0.25, 0.372, -0.029), (-0.17, 0.335, 0.0), (-0.08, 0.302, 0.01),
-           (0.08, 0.302, 0.01), (0.17, 0.335, 0.0), (0.25, 0.372, -0.029), (0.39, 0.372, -0.029)]
-    tube(p, bar, 0.011, chrome, n=6)
+        x = 0.08 * s
+        axial(p, (x, 0, 0), (0, 1, 0), [(-0.10, 0.021), (0.25, 0.021)], 8, CHROME)  # stanchion
+        # Black rubber fork boot (bellows) between the slider and the lower clamp.
+        boot = [(-0.085, 0.031), (-0.06, 0.037), (-0.035, 0.031), (-0.01, 0.037), (0.03, 0.03)]
+        axial(p, (x, 0, 0), (0, 1, 0), boot, 6, "pal_rubber")
+        axial(p, (x, 0, 0), (0, 1, 0), [(0.065, 0.031), (0.205, 0.031)], 8, CHROME)  # shroud
+        axial(p, (x, 0, 0), (0, 1, 0), [(0.243, 0.024), (0.258, 0.018)], 8, CHROME)  # fork cap
+        axial(p, (0.035 * s, 0, -0.06), (0, 1, 0), [(0.24, 0.013), (0.33, 0.013)], 6, CHROME)  # riser
+    box(p, (0, 0.047, 0.0), (0.235, 0.035, 0.075), BLACK, 0.012)  # lower clamp
+    box(p, (0, 0.228, -0.03), (0.235, 0.03, 0.13), METAL, 0.012)  # top clamp
+    # Wide pull-back bar: the grips sit where the hero bike's are (the rider's hands go there).
+    bar = [(-0.39, 0.372, -0.029), (-0.25, 0.372, -0.032), (-0.17, 0.355, -0.058), (-0.08, 0.334, -0.065),
+           (0.08, 0.334, -0.065), (0.17, 0.355, -0.058), (0.25, 0.372, -0.032), (0.39, 0.372, -0.029)]
+    tube(p, bar, 0.011, CHROME, n=6)
     for s in (-1, 1):
-        axial(p, (0.26 * s, 0.372, -0.029), (s, 0, 0), [(0.0, 0.018), (0.125, 0.018)], 8, "pal_rubber")
-        axial(p, (0.385 * s, 0.372, -0.029), (s, 0, 0), [(0.0, 0.016), (0.014, 0.016)], 8, chrome)
-        box(p, (0.243 * s, 0.372, -0.029), (0.03, 0.035, 0.042), black, 0.008)  # switches
-        box(p, (0.222 * s, 0.38, -0.055), (0.024, 0.02, 0.03), black, 0.005)  # lever perch
-        tube(p, [(0.225 * s, 0.38, -0.07), (0.30 * s, 0.374, -0.095), (0.36 * s, 0.366, -0.10)], 0.006, chrome, n=6)
-        # Mirrors: stalks up and out, round heads facing the rider.
-        tube(p, [(0.20 * s, 0.385, -0.02), (0.24 * s, 0.46, 0.0), (0.27 * s, 0.535, 0.01)], 0.006, chrome, n=6)
+        axial(p, (0.26 * s, 0.372, -0.029), (s, 0, 0), [(0.0, 0.019), (0.125, 0.019)], 8, "pal_rubber")
+        axial(p, (0.385 * s, 0.372, -0.029), (s, 0, 0), [(0.0, 0.016), (0.014, 0.016)], 8, CHROME)
+        box(p, (0.243 * s, 0.372, -0.029), (0.03, 0.035, 0.042), BLACK, 0.008)  # switches
+        box(p, (0.222 * s, 0.38, -0.055), (0.024, 0.02, 0.03), BLACK, 0.005)  # lever perch
+        tube(p, [(0.225 * s, 0.38, -0.07), (0.30 * s, 0.374, -0.095), (0.36 * s, 0.366, -0.10)], 0.006, CHROME, n=6)
+        # Tall mirrors: long stalks, round chrome heads facing the rider.
+        tube(p, [(0.20 * s, 0.385, -0.03), (0.23 * s, 0.48, -0.02), (0.25 * s, 0.58, -0.005)], 0.006, CHROME, n=6)
         back = -FWD
-        axial(p, Vector((0.28 * s, 0.56, 0.015)), back, [(-0.012, 0.03), (-0.004, 0.044), (0.008, 0.044)], 8, chrome)
-        axial(p, Vector((0.28 * s, 0.56, 0.015)), back, [(0.008, 0.038), (0.01, 0.038)], 8, "pal_glass")
-    # Headlamp shell (round, chrome, level) on brackets from the fork tubes.
-    head = Vector((0, 0.20, -0.17))
-    axial(p, head, FWD, [(-0.075, 0.042), (-0.045, 0.074), (0.0, 0.088), (0.03, 0.09), (0.042, 0.083)], 12, chrome)
+        axial(p, Vector((0.255 * s, 0.605, 0.0)), back, [(-0.012, 0.03), (0.008, 0.044)], 8, CHROME)
+        axial(p, Vector((0.255 * s, 0.605, 0.0)), back, [(0.008, 0.038), (0.01, 0.038)], 8, "pal_glass")
+    # Big round headlamp: cherry shell, chrome rim, on chrome brackets from the shrouds.
+    axial(p, HEAD_AT, FWD, [(-0.09, 0.04), (-0.06, 0.08), (-0.015, 0.097)], 12, CHERRY)
+    axial(p, HEAD_AT, FWD, [(-0.015, 0.099), (0.03, 0.101), (0.044, 0.092)], 12, CHROME)
     for s in (-1, 1):
-        tube(p, [(0.088 * s, 0.20, -0.17), (0.084 * s, 0.17, -0.02)], 0.008, chrome, n=6)
-        # Front indicator stalks and housings (lenses are their own lamp nodes).
-        tube(p, [(0.08 * s, 0.15, -0.02), (0.15 * s, 0.172, -0.13)], 0.007, chrome, n=6)
-        axial(p, Vector((0.16 * s, 0.179, -0.15)), FWD, [(-0.045, 0.012), (-0.03, 0.022), (-0.014, 0.024)], 6, chrome)
-    # Speedo and tacho pods on the top clamp, faces tipped to the rider.
+        tube(p, [(0.095 * s, HEAD_AT.y, HEAD_AT.z + 0.02), (0.08 * s, 0.15, -0.03)], 0.008, CHROME, n=6)
+        # Front indicators just below either side of the headlamp (lenses are lamp nodes).
+        x, y, z = FRONT_IND_AT
+        tube(p, [(0.08 * s, 0.09, -0.02), (x * s, y, z + 0.035)], 0.007, CHROME, n=6)
+        axial(p, Vector((x * s, y, z)), FWD, [(-0.035, 0.012), (-0.022, 0.022), (-0.01, 0.024)], 8, CHROME)
+    # Speedo behind the risers: cherry cup, cream face tipped to the rider.
     face_axis = Vector((0, 0.957, 0.29)).normalized()
-    for s in (-1, 1):
-        c = Vector((0.055 * s, 0.285, 0.03))
-        axial(p, c, face_axis, [(-0.03, 0.026), (-0.005, 0.039), (0.012, 0.039)], 8, black)
-        axial(p, c, face_axis, [(0.012, 0.032), (0.014, 0.032)], 8, "pal_paint_cream")
+    c = Vector((0, 0.27, 0.035))
+    axial(p, c, face_axis, [(-0.03, 0.028), (-0.005, 0.045), (0.012, 0.045)], 8, CHERRY)
+    axial(p, c, face_axis, [(0.012, 0.037), (0.014, 0.037)], 8, "pal_paint_cream")
     return p
 
 
 def build_slider(name, carries_fender):
     p = Part(name)
-    axial(p, (0, 0, 0), (0, 1, 0), [(-0.16, 0.026), (-0.12, 0.029), (0.12, 0.03), (0.15, 0.03)], 8, "pal_metal")
-    axial(p, (0, 0, 0), (0, 1, 0), [(0.12, 0.033), (0.155, 0.031)], 8, "pal_rubber")  # fork seal
-    box(p, (0, -0.152, 0.0), (0.05, 0.05, 0.07), "pal_metal", 0.012)  # axle lug
+    out = -1.0 if name.endswith("_l") else 1.0
+    axial(p, (0, 0, 0), (0, 1, 0), [(-0.165, 0.026), (-0.13, 0.03), (0.08, 0.031), (0.10, 0.029)], 8, CHROME)
+    box(p, (0, -0.152, 0.0), (0.05, 0.05, 0.07), METAL, 0.012)  # axle lug
+    box(p, (out * 0.031, -0.03, -0.008), (0.006, 0.075, 0.016), "pal_lamp_indicator_off")  # reflector
     if carries_fender:
         # Disc caliper (the disc is on the left of the wheel) and the front fender, which
         # moves with the wheel. In this slider's frame the wheel's centre is 8 cm to the right.
-        box(p, (0.022, -0.08, 0.11), (0.04, 0.075, 0.05), "pal_paint_black", 0.01)
+        box(p, (0.03, -0.08, 0.11), (0.035, 0.075, 0.05), BLACK, 0.01)
         axle = Vector((0.08, -0.15, 0.0))
 
         def out_dir(phi):
             # Level-world direction (forward then up over the top) seen in the raked frame.
             y, z = math.sin(phi), -math.cos(phi)
             return Vector((0, y * math.cos(RAKE) + z * math.sin(RAKE), -y * math.sin(RAKE) + z * math.cos(RAKE)))
-        arc_strip(p, axle, 0.375, [math.radians(a) for a in range(28, 129, 10)], out_dir, 0.052, "pal_paint_teal",
-                  skirt=0.022)
+        arc_strip(p, axle, 0.365, [math.radians(30 + 8.2 * i) for i in range(10)], out_dir, 0.085, CHERRY,
+                  thickness=0.014, skirt=0.03)
     return p
 
 
 # ---------------------------------------------------------------- wheels and swingarm
 
+def bar_between(part, a, b, w, t, mat):
+    """A plain box from a to b: w across x (the axle), t across the third axis."""
+    a, b = Vector(a), Vector(b)
+    y = (b - a).normalized()
+    x = Vector((1, 0, 0))
+    x = (x - y * x.dot(y)).normalized()
+    z = x.cross(y)
+    box(part, (a + b) * 0.5, (w, (b - a).length, t), mat, 0.0, Matrix((x, y, z)).transposed())
+
+
 def build_wheel(name, half_width, front):
     p = Part(name)
     hw = half_width
-    tyre = [(0.7 * -hw, 0.248), (-hw, 0.272), (0.93 * -hw, 0.302), (0.5 * -hw, 0.32),
-            (0.5 * hw, 0.32), (0.93 * hw, 0.302), (hw, 0.272), (0.7 * hw, 0.248)]
+    # Fat balloon tyre on a 0.23 m rim: tall rounded sidewalls, as in the reference.
+    tyre = [(-0.74 * hw, 0.232), (-hw, 0.258), (-0.95 * hw, 0.292), (-0.55 * hw, 0.316),
+            (0.55 * hw, 0.316), (0.95 * hw, 0.292), (hw, 0.258), (0.74 * hw, 0.232)]
     axial(p, (0, 0, 0), (1, 0, 0), tyre, 18, "pal_rubber", closed_loop=True)
-    rim = [(-0.6 * hw, 0.226), (-0.75 * hw, 0.25), (0.75 * hw, 0.25), (0.6 * hw, 0.226)]
-    axial(p, (0, 0, 0), (1, 0, 0), rim, 18, "pal_metal", closed_loop=True)
-    axial(p, (0, 0, 0), (1, 0, 0), [(-0.05, 0.042), (-0.04, 0.06), (0.04, 0.06), (0.05, 0.042)], 10, "pal_metal")
-    axial(p, (0, 0, 0), (1, 0, 0), [(-0.065, 0.02), (0.065, 0.02)], 8, "pal_chrome")
+    rim = [(-0.62 * hw, 0.208), (-0.78 * hw, 0.232), (0.78 * hw, 0.232), (0.62 * hw, 0.208)]
+    axial(p, (0, 0, 0), (1, 0, 0), rim, 18, METAL, closed_loop=True)
+    axial(p, (0, 0, 0), (1, 0, 0), [(-0.05, 0.04), (-0.042, 0.062), (0.042, 0.062), (0.05, 0.04)], 8, BLACK)
+    axial(p, (0, 0, 0), (1, 0, 0), [(-0.068, 0.02), (0.068, 0.02)], 6, CHROME)
+
+    def at(r, a):
+        return Vector((0, r * math.cos(a), r * math.sin(a)))
+    # Five black split spokes (a V each, joined at the hub).
     for k in range(5):
         a = 2 * math.pi * k / 5 + (0.0 if front else 0.3)
-        r = Matrix.Rotation(a, 3, "X")
-        box(p, r @ Vector((0, 0.142, 0)), (0.022, 0.18, 0.034), "pal_metal", 0.006, r)
-    if front:
-        disc = [(-0.048, 0.085), (-0.048, 0.15), (-0.042, 0.15), (-0.042, 0.085)]
-        axial(p, (0, 0, 0), (1, 0, 0), [(x, r) for x, r in disc], 16, "pal_chrome", closed_loop=True)
+        for d in (-0.16, 0.16):
+            bar_between(p, at(0.055, a), at(0.212, a + d), 0.026, 0.016, BLACK)
+    if front:  # big silver disc on the left
+        disc = [(-0.048, 0.07), (-0.048, 0.16), (-0.042, 0.16), (-0.042, 0.07)]
+        axial(p, (0, 0, 0), (1, 0, 0), disc, 16, CHROME, closed_loop=True)
     else:
-        disc = [(0.044, 0.07), (0.044, 0.12), (0.05, 0.12), (0.05, 0.07)]
-        axial(p, (0, 0, 0), (1, 0, 0), disc, 16, "pal_chrome", closed_loop=True)
-        teeth = 18
+        teeth = 14
         star = []
         for k in range(teeth * 2):
             a = math.pi * k / teeth
             rr = 0.106 if k % 2 == 0 else 0.096
             star.append((rr * math.cos(a), rr * math.sin(a)))
         verts, faces = [], []
-        for x in (-0.074, -0.066):
+        for x in (-0.102, -0.094):
             verts += [Vector((x, yy, zz)) for yy, zz in star]
         m = len(star)
         faces.append(list(range(m))[::-1])
@@ -450,23 +481,24 @@ def build_wheel(name, half_width, front):
         for k in range(m):
             k2 = (k + 1) % m
             faces.append([k, k2, m + k2, m + k])
-        p.add(verts, faces, "pal_paint_black")
-        axial(p, (0, 0, 0), (1, 0, 0), [(-0.07, 0.05), (-0.05, 0.05)], 10, "pal_metal")  # sprocket carrier
+        p.add(verts, faces, BLACK)
+        axial(p, (0, 0, 0), (1, 0, 0), [(-0.097, 0.05), (-0.05, 0.05)], 10, METAL)  # sprocket carrier
     return p
 
 
 def build_swingarm():
     p = Part("swingarm")
-    black = "pal_paint_black"
     for s in (-1, 1):
-        box(p, (0.09 * s, 0.0, 0.295), (0.03, 0.05, 0.62), black, 0.009)
-        box(p, (0.09 * s, 0.0, 0.56), (0.036, 0.036, 0.05), "pal_chrome", 0.006)
-    axial(p, (0, 0, 0), (1, 0, 0), [(-0.105, 0.025), (0.105, 0.025)], 8, black)
-    box(p, (0, 0.012, 0.19), (0.16, 0.03, 0.04), black, 0.008)
+        box(p, (0.12 * s, 0.0, 0.295), (0.03, 0.05, 0.62), NAVY, 0.009)
+        box(p, (0.12 * s, 0.0, 0.56), (0.036, 0.036, 0.05), CHROME, 0.006)
+    axial(p, (0, 0, 0), (1, 0, 0), [(-0.135, 0.025), (0.135, 0.025)], 8, NAVY)
+    box(p, (0, 0.012, 0.19), (0.21, 0.03, 0.04), NAVY, 0.008)
+    for s in (-1, 1):  # fender struts: axle up to the fender's tail (world (0.125, 0.63, 0.94) at rest)
+        tube(p, [(0.125 * s, 0.0, 0.54), (0.125 * s, 0.332, 0.77)], 0.014, NAVY, n=6)
     # Chain (left), from the gearbox sprocket to the rear sprocket, under a chrome guard.
-    tube(p, [(-0.07, 0.03, -0.03), (-0.07, 0.10, 0.56)], 0.008, "pal_rubber", n=4)
-    tube(p, [(-0.07, -0.07, -0.03), (-0.07, -0.10, 0.56)], 0.008, "pal_rubber", n=4)
-    tube(p, [(-0.07, 0.065, 0.02), (-0.07, 0.125, 0.42)], 0.012, "pal_chrome", n=4)
+    tube(p, [(-0.098, 0.03, -0.03), (-0.098, 0.10, 0.56)], 0.007, "pal_rubber", n=4)
+    tube(p, [(-0.098, -0.07, -0.03), (-0.098, -0.10, 0.56)], 0.007, "pal_rubber", n=4)
+    tube(p, [(-0.098, 0.065, 0.02), (-0.098, 0.125, 0.42)], 0.010, CHROME, n=4)
     return p
 
 
@@ -475,12 +507,6 @@ def build_swingarm():
 def lamp_lens(name, axis, rings, n, mat):
     p = Part(name)
     axial(p, (0, 0, 0), axis, rings, n, mat)
-    return p
-
-
-def build_tail():
-    p = Part("Tail")
-    box(p, (0, 0, 0.006), (0.10, 0.045, 0.02), "pal_lamp_tail", 0.008)
     return p
 
 
@@ -528,16 +554,18 @@ def main():
     front = finish(build_wheel("wheel_front", 0.055, True), Matrix.Translation((0, AXLE_Y, -WHEELBASE_HALF)))
     rear = finish(build_wheel("wheel_rear", 0.07, False), Matrix.Translation((0, AXLE_Y, WHEELBASE_HALF)))
     arm = finish(build_swingarm(), SWINGARM_PIVOT)
-    head_at = Vector((0, 0.20, -0.17)) + FWD * 0.040
-    finish(lamp_lens("Headlight", FWD, [(-0.006, 0.079), (0.004, 0.079), (0.012, 0.05)], 12, "pal_lamp_head_off"),
-           STEER_PIVOT @ Matrix.Translation(head_at), steer)
+    finish(lamp_lens("Headlight", FWD, [(-0.006, 0.088), (0.004, 0.088), (0.014, 0.06)], 12, "pal_lamp_head_off"),
+           STEER_PIVOT @ Matrix.Translation(HEAD_AT + FWD * 0.042), steer)
+    x, y, z = FRONT_IND_AT
     for s, nm in ((-1, "IndicatorFL"), (1, "IndicatorFR")):
-        finish(lamp_lens(nm, FWD, [(-0.016, 0.022), (0.012, 0.024), (0.02, 0.014)], 6, "pal_lamp_indicator_off"),
-               STEER_PIVOT @ Matrix.Translation((0.16 * s, 0.179, -0.15)), steer)
-    finish(build_tail(), Matrix.Translation((0, 0.745, 0.902)), body)
+        finish(lamp_lens(nm, FWD, [(-0.01, 0.022), (0.006, 0.025), (0.016, 0.015)], 8, "pal_lamp_indicator_off"),
+               STEER_PIVOT @ Matrix.Translation((x * s, y, z)), steer)
+    finish(lamp_lens("Tail", TAIL_AXIS, [(-0.004, 0.04), (0.004, 0.04), (0.014, 0.024)], 10, "pal_lamp_tail"),
+           Matrix.Translation(TAIL_AT), body)
+    x, y, z = REAR_IND_AT
     for s, nm in ((-1, "IndicatorRL"), (1, "IndicatorRR")):
-        finish(lamp_lens(nm, Vector((0, 0, 1)), [(-0.012, 0.022), (0.012, 0.022), (0.02, 0.014)], 6, "pal_lamp_indicator_off"),
-               Matrix.Translation((0.12 * s, 0.74, 0.86)), body)
+        finish(lamp_lens(nm, Vector((0, 0, 1)), [(-0.006, 0.022), (0.006, 0.024), (0.016, 0.014)], 8, "pal_lamp_indicator_off"),
+               Matrix.Translation((x * s, y, z)), body)
     shadow_proxy("shadow_body", [body, rear, arm], Matrix.Identity(4), body)
     shadow_proxy("shadow_steer", [steer, slider_l, slider_r, front], STEER_PIVOT, steer)
     tris = 0
