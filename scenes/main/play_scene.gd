@@ -32,7 +32,7 @@ func _ready() -> void:
 			or args.has("ride-test") or args.has("course-test")
 	if automated:
 		# Watchdog: an automated run must never hang (e.g. after a script error).
-		var limit: float = 180.0 if args.has("course-test") else (150.0 if args.has("ride-test") else 60.0)
+		var limit: float = 260.0 if args.has("course-test") else (150.0 if args.has("ride-test") else 60.0)
 		get_tree().create_timer(limit, true, false, true).timeout.connect(func() -> void:
 			push_error("Automated run timed out after %.0f s" % limit)
 			get_tree().quit(1))

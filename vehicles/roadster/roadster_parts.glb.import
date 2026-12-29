@@ -1,0 +1,104 @@
+[remap]
+
+importer="scene"
+importer_version=1
+type="PackedScene"
+uid="uid://dh4y5gpihgksf"
+path="res://.godot/imported/roadster_parts.glb-18bf309b1b1ff2774b8d44dfdfdd27ca.scn"
+
+[deps]
+
+source_file="res://vehicles/roadster/roadster_parts.glb"
+dest_files=["res://.godot/imported/roadster_parts.glb-18bf309b1b1ff2774b8d44dfdfdd27ca.scn"]
+
+[params]
+
+nodes/root_type=""
+nodes/root_name=""
+nodes/root_script=null
+mesh_library/use_node_names_as_mesh_names=false
+mesh_library/create_categories_from_hierarchy=false
+array_mesh/deduplicate_surfaces=true
+nodes/apply_root_scale=true
+nodes/root_scale=1.0
+nodes/import_as_skeleton_bones=false
+nodes/use_name_suffixes=true
+nodes/use_node_type_suffixes=true
+meshes/ensure_tangents=true
+meshes/generate_lods=true
+meshes/create_shadow_meshes=true
+meshes/light_baking=1
+meshes/lightmap_texel_size=0.2
+meshes/force_disable_compression=false
+skins/use_named_skins=true
+animation/import=true
+animation/fps=30
+animation/trimming=false
+animation/remove_immutable_tracks=true
+animation/import_rest_as_RESET=false
+import_script/path=""
+materials/extract=0
+materials/extract_format=0
+materials/extract_path=""
+_subresources={
+"materials": {
+"pal_chrome": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://shared/materials/pal_chrome.tres",
+"use_external/path": "res://shared/materials/pal_chrome.tres"
+},
+"pal_glass": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://shared/materials/pal_glass.tres",
+"use_external/path": "res://shared/materials/pal_glass.tres"
+},
+"pal_lamp_head_off": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://shared/materials/pal_lamp_head_off.tres",
+"use_external/path": "res://shared/materials/pal_lamp_head_off.tres"
+},
+"pal_lamp_indicator_off": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://shared/materials/pal_lamp_indicator_off.tres",
+"use_external/path": "res://shared/materials/pal_lamp_indicator_off.tres"
+},
+"pal_lamp_tail": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://shared/materials/pal_lamp_tail.tres",
+"use_external/path": "res://shared/materials/pal_lamp_tail.tres"
+},
+"pal_leather_brown": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://shared/materials/pal_leather_brown.tres",
+"use_external/path": "res://shared/materials/pal_leather_brown.tres"
+},
+"pal_metal": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://shared/materials/pal_metal.tres",
+"use_external/path": "res://shared/materials/pal_metal.tres"
+},
+"pal_paint_black": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://shared/materials/pal_paint_black.tres",
+"use_external/path": "res://shared/materials/pal_paint_black.tres"
+},
+"pal_paint_cream": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://shared/materials/pal_paint_cream.tres",
+"use_external/path": "res://shared/materials/pal_paint_cream.tres"
+},
+"pal_paint_teal": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://shared/materials/pal_paint_teal.tres",
+"use_external/path": "res://shared/materials/pal_paint_teal.tres"
+},
+"pal_rubber": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://shared/materials/pal_rubber.tres",
+"use_external/path": "res://shared/materials/pal_rubber.tres"
+}
+}
+}
+gltf/naming_version=2
+gltf/embedded_image_handling=1
+gltf/texture_map_mode=1

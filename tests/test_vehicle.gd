@@ -772,3 +772,43 @@ func test_audio_sets_complete() -> void:
 	var gravel := load("res://shared/physics/surfaces/gravel.tres") as SurfaceType
 	check(asphalt.squeal > 0.9 and asphalt.scrub == 0.0, "asphalt squeals")
 	check(gravel.scrub > 0.9 and gravel.squeal == 0.0, "gravel scrubs")
+
+
+func test_roadster_model_on_the_hero_rig() -> void:
+	var r := (load("res://vehicles/roadster/roadster.tscn") as PackedScene).instantiate() as Motorbike
+	var hero := (load("res://vehicles/bike/bike.tscn") as PackedScene).instantiate() as Motorbike
+	check(r != null, "the roadster is a Motorbike")
+	if r == null:
+		return
+	check(r.config.resource_path == "res://vehicles/roadster/roadster_config.tres", "its own tuning file")
+	check(r.config.audio_set != null, "it has sounds")
+	for lamp: String in ["Body/Steer/Headlight", "Body/Steer/IndicatorFL", "Body/Steer/IndicatorFR",
+			"Body/Tail", "Body/IndicatorRL", "Body/IndicatorRR"]:
+		var m := r.get_node_or_null(lamp) as MeshInstance3D
+		check(m != null and m.mesh != null, "lamp %s" % lamp)
+	# The rider's points are the hero bike's, so the rider fits the same way.
+	for marker: String in ["Body/Seat", "Body/Steer/IkHandL", "Body/Steer/IkHandR", "Body/PegL", "Body/PegR",
+			"Body/IkFootR", "IkFootL", "WheelFront", "WheelRear", "Body/Steer", "Body/Swingarm"]:
+		check_vec_near((r.get_node(marker) as Node3D).position, (hero.get_node(marker) as Node3D).position, 0.0001,
+				"%s where the hero bike has it" % marker)
+	var model_tris: int = 0
+	for path: String in ["Body/Model", "Body/Steer/Model", "Body/Steer/ForkSliderL", "Body/Steer/ForkSliderR",
+			"WheelFront/Visual/Model", "WheelRear/Visual/Model", "Body/Swingarm/Model", "Body/Steer/Headlight",
+			"Body/Steer/IndicatorFL", "Body/Steer/IndicatorFR", "Body/Tail", "Body/IndicatorRL", "Body/IndicatorRR"]:
+		var mesh: Mesh = (r.get_node(path) as MeshInstance3D).mesh
+		for s: int in mesh.get_surface_count():
+			var arrays: Array = mesh.surface_get_arrays(s)
+			var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+			model_tris += idx.size() / 3 if idx.size() > 0 else (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
+	check(model_tris > 3000 and model_tris <= 6000, "model within the 6k motorbike budget (%d)" % model_tris)
+	check(not (r.get_node("Body/Swingarm/ArmL") as Node3D).visible, "the rig's box arms are hidden")
+	var casters: int = 0
+	for n: Node in r.find_children("*", "MeshInstance3D", true, false):
+		if (n as MeshInstance3D).cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			casters += 1
+			check((n as MeshInstance3D).cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY,
+					"%s: only the stand-ins cast shadows" % n.name)
+	check(casters == 2, "two shadow stand-ins (body, steering): %d" % casters)
+	check(hero.get_node_or_null("Body/Model") == null, "the hero bike keeps its own model")
+	r.free()
+	hero.free()

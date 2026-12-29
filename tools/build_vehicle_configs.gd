@@ -34,6 +34,12 @@ const ROUGHNESS: Dictionary = {
 	&"gravel": [0.016, 0.5], &"rock": [0.022, 0.6], &"wood": [0.004, 0.3], &"mud": [0.012, 1.0],
 	&"sand": [0.014, 2.2], &"snow": [0.01, 1.6],
 }
+## How a sliding tyre sounds (VehicleAudio, D-58): [squeal on hard ground, scrub on loose ground].
+const TYRE_SOUND: Dictionary = {
+	&"asphalt": [1.0, 0.0], &"concrete": [0.9, 0.0], &"wood": [0.35, 0.2], &"metal": [0.5, 0.0],
+	&"rock": [0.3, 0.4], &"ice": [0.05, 0.1], &"dirt": [0.0, 0.8], &"grass": [0.0, 0.5],
+	&"gravel": [0.0, 1.0], &"mud": [0.0, 0.6], &"sand": [0.0, 0.8], &"snow": [0.0, 0.45], &"water": [0.0, 0.3],
+}
 ## Water: drag per metre of tyre width in N per (m/s)^2, and aquaplaning (km/h, grip kept).
 const WATER_DRAG: float = 15.0
 const AQUAPLANE_KMH: float = 75.0
@@ -81,15 +87,20 @@ func _init() -> void:
 		if ROUGHNESS.has(id):
 			s.roughness = ROUGHNESS[id][0]
 			s.bump_length = ROUGHNESS[id][1]
+		s.squeal = TYRE_SOUND[id][0]
+		s.scrub = TYRE_SOUND[id][1]
 		if id == &"water":
 			s.wheel_drag = WATER_DRAG
 			s.aquaplane_kmh = AQUAPLANE_KMH
 			s.aquaplane_grip = AQUAPLANE_GRIP
 		_save(s, SurfaceType.DIR + String(id) + ".tres")
 	var cfg := _pickup_config()
+	cfg.audio_set = load("res://vehicles/pickup/pickup_audio.tres")
 	_save(cfg, "res://vehicles/pickup/pickup_config.tres")
 	_build_pickup(load("res://vehicles/pickup/pickup_config.tres"))
-	_save(_bike_config(), "res://vehicles/bike/bike_config.tres")
+	var bike_cfg := _bike_config()
+	bike_cfg.audio_set = load("res://vehicles/bike/bike_audio.tres")
+	_save(bike_cfg, "res://vehicles/bike/bike_config.tres")
 	_build_bike(load("res://vehicles/bike/bike_config.tres"))
 	quit()
 

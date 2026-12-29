@@ -25,6 +25,7 @@
 [ext_resource type="PackedScene" path="res://ui/pause_menu/pause_menu.tscn" id="30_pause"]
 [ext_resource type="PackedScene" path="res://vehicles/bike/bike.tscn" id="31_bike"]
 [ext_resource type="PackedScene" path="res://vehicles/pickup/pickup.tscn" id="32_pickup"]
+[ext_resource type="PackedScene" path="res://vehicles/roadster/roadster.tscn" id="36_roadster"]
 [ext_resource type="Script" path="res://vehicles/core/chase_camera.gd" id="33_chase"]
 [ext_resource type="Script" path="res://ui/hud/vehicle_hud.gd" id="34_hud"]
 [ext_resource type="Script" path="res://ui/tuning/tuning_panel.gd" id="35_tune"]
@@ -63,6 +64,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 65.9, 0, 70)
 
 [node name="Motorbike" parent="." instance=ExtResource("31_bike")]
 position = Vector3(68.4, 0, 71.4)
+rotation = Vector3(0, 0.35, 0)
+freeze_distance = 55.0
+
+[node name="Roadster" parent="." instance=ExtResource("36_roadster")]
+position = Vector3(69.9, 0, 70.85)
 rotation = Vector3(0, 0.35, 0)
 freeze_distance = 55.0
 
